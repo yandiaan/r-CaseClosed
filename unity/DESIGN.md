@@ -6,6 +6,8 @@ The playable investigation takes place just before sunset in a coastal radio stu
 
 [Play the local Unity build](http://127.0.0.1:4178/) after running `npm run preview:studio` from the repository root. This serves the production WebGL client against the case API with in-memory storage and the demo case seed. The browser language selects Indonesian or English. [Art prompts and assets](Design/coastal-radio.prompt.md)
 
+[Desktop playtest capture](Design/coastal-radio-playtest.jpg) · [Recorded mobile inspection](Design/coastal-radio-inspect.webp)
+
 ## Searching the studio
 
 The opening strip shows the silhouettes and names of three objects. Select a strip entry to read a visual clue. Drag through the room to inspect the object itself. The magnifier can frame the selected object. Players may investigate props in any order. An observation stays until the next action. Confirmed evidence travels to the log, where selecting its entry recalls the observation. Each object has a minimum 44-pixel hit area. Keyboard focus brings an offscreen object into view. WebGL reads the browser’s reduced-motion preference.

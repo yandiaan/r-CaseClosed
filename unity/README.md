@@ -6,7 +6,7 @@ In Build Profiles, switch to **Web**, then run **CaseClosed → Build Devvit Web
 
 The client host points to the exported `CaseClosed` files and uses the loader from Reddit’s Unity template (revision `df2b0f9`, license next to the loader). The loader reads the configured framework URL while retaining Reddit’s direct script-load behavior. The Devvit scaffold and v1 contract are available on dev. See [the API guide](../docs/API.md) for the contract and fixtures. Keep `src/client/public/Build` as the asset source for the Devvit build. See the [official Unity quickstart](https://developers.reddit.com/docs/quickstart/quickstart-unity#updating-your-unity-project).
 
-The first Unity sample payload is 16,033,609 bytes and starts in a local Chromium browser. B-18 still needs the production build to meet the 10 MB budget. The local browser test covers engine startup. The Reddit webview and API remain part of the integration milestone.
+The studio data, framework and Wasm files total 21,441,254 bytes. B-18 tracks the 10 MB target. The local browser playtest covers production WebGL with the case routes and in-memory storage. Reddit webview testing remains part of integration.
 
 See the [Coastal Radio art direction and controls](DESIGN.md).
 
