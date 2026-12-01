@@ -1,0 +1,24 @@
+{
+  "correct": true,
+  "credibility": 3,
+  "feedback": {
+    "key": "case.refute.correct",
+    "params": {}
+  },
+  "newStatement": {
+    "claim": "location",
+    "id": "st_1",
+    "isBonus": true,
+    "refuted": false,
+    "subjectId": "s3",
+    "suspectId": "s3",
+    "text": {
+      "key": "case.stmt.location.self.false",
+      "params": {
+        "room": "studio_booth",
+        "slot": "02:00"
+      }
+    }
+  },
+  "v": 1
+}

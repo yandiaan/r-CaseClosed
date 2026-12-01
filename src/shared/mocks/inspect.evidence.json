@@ -1,0 +1,23 @@
+{
+  "alreadyInspected": false,
+  "evidence": {
+    "foundText": {
+      "key": "case.ev.mod.found",
+      "params": {}
+    },
+    "id": "ev_0",
+    "kind": "mod",
+    "location": null,
+    "name": {
+      "key": "case.ev.mod.name",
+      "params": {}
+    },
+    "objectId": "obj_mod"
+  },
+  "objectId": "obj_mod",
+  "text": {
+    "key": "case.ev.mod.found",
+    "params": {}
+  },
+  "v": 1
+}

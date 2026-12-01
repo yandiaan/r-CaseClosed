@@ -1,0 +1,10 @@
+{
+  "correct": false,
+  "credibility": 2,
+  "feedback": {
+    "key": "case.refute.wrong",
+    "params": {}
+  },
+  "newStatement": null,
+  "v": 1
+}

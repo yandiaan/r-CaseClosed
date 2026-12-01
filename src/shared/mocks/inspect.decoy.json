@@ -1,0 +1,10 @@
+{
+  "alreadyInspected": false,
+  "evidence": null,
+  "objectId": "obj_trash",
+  "text": {
+    "key": "case.decoy.trash",
+    "params": {}
+  },
+  "v": 1
+}
