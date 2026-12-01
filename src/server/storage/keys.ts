@@ -34,6 +34,34 @@ export function phantomKey(isoWeek: string): string {
   return `phantom:${isoWeek}`;
 }
 
+export function profileDoneMarkerKey(userId: string, date: string): string {
+  return `user:${userId}:done:${date}`;
+}
+
+export function leaderboardSubmittedKey(date: string, userId: string): string {
+  return `lb:submitted:${date}:${userId}`;
+}
+
+export function leaderboardDayMetaKey(date: string): string {
+  return `lb:meta:${date}`;
+}
+
+export function leaderboardWeekMetaKey(isoWeek: string): string {
+  return `lb:meta:week:${isoWeek}`;
+}
+
+export function leaderboardSeqKey(): string {
+  return 'lb:seq';
+}
+
+export function statsPlayedMarkerKey(date: string, userId: string): string {
+  return `stats:played:${date}:${userId}`;
+}
+
+export function finishCaseMarkerKey(date: string, userId: string): string {
+  return `finish:${date}:${userId}`;
+}
+
 export const keys = {
   case: caseKey,
   post: postKey,
@@ -43,4 +71,11 @@ export const keys = {
   user: userKey,
   stats: statsKey,
   phantom: phantomKey,
+  profileDoneMarker: profileDoneMarkerKey,
+  leaderboardSubmitted: leaderboardSubmittedKey,
+  leaderboardDayMeta: leaderboardDayMetaKey,
+  leaderboardWeekMeta: leaderboardWeekMetaKey,
+  leaderboardSeq: leaderboardSeqKey,
+  statsPlayedMarker: statsPlayedMarkerKey,
+  finishCaseMarker: finishCaseMarkerKey,
 } as const;
