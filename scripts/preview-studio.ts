@@ -39,7 +39,7 @@ app.all('/api/*', async (c) => {
     result.user.lang = 'id';
     return c.json(result);
   }
-  return c.newResponse(response.body, { status: response.status, headers: response.headers });
+  return c.newResponse(response.body, response);
 });
 app.use('/*', serveStatic({ root: './dist/client' }));
 
