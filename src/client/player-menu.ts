@@ -1,13 +1,16 @@
 import type { AccuseRequest, AccuseResponse, CaseResult, InitResponse, LeaderboardResponse, PlayerHubResponse } from '../shared/types/api';
+import { detectiveIds, detectiveOrDefault, type DetectiveId } from '../shared/types/detective';
+import { detectives } from './detective-roster';
 import { english, indonesian } from './player-copy';
 import { StationAudio } from './station-audio';
 import './player-menu.css';
 
-type Page = 'profile' | 'ranks' | 'calendar' | 'accuse' | 'options';
+type RailPage = 'profile' | 'ranks' | 'calendar' | 'accuse' | 'options';
+type Page = RailPage | 'detectives';
 type Copy = typeof english;
 type Status = PlayerHubResponse['calendar'][number]['status'];
 const browserLanguage = navigator.language.startsWith('id') ? 'id' : 'en';
-const paths: Record<Page | 'streak', string> = {
+const paths: Record<RailPage | 'streak', string> = {
   streak: 'M13 2c1 5 5 6 5 11a6 6 0 1 1-12 0c0-3 2-5 3-6 0 3 1 3 2 4 1-2 2-4 2-9ZM10 16c0 1 1 2 2 2s2-1 2-2-1-2-2-3c0 1-2 2-2 3Z',
   options: 'M4 5h16M4 12h16M4 19h16M8 3v4m8 3v4M10 17v4',
   profile: 'M20 21v-2a5 5 0 0 0-5-5H9a5 5 0 0 0-5 5v2M16 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0Z',
@@ -38,6 +41,15 @@ function drawIcon(name: keyof typeof paths) {
   path.setAttribute('d', paths[name]);
   icon.append(path);
   return icon;
+}
+
+function portrait(id: DetectiveId) {
+  const image = node('img', undefined, 'detective-portrait');
+  image.src = detectives[id].portrait;
+  image.alt = '';
+  image.width = image.height = 256;
+  image.dataset.detective = id;
+  return image;
 }
 
 class ApiError extends Error {
@@ -74,8 +86,8 @@ export function mountPlayerMenu(host: HTMLElement, mode: 'splash' | 'game') {
 
   const rail = node('nav', undefined, 'player-rail');
   rail.setAttribute('aria-label', 'CaseClosed');
-  const menuButtons = new Map<Page, HTMLButtonElement>();
-  for (const item of (mode === 'game' ? ['profile', 'ranks', 'calendar', 'accuse', 'options'] : ['profile', 'ranks', 'calendar', 'options']) as Page[]) {
+  const menuButtons = new Map<RailPage, HTMLButtonElement>();
+  for (const item of (mode === 'game' ? ['profile', 'ranks', 'calendar', 'accuse', 'options'] : ['profile', 'ranks', 'calendar', 'options']) as RailPage[]) {
     const itemButton = button('', () => open(item, itemButton), 'player-rail-button');
     itemButton.append(node('span', copy[item], 'rail-label'));
     itemButton.prepend(drawIcon(item));
@@ -127,8 +139,16 @@ export function mountPlayerMenu(host: HTMLElement, mode: 'splash' | 'game') {
     }
   }
 
+  function showRailPortrait(id: DetectiveId) {
+    const profileButton = menuButtons.get('profile');
+    const icon = profileButton?.firstElementChild;
+    if (icon instanceof HTMLImageElement && icon.dataset.detective === id) return;
+    icon?.replaceWith(portrait(id));
+  }
+
   async function player() {
     profile = await api<PlayerHubResponse>('player');
+    showRailPortrait(detectiveOrDefault(profile.avatarId));
     lang = profile.lang;
     syncCopy();
     const start = document.querySelector<HTMLElement>('#start-label');
@@ -180,10 +200,11 @@ export function mountPlayerMenu(host: HTMLElement, mode: 'splash' | 'game') {
       if (ticket !== requestId) return;
       title.textContent = copy[page];
       if (page === 'profile') showProfile(me);
+      else if (page === 'detectives') showDetectives(me, ticket);
       else if (page === 'calendar') showCalendar(me);
       else if (page === 'ranks') {
         const ranks = await api<LeaderboardResponse>('leaderboard?scope=' + scope);
-        if (ticket === requestId) showRanks(ranks);
+        if (ticket === requestId) showRanks(ranks, me);
       } else {
         const session = await api<InitResponse>('init');
         if (ticket !== requestId) return;
@@ -249,21 +270,88 @@ export function mountPlayerMenu(host: HTMLElement, mode: 'splash' | 'game') {
   function showProfile(me: PlayerHubResponse) {
     const user = node('div', undefined, 'hub-identity');
     const name = node('div');
-    name.append(node('h3', me.name ? 'u/' + me.name : copy.profile), node('p', copy[me.rank]));
-    const portrait = node('img');
-    portrait.src = new URL('../../unity/Design/identity/caseclosed-detective-pixel-coarse.png', import.meta.url).href;
-    portrait.alt = '';
+    const avatar = detectiveOrDefault(me.avatarId);
+    name.append(node('h3', me.name ? 'u/' + me.name : copy.profile),
+      node('p', detectives[avatar].name + ' Â· ' + copy[me.rank]));
     const level = node('strong', copy.level + ' ' + me.level + ' / ' + me.levelCount);
     level.className = 'profile-level';
-    user.append(portrait, name, level);
+    user.append(portrait(avatar), name, level);
     const meter = node('progress');
     meter.max = me.levelCount;
     meter.value = Math.min(me.solved, me.levelCount);
     meter.setAttribute('aria-label', copy.solved);
     const latest = me.calendar.at(-1)?.status ?? 'UNPLAYED';
-    body.replaceChildren(user, meter,
+    body.replaceChildren(user, button(copy.detectives, () => open('detectives'), 'hub-button profile-change'), meter,
       stats([[copy.solved, me.solved], [copy.streak, me.streak], [copy.best, me.bestStreak], [copy.perfect, me.perfect]]),
       node('p', latest === 'UNPLAYED' ? copy.ready : latest === 'IN_PROGRESS' ? copy.progress : copy.finished, 'hub-note'));
+  }
+
+  function showDetectives(me: PlayerHubResponse, ticket: number) {
+    const active = detectiveOrDefault(me.avatarId);
+    let selected = active;
+    let saving = false;
+    const form = node('form', undefined, 'detective-picker');
+    const grid = node('div', undefined, 'detective-roster');
+    const feedback = node('p', undefined, 'hub-error');
+    feedback.setAttribute('role', 'status');
+    const actions = node('div', undefined, 'detective-actions');
+    const back = button(copy.profile, () => open('profile'));
+    const submit = node('button', copy.useDetective, 'hub-button hub-primary');
+    submit.type = 'submit';
+    submit.disabled = true;
+    const cards = new Map<DetectiveId, HTMLButtonElement>();
+    for (const id of detectiveIds) {
+      const card = button('', () => {
+        selected = id;
+        feedback.textContent = '';
+        for (const [option, choice] of cards) choice.setAttribute('aria-pressed', String(option === selected));
+        submit.disabled = selected === active;
+      }, 'detective-card');
+      card.setAttribute('aria-pressed', String(id === active));
+      card.append(portrait(id), node('strong', detectives[id].name));
+      if (id === active) card.append(node('span', copy.activeDetective, 'roster-active'));
+      cards.set(id, card);
+      grid.append(card);
+    }
+    actions.append(back, submit);
+    form.append(grid, actions, feedback);
+    body.replaceChildren(form);
+    cards.get(active)?.focus();
+    form.addEventListener('submit', async event => {
+      event.preventDefault();
+      if (selected === active || saving) return;
+      saving = true;
+      submit.disabled = true;
+      back.disabled = true;
+      for (const card of cards.values()) card.disabled = true;
+      feedback.textContent = '';
+      try {
+        const saved = await api<{ avatarId: DetectiveId }>('player/avatar', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ avatarId: selected }),
+        });
+        showRailPortrait(saved.avatarId);
+        if (profile) profile.avatarId = saved.avatarId;
+        if (ticket === requestId && dialog.open) {
+          page = 'profile';
+          dialog.dataset.page = page;
+          title.textContent = copy.profile;
+          showProfile({ ...me, avatarId: saved.avatarId });
+          body.querySelector('button')?.focus();
+        }
+      } catch {
+        if (ticket === requestId && dialog.open) {
+          feedback.textContent = copy.saveError;
+        }
+      } finally {
+        saving = false;
+        submit.disabled = false;
+        back.disabled = false;
+        for (const card of cards.values()) card.disabled = false;
+        if (feedback.textContent && ticket === requestId && dialog.open) submit.focus();
+      }
+    });
   }
 
   function showCalendar(me: PlayerHubResponse) {
@@ -309,43 +397,69 @@ export function mountPlayerMenu(host: HTMLElement, mode: 'splash' | 'game') {
     }
     body.replaceChildren(tabs);
     if (calendarTab === 'log') {
-      body.append(dates, node('p', copy.next + ' · ' + nextDate(me.nextCaseAt), 'calendar-next'));
+      const brief = node('div', undefined, 'daily-brief');
+      const current = me.calendar.at(-1)?.status ?? 'UNPLAYED';
+      const description = node('div');
+      description.append(node('h3', copy.daily), node('p', copy[current]));
+      brief.append(drawIcon('calendar'), description);
+      body.append(brief, dates, node('p', copy.next + ' · ' + nextDate(me.nextCaseAt), 'calendar-next'));
     } else {
       body.append(node('h3', copy.level + ' ' + me.level + ' / ' + me.levelCount, 'hub-level-heading'), levels);
     }
   }
 
-  function showRanks(value: LeaderboardResponse) {
+  function showRanks(value: LeaderboardResponse, me: PlayerHubResponse) {
+    const heading = node('div', undefined, 'scoreboard-heading');
     const tabs = node('div', undefined, 'hub-tabs');
     for (const period of ['day', 'week'] as const) {
-      const el = button(copy[period], () => { scope = period; void render(); });
+      const el = button(copy[period], async () => {
+        if (scope === period) return;
+        scope = period;
+        await render();
+        if (dialog.open && page === 'ranks') body.querySelector<HTMLButtonElement>('.hub-tabs [aria-pressed="true"]')?.focus();
+      });
       el.setAttribute('aria-pressed', String(scope === period));
       tabs.append(el);
     }
+    heading.append(tabs, node('p', value.periodKey, 'hub-period'));
     const leaders = node('ol', undefined, 'hub-podium');
     for (const entry of value.top.slice(0, 3)) {
+      const avatar = detectiveOrDefault(entry.avatarId);
       const card = node('li', undefined, 'podium-place');
       card.dataset.rank = String(entry.rank);
       card.classList.toggle('my-rank', entry.isCurrentUser);
-      card.append(node('b', '#' + entry.rank, 'podium-rank'),
-        node('span', 'u/' + entry.username, 'podium-name'),
+      const frame = node('div', undefined, 'podium-frame');
+      frame.append(portrait(avatar), node('b', '#' + entry.rank, 'podium-rank'));
+      card.append(frame, node('span', 'u/' + entry.username, 'podium-name'),
+        node('small', detectives[avatar].name, 'podium-detective'),
         node('strong', entry.score.toLocaleString(lang), 'podium-score'));
       leaders.append(card);
     }
     const list = node('ol', undefined, 'hub-ranks');
+    list.start = 4;
     for (const entry of value.top.slice(3)) {
+      const avatar = detectiveOrDefault(entry.avatarId);
       const row = node('li');
       row.classList.toggle('my-rank', entry.isCurrentUser);
-      row.append(node('span', '#' + entry.rank), node('span', 'u/' + entry.username), node('strong', entry.score.toLocaleString(lang)));
+      const identity = node('div', undefined, 'score-identity');
+      identity.append(node('span', 'u/' + entry.username), node('small', detectives[avatar].name));
+      row.append(node('span', '#' + entry.rank), portrait(avatar), identity, node('strong', entry.score.toLocaleString(lang)));
       list.append(row);
     }
-    body.replaceChildren(tabs, node('p', value.periodKey, 'hub-period'));
+    body.replaceChildren(heading);
     if (leaders.childElementCount) body.append(leaders);
-    else body.append(node('p', copy.noScores, 'hub-message hub-empty-score'));
+    else {
+      const empty = node('div', undefined, 'hub-empty-score');
+      empty.append(drawIcon('ranks'), node('p', copy.noScores));
+      body.append(empty);
+    }
     if (list.childElementCount) body.append(list);
 
     const personal = node('div', undefined, 'hub-personal-rank');
-    personal.append(node('span', copy.yourRank));
+    const ownAvatar = detectiveOrDefault(value.me?.avatarId ?? me.avatarId);
+    const label = node('div', undefined, 'score-identity');
+    label.append(node('span', copy.yourRank), node('small', detectives[ownAvatar].name));
+    personal.append(portrait(ownAvatar), label);
     if (value.me) {
       personal.append(node('strong', '#' + value.me.rank),
         node('span', value.me.score.toLocaleString(lang) + ' ' + copy.points.toLowerCase()));

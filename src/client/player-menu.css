@@ -213,3 +213,69 @@
   .hub-identity { grid-template-columns: 54px minmax(0,1fr) auto; }
   .hub-identity img { width: 54px; height: 54px; }
 }
+
+.detective-portrait { display: block; object-fit: cover; image-rendering: pixelated; }
+.player-rail-button .detective-portrait { width: 24px; height: 24px; border: 1px solid #785843; }
+.player-dialog .profile-change { justify-self: start; }
+.detective-picker { display: grid; gap: 12px; }
+.detective-roster { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 9px; }
+.detective-card {
+  position: relative; display: grid; width: 100%; padding: 4px;
+  border: 1px solid #75553c; border-bottom: 4px solid #182b25;
+  background: #2b3e36; color: #ffe2b0; font: 600 19px CaseDisplay,sans-serif; cursor: pointer;
+}
+.detective-card .detective-portrait { width: 100%; height: auto; aspect-ratio: 1; }
+.detective-card strong { padding: 5px 0 3px; }
+.detective-card[aria-pressed="true"] { color: #2a211c; background: #ecc083; border-color: #8e4937; }
+.detective-card:hover { box-shadow: 0 0 0 2px #ac6843; }
+.detective-card:disabled { cursor: wait; }
+.roster-active {
+  position: absolute; inset: 8px auto auto 8px; padding: 3px 6px;
+  color: #fff1d3; background: #243c32; border: 1px solid #e8b77a; font-size: 12px;
+}
+.detective-actions { display: flex; gap: 8px; justify-content: space-between; }
+.detective-actions .hub-button:disabled { cursor: default; }
+.scoreboard-heading { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.hub-podium {
+  isolation: isolate; padding: 14px 9px 0; border: 1px solid #574535; border-bottom: 5px solid #151f1a;
+  background: radial-gradient(ellipse at 50% 38%, #4b5a42 0%, #283d36 46%, #172a26 100%);
+}
+.hub-podium:not(:has([data-rank="2"])) [data-rank="1"] { grid-column: 2; }
+.hub-podium:has([data-rank="2"]):not(:has([data-rank="3"])) {
+  grid-template-columns: repeat(2,minmax(0,1fr)); padding-inline: clamp(12px,12%,60px);
+}
+.podium-place {
+  position: relative; min-height: 0; padding: 3px 4px 7px; border: 1px solid #c49872; border-bottom: 4px solid #81583b;
+  color: #2f261d; background: #d2ab85; animation: podium-arrive .38s cubic-bezier(.24,.67,.24,1) backwards;
+}
+.podium-place[data-rank="1"] { min-height: 0; color: #2e231c; background: #edbd79; border: 1px solid #ffd8a2; border-bottom: 12px solid #9d6943; }
+.podium-place[data-rank="2"] { background: #d7d4ba; border-color: #c6c5af; border-bottom-color: #8c8d75; animation-delay: 85ms; }
+.podium-place[data-rank="3"] { animation-delay: 170ms; }
+@keyframes podium-arrive { from { opacity: 0; transform: translateY(12px); } }
+.podium-frame { position: relative; margin-bottom: 10px; }
+.podium-frame .detective-portrait { width: 100%; height: auto; aspect-ratio: 1; }
+.podium-rank { position: absolute; bottom: -10px; left: 50%; margin: 0; transform: translateX(-50%); padding: 3px 10px; font-size: 17px; }
+.podium-place[data-rank="1"] .podium-score { font-size: clamp(22px, 5vw, 30px); }
+.podium-name { font-weight: 700; }
+.podium-detective { font-size: 11px; }
+.podium-place.my-rank { outline: 2px solid #fff0c0; outline-offset: -3px; }
+.hub-ranks li { grid-template-columns: 25px 34px minmax(0,1fr) max-content; align-items: center; }
+.hub-ranks .detective-portrait, .hub-personal-rank .detective-portrait { width: 34px; height: 34px; border: 1px solid #a97c50; }
+.hub-personal-rank { align-items: center; }
+.score-identity { display: grid; gap: 2px; min-width: 0; overflow-wrap: anywhere; }
+.score-identity small { font-size: 11px; }
+.hub-empty-score { justify-items: center; gap: 4px; background: #ead6b0; text-align: center; }
+.hub-empty-score svg { width: 48px; height: 48px; fill: #b66640; stroke: #643f2a; stroke-width: 1; }
+.daily-brief {
+  min-height: 96px; display: flex; align-items: end; gap: 7px; padding: 12px; color: #ffe5b8;
+  background: linear-gradient(90deg,#1b312bf5 8%,#1b312bab 45%,#1b312b30),
+    url('../../unity/Assets/Resources/CrimeScene/Studio.jpg') center 54%/cover;
+  border-bottom: 4px solid #294239;
+}
+.daily-brief svg { width: 22px; height: 22px; margin-bottom: 4px; fill: none; stroke: currentColor; stroke-width: 1.5; }
+.daily-brief p { font-size: 13px; }
+@media (max-width: 440px) {
+  .player-dialog[data-page="ranks"] .player-dialog-body,
+  .player-dialog[data-page="detectives"] .player-dialog-body { padding-inline: 12px; }
+}
+@media (prefers-reduced-motion: reduce) { .podium-place { animation: none; } }

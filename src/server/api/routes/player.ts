@@ -1,5 +1,8 @@
 import type { Hono } from 'hono';
 import type { PlayerHubResponse } from '../../../shared/types/api';
+import { detectiveOrDefault, isDetectiveId } from '../../../shared/types/detective';
+import { apiError } from '../errors';
+import { parseJsonBody } from '../validation';
 import { parseUtcDateMs } from '../../core/progression';
 import { utcDate } from '../../storage/clock';
 import { resolveAuthContext, type RouteServices } from '../services';
@@ -8,6 +11,22 @@ const DAY = 86_400_000;
 const LEVELS = 20;
 
 export function registerPlayerRoute(app: Hono, services: RouteServices): void {
+  app.post('/api/player/avatar', async (c) => {
+    c.header('Cache-Control', 'private, no-store');
+    const auth = await resolveAuthContext(c, services);
+    if (!auth.ok) return auth.response;
+
+    const body = await parseJsonBody(c);
+    if (!body.ok) return apiError(c, 'BAD_REQUEST', body.message, 400);
+    const { avatarId } = body.data;
+    if (Object.keys(body.data).length !== 1 || !isDetectiveId(avatarId)) {
+      return apiError(c, 'BAD_REQUEST', 'Choose a supported detective using avatarId.', 400);
+    }
+
+    await services.profileStore.setSettings(auth.ctx.userId, { avatarId });
+    return c.json({ v: 1, avatarId });
+  });
+
   app.get('/api/player', async (c) => {
     c.header('Cache-Control', 'private, no-store');
     const auth = await resolveAuthContext(c, services);
@@ -33,6 +52,7 @@ export function registerPlayerRoute(app: Hono, services: RouteServices): void {
       v: 1,
       name: username ?? null,
       lang: profile.lang,
+      avatarId: detectiveOrDefault(profile.avatarId),
       rank: profile.rank,
       streak: profile.streak,
       bestStreak: profile.best,

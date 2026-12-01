@@ -526,6 +526,7 @@ export interface LeaderboardQuery {
 
 /** Single row in a daily or weekly leaderboard. */
 export interface LeaderboardEntry {
+  avatarId?: import('./detective').DetectiveId;
   /** 1-based rank. */
   rank: number;
   /** Reddit username (without `u/` prefix). */
@@ -552,6 +553,7 @@ export interface LeaderboardResponse {
 
 /** Private read-only data for the player menu. Opening it does not start a case. */
 export interface PlayerHubResponse {
+  avatarId: import('./detective').DetectiveId;
   v: ApiVersion;
   name: string | null;
   lang: LanguageCode;

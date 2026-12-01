@@ -3,6 +3,7 @@ import type {
   LanguageCode,
   PlayerRank,
 } from '../../shared/types/api';
+import { isDetectiveId, type DetectiveId } from '../../shared/types/detective';
 import {
   applyProgressionOutcome,
   parseUtcDateMs,
@@ -14,6 +15,7 @@ import type { RedisLike } from './redis';
 export interface StoredProfile {
   lang: LanguageCode;
   flairOptIn: boolean;
+  avatarId?: DetectiveId;
   streak: number;
   best: number;
   lastDate: string | null;
@@ -25,6 +27,7 @@ export interface StoredProfile {
 export interface ProfileSettingsPatch {
   lang?: LanguageCode | null;
   flairOptIn?: boolean | null;
+  avatarId?: DetectiveId;
 }
 
 export interface ProfileStore {
@@ -55,6 +58,7 @@ function parseProfileHash(raw: Record<string, string>): StoredProfile {
   const solved = parseNonNegInt(raw.solved);
   return {
     lang: parseLanguage(raw.lang),
+    ...(isDetectiveId(raw.avatarId) && { avatarId: raw.avatarId }),
     flairOptIn: raw.flairOptIn === 'true' || raw.flairOptIn === '1',
     streak: parseNonNegInt(raw.streak),
     best: parseNonNegInt(raw.best),
@@ -103,6 +107,11 @@ export function createProfileStore(redis: RedisLike): ProfileStore {
         updates.flairOptIn = patch.flairOptIn ? 'true' : 'false';
       }
 
+      if (patch.avatarId !== undefined) {
+        if (!isDetectiveId(patch.avatarId)) throw new RangeError('Unsupported detective');
+        updates.avatarId = patch.avatarId;
+      }
+
       if (Object.keys(updates).length > 0) {
         await redis.hSet(userKey(userId), updates);
       }
@@ -147,8 +156,7 @@ export function createProfileStore(redis: RedisLike): ProfileStore {
       });
 
       return {
-        lang: latest.lang,
-        flairOptIn: latest.flairOptIn,
+        ...latest,
         streak: next.streak,
         best: next.best,
         lastDate: next.lastDate,
