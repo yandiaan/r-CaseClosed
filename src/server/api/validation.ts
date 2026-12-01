@@ -4,7 +4,11 @@ import type {
   AskRequest,
   CaseMethod,
   InspectRequest,
+  LanguageCode,
+  LeaderboardScope,
   RefuteRequest,
+  SettingsRequest,
+  ShareRequest,
   TimeSlot,
 } from '../../shared/types/api';
 
@@ -187,4 +191,64 @@ export function validateAccuseBody(
       keyEvidenceId: obj.keyEvidenceId,
     },
   };
+}
+
+export function validateSettingsBody(
+  obj: Record<string, unknown>,
+): ValidationResult<SettingsRequest> {
+  const keyErr = checkExactKeys(obj, ['lang', 'flairOptIn']);
+  if (keyErr) {
+    return { ok: false, message: keyErr };
+  }
+
+  let lang: LanguageCode | null;
+  if (obj.lang === null) {
+    lang = null;
+  } else if (obj.lang === 'en' || obj.lang === 'id') {
+    lang = obj.lang;
+  } else {
+    return {
+      ok: false,
+      message: 'Field "lang" must be null, "en", or "id".',
+    };
+  }
+
+  let flairOptIn: boolean | null;
+  if (obj.flairOptIn === null) {
+    flairOptIn = null;
+  } else if (typeof obj.flairOptIn === 'boolean') {
+    flairOptIn = obj.flairOptIn;
+  } else {
+    return {
+      ok: false,
+      message: 'Field "flairOptIn" must be null or a boolean.',
+    };
+  }
+
+  return {
+    ok: true,
+    data: { lang, flairOptIn },
+  };
+}
+
+export function validateShareBody(
+  obj: Record<string, unknown>,
+): ValidationResult<ShareRequest> {
+  const keyErr = checkExactKeys(obj, []);
+  if (keyErr) {
+    return { ok: false, message: keyErr };
+  }
+  return { ok: true, data: {} };
+}
+
+export function validateLeaderboardScope(
+  scope: string | undefined,
+): ValidationResult<LeaderboardScope> {
+  if (scope !== 'day' && scope !== 'week') {
+    return {
+      ok: false,
+      message: 'Query parameter "scope" must be "day" or "week".',
+    };
+  }
+  return { ok: true, data: scope };
 }

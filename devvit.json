@@ -1,6 +1,6 @@
 {
   "$schema": "https://developers.reddit.com/schema/config-file.v1.json",
-  "name": "case-closed",
+  "name": "caseclosedgame",
   "post": {
     "dir": "dist/client",
     "entrypoints": {
@@ -18,7 +18,34 @@
     "entry": "index.cjs"
   },
   "permissions": {
-    "redis": true
+    "redis": true,
+    "reddit": true
+  },
+  "scheduler": {
+    "tasks": {
+      "daily-post": {
+        "endpoint": "/internal/scheduler/daily-post",
+        "cron": "0 0 * * *"
+      },
+      "daily-recap": {
+        "endpoint": "/internal/scheduler/daily-recap",
+        "cron": "5 0 * * *"
+      }
+    }
+  },
+  "triggers": {
+    "onAppInstall": "/internal/on-app-install"
+  },
+  "menu": {
+    "items": [
+      {
+        "label": "Create today's case",
+        "description": "Post today's Case Closed daily mystery to this subreddit",
+        "location": "subreddit",
+        "forUserType": "moderator",
+        "endpoint": "/internal/menu/create-daily-post"
+      }
+    ]
   },
   "settings": {
     "global": {
@@ -33,5 +60,8 @@
   "scripts": {
     "build": "vite build",
     "dev": "vite build --watch"
+  },
+  "dev": {
+    "subreddit": "CaseClosedTest"
   }
 }

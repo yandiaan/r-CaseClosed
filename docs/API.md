@@ -24,35 +24,26 @@
 
 ### Status implementasi
 
-Ringkasan status implementasi server saat ini (branch `a-A07-A10-routes`):
+Ringkasan status implementasi server saat ini (branch `yandiaan/a-A18-A21-routes`):
 
 | Endpoint / Fitur | Status | Catatan / Task ID |
 |---|---|---|
 | `GET /api/health` | **Implemented** | Healthcheck utilitas tanpa auth (`{ "ok": true, "service": "case-closed" }`, di luar kontrak v1). |
-| `GET /api/init` | **Implemented** | Sesi & kasus harian berjalan penuh; beberapa field `user` masih nilai default (lihat tabel di bawah). |
+| `GET /api/init` | **Implemented** | Sesi, kasus harian, profil tersimpan (`user:{userId}`), Snoovatar (best-effort), `stats:{date}.played`, serta `communityStats`/`rankInSub` saat selesai (**A-19 / A-20 / A-21**). |
 | `POST /api/inspect` | **Implemented** | Validasi ketat, simpan progres sesi, idempoten (`alreadyInspected`). |
 | `POST /api/ask` | **Implemented** | Validasi ketat, kembalikan 2 pernyataan awal + bonus yang terbuka. |
 | `POST /api/refute` | **Implemented** | Validasi ketat, cek urutan aksi, kredibilitas, bukti palsu, & pernyataan bonus. |
-| `POST /api/accuse` | **Implemented** | Validasi ketat, skor 100% server-side; `rankInSub`, `communityStats`, `streak`, `rank` pada `result` masih default (A-19 / A-21). |
-| `POST /api/share` | **Pending** | Dijadwalkan di **A-18** (belum terdaftar di router). |
-| `GET /api/leaderboard` | **Pending** | Dijadwalkan di **A-19** (belum terdaftar di router). |
-| `POST /api/settings` | **Pending** | Dijadwalkan di **A-20** (belum terdaftar di router). |
-| Community stats (`stats:{date}`) | **Pending** | Dijadwalkan di **A-21** (`result.communityStats` masih berisi nol). |
+| `POST /api/accuse` | **Implemented** | Validasi ketat, skor 100% server-side; mencatat `accuse:{suspectId}`, memperbarui profil/leaderboard/stats via `onCaseFinished`, serta re-apply flair jika opt-in (**A-19 / A-20 / A-21**). |
+| `POST /api/share` | **Implemented** | Validasi `{}` ketat, 1× per kasus per user (`SET NX`), posting comment hasil tanpa spoiler sesuai bahasa pemain, dan increment `stats:{date}.shares` (**A-18**). |
+| `GET /api/leaderboard` | **Implemented** | Papan skor harian (`day`) dan mingguan (`week` ISO week) beserta entri `me` (**A-19**). |
+| `POST /api/settings` | **Implemented** | Simpan preferensi `lang` / `flairOptIn` (`null` = tidak diubah) dan sinkron flair detektif secara best-effort (**A-20**). |
+| Community stats (`stats:{date}`) | **Implemented** | `played`, `finished`, `solvedRate`, `perfectCount`, `shares`, dan `accuseDistribution` (**A-21**). |
 | Rate limiting (`429 RATE_LIMITED`) | **Pending** | Dijadwalkan di **A-22** (belum aktif di middleware). |
 
-**Field yang masih memakai nilai default pada `GET /api/init` (dan `CaseResult`):**
+**Field yang masih memakai nilai default (di luar MVP / stretch):**
 
-| Lokasi & Field | Nilai saat ini | Task ID |
+| Lokasi & Field | Nilai saat ini | Catatan |
 |---|---|---|
-| `init.user.snoovatarUrl` | `null` | **A-20** |
-| `init.user.streak`, `bestStreak`, `solvedCount`, `perfectCount` | `0` | **A-19** |
-| `init.user.rank` | `"rookie"` | **A-19** |
-| `init.user.hasPlayedBefore` | `false` | **A-19** |
-| `init.user.lang` | `"en"` | **A-20** |
-| `init.user.flairOptIn` | `false` | **A-20** |
-| `result.rankInSub` | `null` | **A-19** |
-| `result.streak`, `result.rank` | `0`, `"rookie"` | **A-19** |
-| `result.communityStats` | `played: 0`, `finished: 0`, `solvedRate: 0`, `perfectCount: 0`, semua `accuseDistribution` `count: 0, percentage: 0` | **A-21** |
 | `result.phantomClue` | `null` | Stretch (US-8, di luar MVP) |
 
 ---
@@ -63,7 +54,7 @@ Ringkasan status implementasi server saat ini (branch `a-A07-A10-routes`):
 
 ```text
 1. GET  /api/init              → Wajib dipanggil lebih dulu! Ambil profil user, PublicCase hari ini, & SessionState
-   └─ (Opsional kapan saja) POST /api/settings [Pending A-20] → Ubah bahasa (en/id) atau flairOptIn
+   └─ (Opsional kapan saja) POST /api/settings → Ubah bahasa (en/id) atau flairOptIn
 
 2. Fase Investigasi (berulang, urutan bebas sesuai progres pemain):
    ├─ POST /api/inspect        → Periksa hotspot TKP (7 objek → bukti atau pengalih)
@@ -76,8 +67,8 @@ Ringkasan status implementasi server saat ini (branch `a-A07-A10-routes`):
       └─ benar ATAU triesLeft == 0 → kasus selesai, terima CaseResult + CaseReveal
 
 4. Layar Hasil (hanya setelah kasus selesai):
-   ├─ POST /api/share          [Pending A-18] → Posting 1 comment hasil tanpa spoiler (maks 1× per kasus)
-   └─ GET  /api/leaderboard    [Pending A-19] → Lihat papan skor ?scope=day atau ?scope=week
+   ├─ POST /api/share          → Posting 1 comment hasil tanpa spoiler (maks 1× per kasus)
+   └─ GET  /api/leaderboard    → Lihat papan skor ?scope=day atau ?scope=week
 ```
 
 > **Penting:** seluruh endpoint aksi (`/api/inspect`, `/api/ask`, `/api/refute`, `/api/accuse`) memerlukan sesi yang sudah diinisialisasi untuk tanggal UTC hari ini. Jika dipanggil sebelum `GET /api/init`, server mengembalikan **`409 INVALID_ACTION_ORDER`**.
@@ -98,7 +89,7 @@ Ringkasan status implementasi server saat ini (branch `a-A07-A10-routes`):
   - `session.elapsedSec` **dibekukan** pada `Math.floor((finishedAt - startedAt) / 1000)` (tidak bertambah lagi walau waktu berjalan).
 - Unity harus **langsung mengarahkan pemain ke layar Hasil** memakai `session.result`.
 - Semua aksi investigasi/tuduhan (`/api/inspect`, `/api/ask`, `/api/refute`, `/api/accuse`) pada hari UTC yang sama ditolak dengan **`409 CASE_ALREADY_FINISHED`**.
-- Di layar Hasil, pemain tetap bisa memanggil `POST /api/share` (Pending A-18) selama `session.shared === false`, dan melihat `GET /api/leaderboard` (Pending A-19).
+- Di layar Hasil, pemain tetap bisa memanggil `POST /api/share` selama `session.shared === false`, dan melihat `GET /api/leaderboard`.
 
 ### Pergantian hari UTC (midnight rollover)
 
@@ -122,13 +113,13 @@ Ringkasan 8 endpoint pada kontrak v1 (plus status implementasi):
 | Method | Path | Request Type | Response Type | Status |
 |---|---|---|---|---|
 | `GET` | `/api/init` | – | `InitResponse` | **Implemented** |
-| `POST` | `/api/settings` | `SettingsRequest` | `SettingsResponse` | Pending (**A-20**) |
+| `POST` | `/api/settings` | `SettingsRequest` | `SettingsResponse` | **Implemented** |
 | `POST` | `/api/inspect` | `InspectRequest` | `InspectResponse` | **Implemented** |
 | `POST` | `/api/ask` | `AskRequest` | `AskResponse` | **Implemented** |
 | `POST` | `/api/refute` | `RefuteRequest` | `RefuteResponse` | **Implemented** |
 | `POST` | `/api/accuse` | `AccuseRequest` | `AccuseResponse` | **Implemented** |
-| `POST` | `/api/share` | `ShareRequest` | `ShareResponse` | Pending (**A-18**) |
-| `GET` | `/api/leaderboard` | `LeaderboardQuery` (query) | `LeaderboardResponse` | Pending (**A-19**) |
+| `POST` | `/api/share` | `ShareRequest` | `ShareResponse` | **Implemented** |
+| `GET` | `/api/leaderboard` | `LeaderboardQuery` (query) | `LeaderboardResponse` | **Implemented** |
 
 > **Aturan umum validasi body (`POST`):** semua endpoint `POST` yang sudah diimplementasikan mem-parsing body lewat `parseJsonBody()` lalu mengecek key secara eksak lewat `checkExactKeys()` (`src/server/api/validation.ts`):
 > - Body wajib berupa JSON valid berbentuk **object** (bukan `null`, array, atau primitif) → gagal: `400 BAD_REQUEST`.
@@ -147,8 +138,8 @@ Mengambil profil pemain, data kasus harian yang aman untuk client (`PublicCase`)
 **Perilaku implementasi (`src/server/api/routes/init.ts`):**
 - Memakai tanggal UTC saat ini (`utcDate(clock.now())`) untuk men-generate/mengambil kasus harian dari `caseStore` (deterministik memakai `SERVER_SECRET`, di-cache per proses).
 - Memanggil `sessionStore.createIfAbsent(date, userId, ...)` dengan `SET NX` (TTL 8 hari): panggilan pertama membuat sesi baru, panggilan ulang/refresh mengembalikan sesi yang tersimpan tanpa mereset progres, dan panggilan paralel tetap berbagi satu sesi.
-- Jika `session.done === true`, `session.elapsedSec` dibekukan pada `finishedAt - startedAt` dan `session.result` mengembalikan hasil akhir yang tersimpan.
-- Field `user` yang masih default hingga task terkait selesai: `snoovatarUrl: null`, `lang: "en"`, `flairOptIn: false` (**A-20**); `streak: 0`, `bestStreak: 0`, `solvedCount: 0`, `perfectCount: 0`, `rank: "rookie"`, `hasPlayedBefore: false` (**A-19**). `user.name` memakai `ctx.username ?? ctx.userId`.
+- Memanggil `statsStore.incPlayed(date, userId)` (idempoten 1× per user per tanggal) dan memuat profil tersimpan dari `profileStore.get(userId)` (`lang`, `flairOptIn`, `streak`, `bestStreak`, `solvedCount`, `perfectCount`, `rank`, `hasPlayedBefore = lastDate !== null`), plus `snoovatarUrl` best-effort lewat `reddit.getSnoovatarUrl`.
+- Jika `session.done === true`, `session.elapsedSec` dibekukan pada `finishedAt - startedAt` dan `session.result` diperkaya dengan `communityStats`, `rankInSub`, `streak`, dan `rank` terkini. `user.name` memakai `ctx.username ?? ctx.userId`.
 
 **Response (`InitResponse`):**
 
@@ -413,11 +404,18 @@ GET /api/init
 
 ---
 
-### 3.2 `POST /api/settings` *(Pending — A-20)*
-
-> **Status:** belum diimplementasikan di server (dijadwalkan di **A-20**). Kontrak berikut adalah target final yang sudah dikunci di `api.ts`.
+### 3.2 `POST /api/settings`
 
 Memperbarui preferensi bahasa (`en`/`id`) dan/atau opt-in flair detektif milik pemain. Kirim `null` untuk field yang tidak ingin diubah.
+
+**Validasi body (`validateSettingsBody`):**
+- Body JSON wajib berupa object dengan **tepat 2 key**: `lang` dan `flairOptIn` (`checkExactKeys`).
+- `lang` wajib `null`, `"en"`, atau `"id"`; `flairOptIn` wajib `null` atau `boolean`.
+
+**Sinkronisasi flair (best-effort):**
+- Jika `flairOptIn === true`, server memanggil `reddit.setUserFlair` dengan teks rank + streak (mis. `"Inspector - 5d streak"`), dan memperbaruinya lagi setiap kasus selesai selama pemain masih opt-in.
+- Jika `flairOptIn === false`, server memanggil `reddit.removeUserFlair`.
+- Pengaturan flair bersifat **best-effort**: jika moderator menonaktifkan flair atau API Reddit menolak, server mencatat peringatan via `console.warn` (`userId` + kode error) dan tetap mengembalikan `200 OK` dengan `ok: true` tanpa menggagalkan penyimpanan preferensi.
 
 **Request (`SettingsRequest`):**
 
@@ -453,7 +451,15 @@ Memperbarui preferensi bahasa (`en`/`id`) dan/atau opt-in flair detektif milik p
 }
 ```
 
-**Error code yang direncanakan (Pending A-20):** `401 UNAUTHORIZED`, `400 BAD_REQUEST`, `429 RATE_LIMITED` *(A-22)*, `500 INTERNAL_ERROR`.
+**Error code yang benar-benar dapat dikembalikan:**
+
+| HTTP | `ApiErrorCode` | Kapan terjadi di kode |
+|---|---|---|
+| `401` | `UNAUTHORIZED` | Konteks Devvit tidak memiliki `userId`. |
+| `400` | `BAD_REQUEST` | Body bukan JSON object valid, key bukan tepat `["lang", "flairOptIn"]`, atau nilai `lang`/`flairOptIn` tidak valid. |
+| `500` | `INTERNAL_ERROR` | Kegagalan Redis atau error server tak terduga. |
+
+*(Rate limit `429 RATE_LIMITED` pending **A-22**.)*
 
 ---
 
@@ -734,7 +740,8 @@ Mengajukan tuduhan akhir (maksimal 3 kesempatan). Komponen `culpritIds` wajib; `
 - `method`: wajib `null`, atau object dengan **tepat 2 key** `room` (`string` non-kosong) dan `slot` (`"01:00" | "02:00" | "03:00" | "04:00"`). Jika `method.room` tidak ada di `case.rooms` atau `method.slot` tidak ada di `case.slots` → **`400 BAD_REQUEST`**.
 - `keyEvidenceId`: wajib `null`, atau `string` non-kosong. Jika non-null dan tidak ada di `case.evidence` → **`404 NOT_FOUND`**.
 - Skor dihitung sepenuhnya di server dari `session.log` + kebenaran `Case` (`src/server/core/score.ts`); setiap field `score` dari client ditolak dengan `400 BAD_REQUEST` dan tidak pernah dipakai.
-- Hingga **A-19** & **A-21** selesai, `result.rankInSub` bernilai `null`, `result.streak` bernilai `0`, `result.rank` bernilai `"rookie"`, dan `result.communityStats` berisi angka `0`.
+- Setiap tuduhan valid mencatat pilihan tersangka ke `stats:{date}` (`accuse:{suspectId}`) tepat 1× per indeks aksi (`SET NX`). Saat kasus berakhir (`CASE_CLOSED`, `PERFECT`, atau `COLD_CASE`), server menjalankan `onCaseFinished` (`SET NX` per `(date, userId)`) untuk memperbarui profil (`streak`, `bestStreak`, `solvedCount`, `perfectCount`, `rank`), leaderboard harian/mingguan (dikecualikan jika `COLD_CASE` atau `flaggedFast`), dan `communityStats`, lalu menyinkronkan flair bila `flairOptIn === true`.
+- `result.phantomClue` tetap bernilai `null` di MVP (stretch US-8).
 
 **Response (`AccuseResponse`):**
 
@@ -884,13 +891,11 @@ Mengajukan tuduhan akhir (maksimal 3 kesempatan). Komponen `culpritIds` wajib; `
 
 ---
 
-### 3.7 `POST /api/share` *(Pending — A-18)*
+### 3.7 `POST /api/share`
 
-> **Status:** belum diimplementasikan di server (dijadwalkan di **A-18**). Kontrak berikut adalah target final yang sudah dikunci di `api.ts`.
+Memposting 1 comment hasil berbasis emoji tanpa spoiler ke thread post harian (dalam bahasa pemain saat ini: `en` atau `id`). Hanya bisa dipanggil setelah kasus selesai dan maksimal 1× per kasus per user (`SET NX`).
 
-Memposting 1 comment hasil berbasis emoji tanpa spoiler ke thread post harian (dalam bahasa pemain saat ini). Hanya bisa dipanggil setelah kasus selesai dan maksimal 1× per kasus.
-
-**Request (`ShareRequest`):** objek JSON kosong `{}` (`Record<string, never>`).
+**Request (`ShareRequest`):** objek JSON kosong `{}` (`Record<string, never>`, divalidasi dengan `checkExactKeys(obj, [])`).
 
 **Response (`ShareResponse`):**
 
@@ -914,21 +919,30 @@ Memposting 1 comment hasil berbasis emoji tanpa spoiler ke thread post harian (d
 }
 ```
 
-**Error code yang direncanakan (Pending A-18):** `401 UNAUTHORIZED`, `429 RATE_LIMITED` *(A-22)*, `409 CASE_NOT_FINISHED`, `409 ALREADY_SHARED`, `500 INTERNAL_ERROR`.
+**Error code yang benar-benar dapat dikembalikan:**
+
+| HTTP | `ApiErrorCode` | Kapan terjadi di kode |
+|---|---|---|
+| `401` | `UNAUTHORIZED` | Konteks Devvit tidak memiliki `userId`. |
+| `400` | `BAD_REQUEST` | Body bukan JSON object kosong `{}`. |
+| `409` | `INVALID_ACTION_ORDER` | Sesi tanggal UTC hari ini belum ada di Redis (belum memanggil `GET /api/init`). |
+| `409` | `CASE_NOT_FINISHED` | `session.done === false`. |
+| `409` | `ALREADY_SHARED` | Pemain sudah pernah share kasus hari ini (`session.shared === true` atau marker `SET NX` sudah ada). |
+| `500` | `INTERNAL_ERROR` | `postId` tidak tersedia di konteks Devvit atau kegagalan Reddit/Redis API. |
+
+*(Rate limit `429 RATE_LIMITED` pending **A-22**.)*
 
 ---
 
-### 3.8 `GET /api/leaderboard` *(Pending — A-19)*
+### 3.8 `GET /api/leaderboard`
 
-> **Status:** belum diimplementasikan di server (dijadwalkan di **A-19**). Kontrak berikut adalah target final yang sudah dikunci di `api.ts`.
-
-Mengambil papan skor harian atau mingguan di subreddit tempat game terpasang, beserta posisi pemain saat ini (`me`).
+Mengambil papan skor harian atau mingguan di subreddit tempat game terpasang (top 20 entri, diurutkan skor tertinggi lalu submit lebih awal; entri `flaggedFast` < 15 detik dan `COLD_CASE` dikecualikan), beserta posisi pemain saat ini (`me`).
 
 **Request (`LeaderboardQuery` — query string):**
 
 | Parameter | Tipe | Null? | Arti |
 |---|---|---|---|
-| `scope` | `LeaderboardScope` (`"day" \| "week"`) | Tidak | Rentang leaderboard: `"day"` (harian) atau `"week"` (mingguan). |
+| `scope` | `LeaderboardScope` (`"day" \| "week"`) | Tidak | Rentang leaderboard: `"day"` (harian) atau `"week"` (mingguan). Nilai selain keduanya atau parameter hilang mengembalikan `400 BAD_REQUEST`. |
 
 **Response (`LeaderboardResponse`):**
 
@@ -992,7 +1006,15 @@ GET /api/leaderboard?scope=day
 }
 ```
 
-**Error code yang direncanakan (Pending A-19):** `401 UNAUTHORIZED`, `400 BAD_REQUEST`, `429 RATE_LIMITED` *(A-22)*, `500 INTERNAL_ERROR`.
+**Error code yang benar-benar dapat dikembalikan:**
+
+| HTTP | `ApiErrorCode` | Kapan terjadi di kode |
+|---|---|---|
+| `401` | `UNAUTHORIZED` | Konteks Devvit tidak memiliki `userId`. |
+| `400` | `BAD_REQUEST` | Query `scope` hilang atau bukan `"day"` / `"week"`. |
+| `500` | `INTERNAL_ERROR` | Kegagalan Redis atau error server tak terduga. |
+
+*(Rate limit `429 RATE_LIMITED` pending **A-22**.)*
 
 ---
 
@@ -1031,17 +1053,17 @@ Unity memetakan `error.code` ke tabel string UI memakai key `ui.error.<code>` (h
 
 | `ApiErrorCode` | HTTP Status | Status di Server | Kapan terjadi | Saran key UI |
 |---|---|---|---|---|
-| `UNAUTHORIZED` | `401` | Aktif (`init`, `inspect`, `ask`, `refute`, `accuse`) | Sesi/identitas Reddit user (`userId`) tidak tersedia di konteks Devvit. | `ui.error.UNAUTHORIZED` |
-| `BAD_REQUEST` | `400` | Aktif (`inspect`, `ask`, `refute`, `accuse`) | Body bukan JSON object valid, field wajib hilang (termasuk `method`/`keyEvidenceId` bernilai `null`), ada field asing (mis. `score`), string kosong, duplikat di `culpritIds`, atau `method.room`/`method.slot` tidak valid. | `ui.error.BAD_REQUEST` |
+| `UNAUTHORIZED` | `401` | Aktif (semua route) | Sesi/identitas Reddit user (`userId`) tidak tersedia di konteks Devvit. | `ui.error.UNAUTHORIZED` |
+| `BAD_REQUEST` | `400` | Aktif (`settings`, `inspect`, `ask`, `refute`, `accuse`, `share`, `leaderboard`) | Body bukan JSON object valid, field wajib hilang (termasuk `method`/`keyEvidenceId`/`lang`/`flairOptIn` bernilai `null`), ada field asing (mis. `score`), string kosong, duplikat di `culpritIds`, `method.room`/`method.slot` tidak valid, atau query `scope` bukan `"day"`/`"week"`. | `ui.error.BAD_REQUEST` |
 | `INVALID_CULPRIT_COUNT` | `400` | Aktif (`accuse`) | Panjang `culpritIds` tidak sesuai `case.twist.culpritCount` (mis. kirim 1 pelaku di hari Rabu yang butuh 2 pelaku, atau 2 pelaku di hari biasa). | `ui.error.INVALID_CULPRIT_COUNT` |
 | `NOT_FOUND` | `404` | Aktif (`inspect`, `ask`, `refute`, `accuse`) | `objectId`, `suspectId`, `statementId`, atau `evidenceId` / `keyEvidenceId` tidak ditemukan pada kasus hari ini. | `ui.error.NOT_FOUND` |
 | `CASE_ALREADY_FINISHED` | `409` | Aktif (`inspect`, `ask`, `refute`, `accuse`) | Memanggil aksi investigasi/tuduhan padahal `session.done === true`. | `ui.error.CASE_ALREADY_FINISHED` |
 | `CASE_EXPIRED` | `409` | Terdaftar di `errors.ts` *(belum di-emit)* | Disiapkan untuk kasus kedaluwarsa saat rollover UTC; saat ini aksi setelah rollover UTC tanpa `/api/init` mengembalikan `409 INVALID_ACTION_ORDER` (lihat §2 & §9). | `ui.error.CASE_EXPIRED` |
-| `INVALID_ACTION_ORDER` | `409` | Aktif (`inspect`, `ask`, `refute`, `accuse`) | Memanggil endpoint aksi sebelum `GET /api/init` (termasuk setelah pergantian hari UTC), atau memanggil `/api/refute` memakai bukti yang belum di-inspect / pernyataan yang belum didengar lewat `/api/ask` (atau bonus yang belum terbuka). | `ui.error.INVALID_ACTION_ORDER` |
+| `INVALID_ACTION_ORDER` | `409` | Aktif (`inspect`, `ask`, `refute`, `accuse`, `share`) | Memanggil endpoint aksi/share sebelum `GET /api/init` (termasuk setelah pergantian hari UTC), atau memanggil `/api/refute` memakai bukti yang belum di-inspect / pernyataan yang belum didengar lewat `/api/ask` (atau bonus yang belum terbuka). | `ui.error.INVALID_ACTION_ORDER` |
 | `ALREADY_REFUTED` | `409` | Aktif (`refute`) | Memanggil `/api/refute` pada pernyataan yang sudah berhasil dibantah sebelumnya. | `ui.error.ALREADY_REFUTED` |
 | `DUPLICATE_ACCUSATION` | `409` | Aktif (`accuse`) | Mengirim kombinasi tuduhan (`culpritIds` tidak peduli urutan + `method` + `keyEvidenceId`) yang persis sama dengan percobaan gagal sebelumnya. | `ui.error.DUPLICATE_ACCUSATION` |
-| `CASE_NOT_FINISHED` | `409` | Terdaftar di `errors.ts` *(Pending A-18)* | Memanggil `/api/share` sebelum kasus berakhir (`session.done === false`). | `ui.error.CASE_NOT_FINISHED` |
-| `ALREADY_SHARED` | `409` | Terdaftar di `errors.ts` *(Pending A-18)* | Memanggil `/api/share` lebih dari 1× pada kasus yang sama (`session.shared === true`). | `ui.error.ALREADY_SHARED` |
+| `CASE_NOT_FINISHED` | `409` | Aktif (`share`) | Memanggil `/api/share` sebelum kasus berakhir (`session.done === false`). | `ui.error.CASE_NOT_FINISHED` |
+| `ALREADY_SHARED` | `409` | Aktif (`share`) | Memanggil `/api/share` lebih dari 1× pada kasus yang sama (`session.shared === true` atau marker `SET NX`). | `ui.error.ALREADY_SHARED` |
 | `NO_CREDIBILITY` | `423` | Aktif (`refute`) | Memanggil `/api/refute` saat `credibility <= 0`. | `ui.error.NO_CREDIBILITY` |
 | `NO_TRIES_LEFT` | `423` | Guard defensif (`accuse`) | Guard di `engine.accuse` bila `triesLeft <= 0` sementara `done === false`. Dalam alur normal, `triesLeft === 0` langsung mengeset `done = true` sehingga aksi berikutnya terkena `409 CASE_ALREADY_FINISHED` (lihat §9). | `ui.error.NO_TRIES_LEFT` |
 | `RATE_LIMITED` | `429` | Terdaftar di `errors.ts` *(Pending A-22)* | Pemain melebihi batas rate limit (10 request/detik per user, PRD §4.6). | `ui.error.RATE_LIMITED` |
@@ -1434,12 +1456,15 @@ Semua file mock di-generate secara deterministik dari `caseGenerator`, `toPublic
 
 Panduan bagi Dev B untuk menembak endpoint server asli saat integrasi playtest:
 
-1. **Login & set `SERVER_SECRET` (wajib sebelum memanggil `/api/*`):**
+1. **Login, install, lalu set `SERVER_SECRET` (wajib sebelum memanggil `/api/*`):**
+   Urutan setup awal di subreddit baru: `upload` → `install` → `devvit settings set SERVER_SECRET` (setting app hanya bisa diset setelah app terpasang).
    ```sh
    npm run login
+   devvit upload
+   devvit install <subreddit>
    devvit settings set SERVER_SECRET "<secret-bebas-untuk-dev>"
    ```
-   Jika `SERVER_SECRET` belum diset atau kosong, `caseStore` akan fail-closed (`MissingServerSecretError`) dan semua endpoint permainan mengembalikan **`500 INTERNAL_ERROR`**.
+   Post harian pertama akan muncul pada cron `00:00 UTC` berikutnya (atau setelah reinstall/upgrade). Jika `SERVER_SECRET` belum diset atau kosong saat `/api/*` dipanggil, `caseStore` akan fail-closed (`MissingServerSecretError`) dan semua endpoint permainan mengembalikan **`500 INTERNAL_ERROR`**.
 2. **Jalankan playtest di subreddit test:**
    ```sh
    npm run dev
@@ -1491,10 +1516,9 @@ Panduan bagi Dev B untuk menembak endpoint server asli saat integrasi playtest:
        -H "Content-Type: application/json" \
        -d '{"culpritIds":["s2"],"method":{"room":"supply_closet","slot":"03:00"},"keyEvidenceId":"ev_2"}'
      ```
-   - **Endpoint pending (belum aktif di router):**
-     - `POST /api/settings` *(A-20)*: `curl -X POST /api/settings -H "Content-Type: application/json" -d '{"lang":"id","flairOptIn":null}'`
-     - `POST /api/share` *(A-18)*: `curl -X POST /api/share -H "Content-Type: application/json" -d '{}'`
-     - `GET /api/leaderboard` *(A-19)*: `curl -X GET "/api/leaderboard?scope=day"`
+   - **`POST /api/settings`** *(A-20)*: `curl -X POST /api/settings -H "Content-Type: application/json" -d '{"lang":"id","flairOptIn":null}'`
+   - **`POST /api/share`** *(A-18)*: `curl -X POST /api/share -H "Content-Type: application/json" -d '{}'`
+   - **`GET /api/leaderboard`** *(A-19)*: `curl -X GET "/api/leaderboard?scope=day"`
 
    *(Tips cepat dari DevTools browser di dalam frame playtest: gunakan `await fetch('/api/init').then(r => r.json())` atau `await fetch('/api/inspect', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ objectId: 'obj_laptop' }) }).then(r => r.json())` untuk menguji langsung dengan cookie/header Devvit aktif.)*
 

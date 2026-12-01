@@ -17,7 +17,9 @@ export type CaseI18nGroup =
   | 'twist'
   | 'refute'
   | 'reveal'
-  | 'result';
+  | 'result'
+  | 'share'
+  | 'recap';
 
 export interface CaseI18nKeySpec {
   key: string;
@@ -255,6 +257,64 @@ export function getCaseI18nKeys(): CaseI18nKeySpec[] {
       requiredParams: [],
     });
   }
+
+  // 11. Spoiler-free share comment templates (US-5 / A-18)
+  specs.push(
+    {
+      key: 'case.share.PERFECT',
+      group: 'share',
+      requiredParams: ['caseNo', 'user', 'score', 'sec', 'streak', 'grid'],
+    },
+    {
+      key: 'case.share.CASE_CLOSED',
+      group: 'share',
+      requiredParams: ['caseNo', 'user', 'score', 'sec', 'streak', 'grid'],
+    },
+    {
+      key: 'case.share.COLD_CASE',
+      group: 'share',
+      requiredParams: ['caseNo', 'user', 'sec', 'streak', 'grid'],
+    },
+  );
+
+  // 12. Daily recap comment (PRD §2.5 US-9)
+  specs.push(
+    {
+      key: 'case.recap.header',
+      group: 'recap',
+      requiredParams: ['caseNo', 'title'],
+    },
+    {
+      key: 'case.recap.solved_rate',
+      group: 'recap',
+      requiredParams: ['rate', 'finished'],
+    },
+    {
+      key: 'case.recap.wrong_accuse',
+      group: 'recap',
+      requiredParams: ['suspect', 'count'],
+    },
+    {
+      key: 'case.recap.no_wrong_accuse',
+      group: 'recap',
+      requiredParams: [],
+    },
+    {
+      key: 'case.recap.top_detective',
+      group: 'recap',
+      requiredParams: ['detective', 'score'],
+    },
+    {
+      key: 'case.recap.top_detective_timed',
+      group: 'recap',
+      requiredParams: ['detective', 'score', 'seconds'],
+    },
+    {
+      key: 'case.recap.no_top_detective',
+      group: 'recap',
+      requiredParams: [],
+    },
+  );
 
   return specs;
 }

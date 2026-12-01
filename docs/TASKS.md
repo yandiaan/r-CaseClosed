@@ -89,21 +89,21 @@ Di luar itu: stand-up 15 menit tiap pagi (kemarin, hari ini, blocker).
 | A-04 | D1 | [x] Unit test solver: 10.000 seed × 5 twist, solusi tepat 1, waktu p99 ≤ 200 ms | A-03 | `npm test` hijau (KPI K1) |
 | A-05 | D1 | [x] Script `npm run mocks` → tulis `src/shared/mocks/*.json` dari generator | A-02, A-03 | Mock dikirim ke B sebelum S1 |
 | A-06 | D2 | [x] Serializer `toPublicCase()` + test: tidak ada `truth/isLie/culprits/fake/refutes` | A-03 | Test gagal jika ada field rahasia bocor |
-| A-07 | D2 | [ ] Sesi Redis `sess:{date}:{user}` (SET NX), `GET /api/init`, resume saat refresh | A-02 | Refresh tidak mereset progres |
-| A-08 | D2 | [ ] `POST /api/inspect`, `POST /api/ask` | A-07 | Bisa dites via curl |
-| A-09 | D2 | [ ] `POST /api/refute` + Kredibilitas | A-07 | Benar/salah + pernyataan tambahan |
-| A-10 | D2 | [ ] `POST /api/accuse` + perhitungan skor PRD §2.4 di server | A-07 | Skor client diabaikan, test rumus skor |
-| A-11 | D3 | [~] `docs/API.md`: contoh request/response + error code | A-07..A-10 | B paham tanpa harus baca kode server |
-| A-12 | D3 | [ ] Tulis template kasus **EN** (≥ 4 tema) + `en/case.json` | A-03 | Semua key di generator ada di JSON |
+| A-07 | D2 | [x] Sesi Redis `sess:{date}:{user}` (SET NX), `GET /api/init`, resume saat refresh | A-02 | Refresh tidak mereset progres |
+| A-08 | D2 | [x] `POST /api/inspect`, `POST /api/ask` | A-07 | Bisa dites via curl |
+| A-09 | D2 | [x] `POST /api/refute` + Kredibilitas | A-07 | Benar/salah + pernyataan tambahan |
+| A-10 | D2 | [x] `POST /api/accuse` + perhitungan skor PRD §2.4 di server | A-07 | Skor client diabaikan, test rumus skor |
+| A-11 | D3 | [x] `docs/API.md`: contoh request/response + error code | A-07..A-10 | B paham tanpa harus baca kode server |
+| A-12 | D3 | [x] Tulis template kasus **EN** (≥ 4 tema) + `en/case.json` | A-03 | Semua key di generator ada di JSON |
 | A-13 | D3 | [ ] Bantu B integrasi API asli (on-call) | – | **S2** lulus |
-| A-14 | D4 | [ ] Terjemahan **ID**: `id/case.json` | A-12 | |
-| A-15 | D4 | [ ] Script CI `npm run i18n:check`: key EN = key ID, untuk `case.json` dan `ui.json` | A-12 | Gagal jika ada key hilang |
+| A-14 | D4 | [x] Terjemahan **ID**: `id/case.json` | A-12 | |
+| A-15 | D4 | [x] Script CI `npm run i18n:check`: key EN = key ID, untuk `case.json` dan `ui.json` | A-12 | Gagal jika ada key hilang |
 | A-16 | D4 | [ ] Deploy ke subreddit uji (`npm run deploy` / playtest) | – | **S3** lulus |
-| A-17 | D5 | [ ] Scheduler `daily-post` 00:00 UTC + `daily-recap` 00:05 UTC (comment pin) | A-16 | Post & rekap muncul otomatis |
-| A-18 | D5 | [ ] `POST /api/share` (comment hasil, 1× per kasus, sesuai bahasa pemain) | A-10 | |
-| A-19 | D5 | [ ] Leaderboard `GET /api/leaderboard` day/week, streak, rank | A-10 | |
-| A-20 | D5 | [ ] `POST /api/settings` (lang, flairOptIn) + `setUserFlair` | A-19 | Flair hanya jika opt-in |
-| A-21 | D5 | [ ] Statistik `stats:{date}` (played, finished, shares, accuse per tersangka) | A-10 | Dipakai layar Hasil & rekap |
+| A-17 | D5 | [x] Scheduler `daily-post` 00:00 UTC + `daily-recap` 00:05 UTC (comment pin) | A-16 | Post & rekap muncul otomatis |
+| A-18 | D5 | [x] `POST /api/share` (comment hasil, 1× per kasus, sesuai bahasa pemain) | A-10 | |
+| A-19 | D5 | [x] Leaderboard `GET /api/leaderboard` day/week, streak, rank | A-10 | |
+| A-20 | D5 | [x] `POST /api/settings` (lang, flairOptIn) + `setUserFlair` | A-19 | Flair hanya jika opt-in |
+| A-21 | D5 | [x] Statistik `stats:{date}` (played, finished, shares, accuse per tersangka) | A-10 | Dipakai layar Hasil & rekap |
 | A-22 | D6 | [ ] Hardening: rate limit 10 req/s, tolak aksi di luar urutan, flag `accuse` < 15 detik | A-07..A-10 | Test edge case |
 | A-23 | D6 | [ ] Uji 7 tanggal berturut-turut (ganti tanggal di test) + uji pergantian hari UTC saat sedang main | A-17 | Tidak ada sesi rusak |
 | A-24 | D7 | [ ] Playtest 5 orang (EN + ID), kumpulkan data K2 & K4, bugfix server | S3 | |

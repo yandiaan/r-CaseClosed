@@ -1,6 +1,6 @@
 {
-  "name": "case-closed",
-  "version": "0.1.0",
+  "name": "caseclosedgame",
+  "version": "0.0.0",
   "private": true,
   "type": "module",
   "engines": {
@@ -30,5 +30,6 @@
     "typescript": "^5.8.3",
     "vite": "8.3.7",
     "vitest": "^5.1.2"
-  }
+  },
+  "license": "BSD-3-Clause"
 }

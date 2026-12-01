@@ -1,7 +1,9 @@
 import type { Hono } from 'hono';
 import { accuse } from '../../core/engine';
 import { utcDate } from '../../storage/clock';
+import { onCaseFinished } from '../../storage/finishCase';
 import { apiError } from '../errors';
+import { tryApplyDetectiveFlair } from '../flair';
 import { resolveAuthContext, type RouteServices } from '../services';
 import { parseJsonBody, validateAccuseBody } from '../validation';
 
@@ -56,7 +58,74 @@ export function registerAccuseRoute(app: Hono, services: RouteServices): void {
       return apiError(c, outcome.code, outcome.message);
     }
 
-    // TODO(A-19/A-21): update leaderboard, user streak/rank, and community stats when outcome.session.done is true.
+    const accuseStatMarker = `accuse:stat:${date}:${ctx.userId}:${outcome.session.log.length}`;
+
+    if (outcome.session.done && outcome.session.result !== null) {
+      const username = ctx.username ?? ctx.userId;
+      const finished = await onCaseFinished(
+        {
+          date,
+          userId: ctx.userId,
+          username,
+          session: outcome.session,
+          case: todayCase,
+        },
+        {
+          redis: services.redis,
+          clock: services.clock,
+          profileStore: services.profileStore,
+          leaderboardStore: services.leaderboardStore,
+          // Accusations are recorded per-attempt below to avoid double counting.
+          statsStore: {
+            ...services.statsStore,
+            recordAccuse: async () => {},
+          },
+        },
+      );
+
+      if (!finished.applied) {
+        return apiError(
+          c,
+          'CASE_ALREADY_FINISHED',
+          'Case session is already finished.',
+        );
+      }
+
+      if ((await services.redis.set(accuseStatMarker, '1', { nx: true })) === 'OK') {
+        await services.statsStore.recordAccuse(date, validated.data.culpritIds);
+      }
+
+      const suspectIds = todayCase.suspects.map((sus) => sus.id);
+      const communityStats = await services.statsStore.get(date, suspectIds);
+
+      const enrichedResult = {
+        ...outcome.session.result,
+        rankInSub: finished.rankInSub,
+        communityStats,
+        streak: finished.profile.streak,
+        rank: finished.profile.rank,
+      };
+      outcome.session.result = enrichedResult;
+      if (outcome.response.result !== null) {
+        outcome.response.result = structuredClone(enrichedResult);
+      }
+
+      if (finished.profile.flairOptIn) {
+        await tryApplyDetectiveFlair({
+          reddit: services.reddit,
+          subredditName: ctx.subredditName,
+          username: ctx.username,
+          userId: ctx.userId,
+          rank: finished.profile.rank,
+          streak: finished.profile.streak,
+        });
+      }
+    } else {
+      if ((await services.redis.set(accuseStatMarker, '1', { nx: true })) === 'OK') {
+        await services.statsStore.recordAccuse(date, validated.data.culpritIds);
+      }
+    }
+
     await services.sessionStore.save(date, ctx.userId, outcome.session);
     return c.json(outcome.response, 200);
   });
