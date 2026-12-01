@@ -82,17 +82,17 @@ Di luar itu: stand-up 15 menit tiap pagi (kemarin, hari ini, blocker).
 
 | ID | Hari | Task | Depends | Definition of done |
 |---|---|---|---|---|
-| A-01 | D1 | [ ] Inisialisasi project dari template Unity Devvit, push ke repo, set `.gitignore` + `.gitattributes` (LFS) + `README` | – | B bisa clone dan `npm run dev` jalan |
-| A-02 | D1 | [ ] `src/shared/types/api.ts` v1 untuk semua endpoint PRD §4.2 | – | Direview B di S1 |
-| A-03 | D1 | [ ] `caseGenerator.ts` + `solver.ts` v2: tersangka, bukti, pernyataan, relasi `refutes`, twist Senin/Selasa/Rabu/Sabtu/Minggu-ringan | – | Fungsi murni, tanpa Redis |
-| A-04 | D1 | [ ] Unit test solver: 10.000 seed × 5 twist, solusi tepat 1, waktu p99 ≤ 200 ms | A-03 | `npm test` hijau (KPI K1) |
-| A-05 | D1 | [ ] Script `npm run mocks` → tulis `src/shared/mocks/*.json` dari generator | A-02, A-03 | Mock dikirim ke B sebelum S1 |
-| A-06 | D2 | [ ] Serializer `toPublicCase()` + test: tidak ada `truth/isLie/culprits/fake/refutes` | A-03 | Test gagal jika ada field rahasia bocor |
+| A-01 | D1 | [x] Inisialisasi project dari template Unity Devvit, push ke repo, set `.gitignore` + `.gitattributes` (LFS) + `README` | – | B bisa clone dan `npm run dev` jalan |
+| A-02 | D1 | [x] `src/shared/types/api.ts` v1 untuk semua endpoint PRD §4.2 | – | Direview B di S1 |
+| A-03 | D1 | [x] `caseGenerator.ts` + `solver.ts` v2: tersangka, bukti, pernyataan, relasi `refutes`, twist Senin/Selasa/Rabu/Sabtu/Minggu-ringan | – | Fungsi murni, tanpa Redis |
+| A-04 | D1 | [x] Unit test solver: 10.000 seed × 5 twist, solusi tepat 1, waktu p99 ≤ 200 ms | A-03 | `npm test` hijau (KPI K1) |
+| A-05 | D1 | [x] Script `npm run mocks` → tulis `src/shared/mocks/*.json` dari generator | A-02, A-03 | Mock dikirim ke B sebelum S1 |
+| A-06 | D2 | [~] Serializer `toPublicCase()` + test: tidak ada `truth/isLie/culprits/fake/refutes` | A-03 | Test gagal jika ada field rahasia bocor |
 | A-07 | D2 | [ ] Sesi Redis `sess:{date}:{user}` (SET NX), `GET /api/init`, resume saat refresh | A-02 | Refresh tidak mereset progres |
 | A-08 | D2 | [ ] `POST /api/inspect`, `POST /api/ask` | A-07 | Bisa dites via curl |
 | A-09 | D2 | [ ] `POST /api/refute` + Kredibilitas | A-07 | Benar/salah + pernyataan tambahan |
 | A-10 | D2 | [ ] `POST /api/accuse` + perhitungan skor PRD §2.4 di server | A-07 | Skor client diabaikan, test rumus skor |
-| A-11 | D3 | [ ] `docs/API.md`: contoh request/response + error code | A-07..A-10 | B paham tanpa harus baca kode server |
+| A-11 | D3 | [~] `docs/API.md`: contoh request/response + error code | A-07..A-10 | B paham tanpa harus baca kode server |
 | A-12 | D3 | [ ] Tulis template kasus **EN** (≥ 4 tema) + `en/case.json` | A-03 | Semua key di generator ada di JSON |
 | A-13 | D3 | [ ] Bantu B integrasi API asli (on-call) | – | **S2** lulus |
 | A-14 | D4 | [ ] Terjemahan **ID**: `id/case.json` | A-12 | |
