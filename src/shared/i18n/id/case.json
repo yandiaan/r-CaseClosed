@@ -116,5 +116,13 @@
 
   "case.share.PERFECT": "🕵️ Kasus #{caseNo} | ⭐ Kasus Sempurna | {user}\nSkor: {score} | Waktu: {sec}d | Streak: {streak}h\n{grid}",
   "case.share.CASE_CLOSED": "🕵️ Kasus #{caseNo} | ✅ Kasus Tuntas | {user}\nSkor: {score} | Waktu: {sec}d | Streak: {streak}h\n{grid}",
-  "case.share.COLD_CASE": "🕵️ Kasus #{caseNo} | ❌ Kasus Buntu | {user}\nWaktu: {sec}d | Streak: {streak}h\n{grid}"
+  "case.share.COLD_CASE": "🕵️ Kasus #{caseNo} | ❌ Kasus Buntu | {user}\nWaktu: {sec}d | Streak: {streak}h\n{grid}",
+
+  "case.recap.header": "Rekap Kasus #{caseNo}: {title}",
+  "case.recap.solved_rate": "Terpecahkan: {rate}% dari {finished} detektif",
+  "case.recap.wrong_accuse": "Paling sering salah dituduh: {suspect} ({count}x)",
+  "case.recap.no_wrong_accuse": "Salah tuduh terbanyak: nihil",
+  "case.recap.top_detective": "Detektif teratas: {detective} ({score} poin)",
+  "case.recap.top_detective_timed": "Detektif teratas: {detective} ({score} poin, {seconds} dtk)",
+  "case.recap.no_top_detective": "Detektif teratas: belum ada"
 }

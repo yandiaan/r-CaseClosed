@@ -26,6 +26,10 @@
       "daily-post": {
         "endpoint": "/internal/scheduler/daily-post",
         "cron": "0 0 * * *"
+      },
+      "daily-recap": {
+        "endpoint": "/internal/scheduler/daily-recap",
+        "cron": "5 0 * * *"
       }
     }
   },
