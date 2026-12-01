@@ -6,7 +6,7 @@ import {
 } from '@devvit/web/server';
 import type { TriggerResponse } from '@devvit/web/shared';
 import { createCaseStore, type CaseStore } from '../storage/caseStore';
-import { systemClock, type Clock } from '../storage/clock';
+import { systemClock, todayUtc, type Clock } from '../storage/clock';
 import {
   createLeaderboardStore,
   type LeaderboardStore,
@@ -67,6 +67,16 @@ export interface SchedulerAppDeps {
   getSubredditContext?: () => SubredditContext | Promise<SubredditContext>;
   clock?: Clock;
   getSecret?: () => Promise<string | undefined>;
+}
+
+function extractInstallErrorCode(err: unknown): string {
+  if (typeof err === 'object' && err !== null && 'code' in err) {
+    const code = (err as { code?: unknown }).code;
+    if (typeof code === 'string' && code.trim().length > 0) {
+      return code.trim();
+    }
+  }
+  return 'DAILY_POST_FAILED';
 }
 
 /**
@@ -157,28 +167,53 @@ export function createSchedulerApp(deps: SchedulerAppDeps): Hono {
   });
 
   app.post(ON_APP_INSTALL_TRIGGER_PATH, async (c) => {
-    const sub = await getSubredditContext();
-    const result = await createDailyPost({
-      redis: deps.redis,
-      caseStore,
-      reddit: redditClient,
-      subredditId: sub.subredditId,
-      subredditName: sub.subredditName,
-      clock,
-    });
+    const date = todayUtc(clock);
+    try {
+      const sub = await getSubredditContext();
+      const result = await createDailyPost({
+        redis: deps.redis,
+        caseStore,
+        reddit: redditClient,
+        subredditId: sub.subredditId,
+        subredditName: sub.subredditName,
+        clock,
+      });
 
-    const response: TriggerResponse & {
-      status: 'ok';
-      created: boolean;
-      date: string;
-      postId: string | null;
-    } = {
-      status: 'ok',
-      created: result.created,
-      date: result.date,
-      postId: result.postId ?? null,
-    };
-    return c.json(response, 200);
+      const response: TriggerResponse & {
+        status: 'ok';
+        created: boolean;
+        date: string;
+        postId: string | null;
+      } = {
+        status: 'ok',
+        created: result.created,
+        date: result.date,
+        postId: result.postId ?? null,
+      };
+      return c.json(response, 200);
+    } catch (err) {
+      const code = extractInstallErrorCode(err);
+      const message =
+        err instanceof Error && err.message ? err.message : String(err);
+      console.error(
+        `[on-app-install] Failed to create initial daily post for ${date} (${code}): ${message}. The post will be created by the next daily-post cron, or after setting SERVER_SECRET.`,
+      );
+
+      const response: TriggerResponse & {
+        status: 'ok';
+        created: false;
+        date: string;
+        postId: null;
+        skippedReason: string;
+      } = {
+        status: 'ok',
+        created: false,
+        date,
+        postId: null,
+        skippedReason: code,
+      };
+      return c.json(response, 200);
+    }
   });
 
   return app;

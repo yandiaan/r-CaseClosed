@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
   buildDailyPostFallbackText,
   buildDailyPostTitle,
@@ -296,6 +296,92 @@ describe('scheduler/routes', () => {
 
     expect(fakeReddit.calls).toHaveLength(1);
     expect(await redis.get(postKey('t3_fake_1'))).toBe('2026-12-05');
+  });
+
+  it('returns 200 with skippedReason MISSING_SERVER_SECRET on /internal/on-app-install when SERVER_SECRET is missing', async () => {
+    const clock = createFixedClock(new Date('2026-12-06T00:00:00.000Z'));
+    const redis = createMemoryRedis({ clock });
+    const fakeReddit = createFakeReddit();
+    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+
+    try {
+      const app = createSchedulerApp({
+        redis,
+        reddit: fakeReddit.client,
+        clock,
+        getSecret: async () => undefined,
+        getSubredditContext: () => ({
+          subredditId: TEST_SUBREDDIT_ID,
+          subredditName: TEST_SUBREDDIT_NAME,
+        }),
+      });
+
+      const installRes = await app.request(ON_APP_INSTALL_TRIGGER_PATH, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ type: 'AppInstall' }),
+      });
+
+      expect(installRes.status).toBe(200);
+      const installJson = await installRes.json();
+      expect(installJson).toEqual({
+        status: 'ok',
+        created: false,
+        date: '2026-12-06',
+        postId: null,
+        skippedReason: 'MISSING_SERVER_SECRET',
+      });
+      expect(fakeReddit.calls).toHaveLength(0);
+      expect(await redis.get(dailyPostKey('2026-12-06'))).toBeUndefined();
+      expect(errorSpy).toHaveBeenCalledTimes(1);
+      expect(String(errorSpy.mock.calls[0]?.[0])).toContain(
+        'MISSING_SERVER_SECRET',
+      );
+    } finally {
+      errorSpy.mockRestore();
+    }
+  });
+
+  it('returns 200 with created false on /internal/on-app-install when reddit.submitCustomPost throws', async () => {
+    const clock = createFixedClock(new Date('2026-12-07T00:00:00.000Z'));
+    const redis = createMemoryRedis({ clock });
+    const fakeReddit = createFakeReddit();
+    fakeReddit.failNext(new Error('Reddit API transient 503'));
+    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+
+    try {
+      const app = createSchedulerApp({
+        redis,
+        reddit: fakeReddit.client,
+        clock,
+        getSecret: async () => TEST_SECRET,
+        getSubredditContext: () => ({
+          subredditId: TEST_SUBREDDIT_ID,
+          subredditName: TEST_SUBREDDIT_NAME,
+        }),
+      });
+
+      const installRes = await app.request(ON_APP_INSTALL_TRIGGER_PATH, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ type: 'AppInstall' }),
+      });
+
+      expect(installRes.status).toBe(200);
+      const installJson = await installRes.json();
+      expect(installJson).toEqual({
+        status: 'ok',
+        created: false,
+        date: '2026-12-07',
+        postId: null,
+        skippedReason: 'DAILY_POST_FAILED',
+      });
+      expect(await redis.get(dailyPostKey('2026-12-07'))).toBeUndefined();
+      expect(errorSpy).toHaveBeenCalledTimes(1);
+      expect(String(errorSpy.mock.calls[0]?.[0])).toContain('DAILY_POST_FAILED');
+    } finally {
+      errorSpy.mockRestore();
+    }
   });
 
   it('declares daily-post cron and onAppInstall trigger in devvit.json', () => {
