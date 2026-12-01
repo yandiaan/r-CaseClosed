@@ -41,7 +41,7 @@ namespace CaseClosed.Tests
                 Assert.That(target.height, Is.GreaterThanOrEqualTo(44));
                 Assert.That(layout.Room.Contains(target.min) && layout.Room.Contains(target.max), Is.True);
                 for (var j = 0; j < i; j++)
-                    Assert.That(target.Overlaps(layout.Hotspot(targets[j])), Is.False);
+                    Assert.That(target.Overlaps(layout.Hotspot(targets[j])), Is.False, targets[i] + " overlaps " + targets[j]);
             }
         }
     }

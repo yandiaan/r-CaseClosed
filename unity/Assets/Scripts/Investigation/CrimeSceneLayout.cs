@@ -13,7 +13,7 @@ namespace CaseClosed.Investigation
             ["laptop"]  = new(.793f, .572f, .111f, 272f / 288),
             ["plant"]   = new(.936f, .556f, .097f, 253f / 288),
             ["drawer"]  = new(.174f, .853f, .119f, 211f / 288),
-            ["chair"]   = new(.487f, .939f, .157f, 193f / 288),
+            ["chair"]   = new(.51f, .939f, .157f, 193f / 288),
             ["trash"]   = new(.81f, .818f, .072f, 230f / 288)
         };
 

@@ -4,7 +4,7 @@
 
 The playable investigation takes place just before sunset in a coastal radio studio. The award pedestal beneath the microphone silhouette is empty. From the desk the player can see the lighthouse, the control board and two workstations. Cabinet handles, the chipped mug and the caster chair are drawn as distinct foreground objects. The HUD uses dark green enamel, amber, warm paper, Oswald and Work Sans.
 
-[Play the local Unity build](http://127.0.0.1:4178/) after running `npm run preview:studio` from the repository root. This serves the production WebGL client against local case fixtures. The browser language selects Indonesian or English. [Art prompts and assets](Design/coastal-radio.prompt.md)
+[Play the local Unity build](http://127.0.0.1:4178/) after running `npm run preview:studio` from the repository root. This serves the production WebGL client against the case API with in-memory storage and the demo case seed. The browser language selects Indonesian or English. [Art prompts and assets](Design/coastal-radio.prompt.md)
 
 ## Searching the studio
 
