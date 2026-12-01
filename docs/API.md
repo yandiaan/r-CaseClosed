@@ -1456,12 +1456,15 @@ Semua file mock di-generate secara deterministik dari `caseGenerator`, `toPublic
 
 Panduan bagi Dev B untuk menembak endpoint server asli saat integrasi playtest:
 
-1. **Login & set `SERVER_SECRET` (wajib sebelum memanggil `/api/*`):**
+1. **Login, install, lalu set `SERVER_SECRET` (wajib sebelum memanggil `/api/*`):**
+   Urutan setup awal di subreddit baru: `upload` → `install` → `devvit settings set SERVER_SECRET` (setting app hanya bisa diset setelah app terpasang).
    ```sh
    npm run login
+   devvit upload
+   devvit install <subreddit>
    devvit settings set SERVER_SECRET "<secret-bebas-untuk-dev>"
    ```
-   Jika `SERVER_SECRET` belum diset atau kosong, `caseStore` akan fail-closed (`MissingServerSecretError`) dan semua endpoint permainan mengembalikan **`500 INTERNAL_ERROR`**.
+   Post harian pertama akan muncul pada cron `00:00 UTC` berikutnya (atau setelah reinstall/upgrade). Jika `SERVER_SECRET` belum diset atau kosong saat `/api/*` dipanggil, `caseStore` akan fail-closed (`MissingServerSecretError`) dan semua endpoint permainan mengembalikan **`500 INTERNAL_ERROR`**.
 2. **Jalankan playtest di subreddit test:**
    ```sh
    npm run dev
