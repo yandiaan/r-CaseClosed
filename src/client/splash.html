@@ -8,14 +8,30 @@
   </head>
   <body>
     <main class="splash">
+      <div class="station-view" aria-hidden="true"></div>
       <div id="player-slot"></div>
       <section class="case-intro" aria-label="CaseClosed">
-        <img class="case-portrait" src="../../unity/Design/identity/caseclosed-detective-pixel-icon-512.png" alt="">
-        <div class="case-title">
-          <img class="case-logo" src="../../unity/Design/identity/wordmarks/caseclosed-pixel.svg" alt="CaseClosed">
-          <p id="daily-meta"></p>
-          <button class="start-button" id="start-button" type="button">Investigate today’s case</button>
+        <h1 class="case-masthead">
+          <img class="case-portrait" src="../../unity/Design/identity/caseclosed-detective-pixel-coarse.png" alt="">
+          <span class="wordmark-frame">
+            <img class="case-logo" src="../../unity/Design/identity/wordmarks/caseclosed-pixel.svg" alt="CaseClosed">
+          </span>
+        </h1>
+        <div class="mission-file">
+          <div class="mission-line">
+            <span id="daily-label">Daily case</span>
+            <time id="daily-date"></time>
+          </div>
+          <p id="mission-status"></p>
+          <button class="start-button" id="start-button" type="button">
+            <span class="start-icon" aria-hidden="true"></span>
+            <span id="start-label">Investigate today’s case</span>
+          </button>
           <p id="status" role="status"></p>
+          <div class="mission-footer">
+            <p id="daily-meta"></p>
+            <p id="daily-streak"></p>
+          </div>
         </div>
       </section>
     </main>

@@ -43,6 +43,7 @@ app.all('/api/*', async (c) => {
   }
   return c.newResponse(response.body, response);
 });
+app.get('/', (c) => c.redirect('/splash.html'));
 app.use('/*', serveStatic({ root: './dist/client' }));
 
 const port = Number(process.env.STUDIO_PORT ?? 4178);

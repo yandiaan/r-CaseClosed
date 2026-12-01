@@ -16,7 +16,7 @@ Portrait keeps the search strip beneath the room. A wide desktop puts the list b
 
 ## Daily player menu
 
-The entry screen shows the pixel wordmark and detective portrait beside a rail for the Reddit profile, scores and the case calendar. The expanded game also exposes the accusation form and result. The menu reads progress without starting a session. Cases rotate at 00:00 UTC and the menu shows the next case time in the browser’s time zone.
+The studio is the entry screen. The logo and coarser pixel portrait align at the first and last C rows. A case ticket starts or resumes the daily game. A rail opens the Reddit profile, case calendar, and score ledger with the top three and the player rank. The expanded game also exposes the accusation form and result. The menu reads progress without starting a session. Cases rotate at 00:00 UTC and the menu shows the next case time in the browser’s time zone.
 
 Solving a daily case completes one level in a 20-level progression track. The track uses the shared daily cases and their server-selected twists. Finishing a case keeps the daily streak, including a cold case. Ranked scores and level progression are calculated on the server. Local preview runs with a fixed demo date and in-memory storage.
 

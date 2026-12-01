@@ -108,11 +108,23 @@ export function mountPlayerMenu(host: HTMLElement, mode: 'splash' | 'game') {
     profile = await api<PlayerHubResponse>('player');
     lang = profile.lang;
     syncCopy();
-    const start = document.querySelector<HTMLButtonElement>('#start-button');
+    const start = document.querySelector<HTMLElement>('#start-label');
     const today = profile.calendar.at(-1)?.status;
     if (start) start.textContent = today && completed(today) ? copy.viewResult : today === 'IN_PROGRESS' ? copy.continue : copy.start;
     const meta = document.querySelector<HTMLElement>('#daily-meta');
     if (meta) meta.textContent = copy.level + ' ' + profile.level + ' / ' + profile.levelCount;
+    const dailyLabel = document.querySelector<HTMLElement>('#daily-label');
+    const date = document.querySelector<HTMLTimeElement>('#daily-date');
+    const state = document.querySelector<HTMLElement>('#mission-status');
+    const streak = document.querySelector<HTMLElement>('#daily-streak');
+    if (dailyLabel) dailyLabel.textContent = copy.daily;
+    if (date) {
+      date.dateTime = profile.today;
+      date.textContent = new Intl.DateTimeFormat(lang, { month: 'short', day: 'numeric', timeZone: 'UTC' })
+        .format(new Date(profile.today + 'T00:00:00Z'));
+    }
+    if (state && today) state.textContent = completed(today) ? copy[today] : today === 'IN_PROGRESS' ? copy.progress : '';
+    if (streak && profile.streak > 0) streak.textContent = copy.streak + ' · ' + profile.streak;
     return profile;
   }
 
@@ -132,6 +144,7 @@ export function mountPlayerMenu(host: HTMLElement, mode: 'splash' | 'game') {
 
   async function render() {
     const ticket = ++requestId;
+    dialog.dataset.page = page;
     title.textContent = copy[page];
     simple(copy.loading);
     try {
@@ -191,14 +204,23 @@ export function mountPlayerMenu(host: HTMLElement, mode: 'splash' | 'game') {
       const dateDisplay = node('time', day);
       dateDisplay.dateTime = entry.date;
       tile.append(dateDisplay, node('strong', String(date.getUTCDate())), node('small', copy[entry.status]));
+      if (entry.date === me.today) {
+        const seal = node('span', copy.day, 'today-seal');
+        seal.setAttribute('aria-hidden', 'true');
+        tile.prepend(seal);
+      }
       if (entry.date === me.today) tile.setAttribute('aria-current', 'date');
       dates.append(tile);
     }
     const levels = node('ol', undefined, 'hub-levels');
     for (let n = 1; n <= me.levelCount; n++) {
-      const item = node('li', String(n));
+      const item = node('li');
       const state = n <= me.solved ? 'levelDone' : n === me.level ? 'levelNow' : 'levelLocked';
       item.dataset.state = state;
+      item.append(node('span', n.toString().padStart(2, '0')));
+      const stamp = node('span', undefined, 'level-stamp');
+      stamp.setAttribute('aria-hidden', 'true');
+      item.append(stamp);
       item.setAttribute('aria-label', copy.level + ' ' + n + ' · ' + copy[state]);
       if (state === 'levelNow') item.setAttribute('aria-current', 'step');
       levels.append(item);
@@ -214,18 +236,37 @@ export function mountPlayerMenu(host: HTMLElement, mode: 'splash' | 'game') {
       el.setAttribute('aria-pressed', String(scope === period));
       tabs.append(el);
     }
+    const leaders = node('ol', undefined, 'hub-podium');
+    for (const entry of value.top.slice(0, 3)) {
+      const card = node('li', undefined, 'podium-place');
+      card.dataset.rank = String(entry.rank);
+      card.classList.toggle('my-rank', entry.isCurrentUser);
+      card.append(node('b', '#' + entry.rank, 'podium-rank'),
+        node('span', 'u/' + entry.username, 'podium-name'),
+        node('strong', entry.score.toLocaleString(lang), 'podium-score'));
+      leaders.append(card);
+    }
     const list = node('ol', undefined, 'hub-ranks');
-    const entries = [...value.top];
-    if (value.me && !entries.some(entry => entry.isCurrentUser)) entries.push(value.me);
-    for (const entry of entries) {
+    for (const entry of value.top.slice(3)) {
       const row = node('li');
       row.classList.toggle('my-rank', entry.isCurrentUser);
       row.append(node('span', '#' + entry.rank), node('span', 'u/' + entry.username), node('strong', entry.score.toLocaleString(lang)));
       list.append(row);
     }
-    body.replaceChildren(tabs, node('p', value.periodKey, 'hub-note'));
-    body.append(entries.length ? list : node('p', copy.noScores, 'hub-message'));
-    if (!value.me) body.append(node('p', copy.outside, 'hub-note'));
+    body.replaceChildren(tabs, node('p', value.periodKey, 'hub-period'));
+    if (leaders.childElementCount) body.append(leaders);
+    else body.append(node('p', copy.noScores, 'hub-message hub-empty-score'));
+    if (list.childElementCount) body.append(list);
+
+    const personal = node('div', undefined, 'hub-personal-rank');
+    personal.append(node('span', copy.yourRank));
+    if (value.me) {
+      personal.append(node('strong', '#' + value.me.rank),
+        node('span', value.me.score.toLocaleString(lang) + ' ' + copy.points.toLowerCase()));
+    } else {
+      personal.append(node('span', copy.unranked));
+    }
+    body.append(personal);
   }
 
   function showResult(result: CaseResult, me: PlayerHubResponse) {

@@ -88,3 +88,43 @@
   .player-rail .player-rail-button { padding-inline: 6px; gap: 4px; }
 }
 @media (min-width: 500px) { .hub-calendar { grid-template-columns: repeat(7, minmax(0,1fr)); } }
+
+.player-dialog[data-page="ranks"] { border-top-color: #cb935d; }
+.hub-period { margin: 0; font-size: 13px; font-variant-numeric: tabular-nums; color: #5b4634; }
+.hub-podium {
+  list-style: none; padding: 0; margin: 0; display: grid;
+  grid-template-columns: repeat(3, minmax(0,1fr)); align-items: end; gap: 6px;
+}
+.podium-place {
+  min-width: 0; padding: 8px 5px 6px; border-top: 3px solid #aa7956; min-height: 110px;
+  background: #e4cba3; text-align: center; display: grid; align-content: end; gap: 2px;
+}
+.podium-place[data-rank="1"] { min-height: 132px; background: #283e37; color: #ffdda6; border-top-color: #ce9455; }
+.podium-place[data-rank="2"] { background: #dccbad; border-top-color: #898775; }
+.podium-place .podium-name { overflow-wrap: anywhere; font-size: 12px; line-height: 1.16; }
+.podium-rank, .podium-score { font: 600 21px/1.1 CaseDisplay, sans-serif; font-variant-numeric: tabular-nums; }
+.podium-rank { font-size: 27px; }
+.podium-place.my-rank { box-shadow: inset 0 -3px #ad5d48; }
+.hub-personal-rank {
+  background: #2c3d39; color: #ffe6bc; display: flex; align-items: baseline; flex-wrap: wrap;
+  gap: 5px 10px; padding: 9px 11px; font-size: 13px; border-left: 3px solid #b27245;
+}
+.hub-personal-rank strong { font: 600 20px CaseDisplay,sans-serif; }
+.hub-personal-rank > :last-child { margin-left: auto; }
+.hub-empty-score { min-height: 68px; display: grid; align-items: center; padding: 10px 14px; border-block: 1px solid #b89770; }
+.date-tile { position: relative; border-top: 2px solid #c8aa80; }
+.date-tile[aria-current] { background: #f3d2a0; border-top-color: #a14f3c; }
+.today-seal { position: absolute; inset-inline-end: 4px; top: 18px; color: #7c372b; font: 600 11px CaseDisplay,sans-serif; }
+.hub-levels li {
+  min-height: 32px; display: flex; align-items: center; justify-content: space-between;
+  gap: 3px; padding: 4px 6px; border-bottom: 2px solid #b99a70;
+}
+.level-stamp { width: 9px; height: 8px; background: currentColor; }
+[data-state="levelLocked"] .level-stamp { clip-path: polygon(16% 38%,16% 0,84% 0,84% 38%,100% 38%,100% 100%,0 100%,0 38%); color: #715c42; }
+[data-state="levelDone"] .level-stamp { clip-path: polygon(0 45%,19% 25%,39% 52%,80% 0,100% 19%,42% 95%); }
+[data-state="levelNow"] .level-stamp { clip-path: polygon(15% 0,100% 50%,15% 100%); }
+.hub-verdict { letter-spacing: .03em; box-shadow: inset 0 0 0 2px #f5e4c4, inset 0 0 0 3px currentColor; }
+@media (max-width: 360px) {
+  .podium-score { font-size: 18px; }
+  .today-seal { position: static; }
+}

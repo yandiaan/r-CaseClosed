@@ -1,4 +1,5 @@
 export const english = {
+  daily: 'Daily case', yourRank: 'Your rank', unranked: 'Unranked',
   profile: 'Profile', ranks: 'Leaderboard', calendar: 'Daily cases', accuse: 'Accuse', result: 'Case result',
   close: 'Close', loading: 'Loading…', unavailable: 'Could not load. Try again.',
   signin: 'Sign in to Reddit to view your progress.', retry: 'Try again', day: 'Today', week: 'This week',
@@ -16,6 +17,7 @@ export const english = {
   start: 'Investigate today’s case', continue: 'Resume investigation', viewResult: 'View case result',
 };
 export const indonesian: typeof english = {
+  daily: 'Kasus hari ini', yourRank: 'Peringkatmu', unranked: 'Belum berperingkat',
   profile: 'Profil', ranks: 'Peringkat', calendar: 'Kasus harian', accuse: 'Tuduh', result: 'Hasil kasus',
   close: 'Tutup', loading: 'Memuat…', unavailable: 'Gagal memuat. Coba lagi.',
   signin: 'Masuk ke Reddit untuk melihat progresmu.', retry: 'Coba lagi', day: 'Hari ini', week: 'Minggu ini',
