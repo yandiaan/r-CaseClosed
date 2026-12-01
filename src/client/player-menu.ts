@@ -1,12 +1,15 @@
 import type { AccuseRequest, AccuseResponse, CaseResult, InitResponse, LeaderboardResponse, PlayerHubResponse } from '../shared/types/api';
 import { english, indonesian } from './player-copy';
+import { StationAudio } from './station-audio';
 import './player-menu.css';
 
-type Page = 'profile' | 'ranks' | 'calendar' | 'accuse';
+type Page = 'profile' | 'ranks' | 'calendar' | 'accuse' | 'options';
 type Copy = typeof english;
 type Status = PlayerHubResponse['calendar'][number]['status'];
 const browserLanguage = navigator.language.startsWith('id') ? 'id' : 'en';
-const paths: Record<Page, string> = {
+const paths: Record<Page | 'streak', string> = {
+  streak: 'M13 2c1 5 5 6 5 11a6 6 0 1 1-12 0c0-3 2-5 3-6 0 3 1 3 2 4 1-2 2-4 2-9ZM10 16c0 1 1 2 2 2s2-1 2-2-1-2-2-3c0 1-2 2-2 3Z',
+  options: 'M4 5h16M4 12h16M4 19h16M8 3v4m8 3v4M10 17v4',
   profile: 'M20 21v-2a5 5 0 0 0-5-5H9a5 5 0 0 0-5 5v2M16 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0Z',
   ranks: 'M8 3h8v8a4 4 0 0 1-8 0V3Zm0 2H4v3a4 4 0 0 0 4 4m8-7h4v3a4 4 0 0 1-4 4m-4 3v5m-4 1h8',
   calendar: 'M5 5h14v16H5V5Zm0 5h14M8 3v4m8-4v4m-7 7h2m2 0h2m-6 3h2m2 0h2',
@@ -27,6 +30,16 @@ function button(text: string, action: () => void, className = 'hub-button') {
   return el;
 }
 
+function drawIcon(name: keyof typeof paths) {
+  const icon = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  icon.setAttribute('viewBox', '0 0 24 24');
+  icon.setAttribute('aria-hidden', 'true');
+  const path = document.createElementNS(icon.namespaceURI, 'path');
+  path.setAttribute('d', paths[name]);
+  icon.append(path);
+  return icon;
+}
+
 class ApiError extends Error {
   constructor(readonly status: number, readonly code?: string) { super(code || String(status)); }
 }
@@ -45,6 +58,8 @@ async function api<T>(route: string, init?: RequestInit): Promise<T> {
 const completed = (status: Status) => status !== 'UNPLAYED' && status !== 'IN_PROGRESS';
 
 export function mountPlayerMenu(host: HTMLElement, mode: 'splash' | 'game') {
+  const audio = new StationAudio();
+  let calendarTab: 'log' | 'levels' = 'log';
   let lang = browserLanguage;
   let copy: Copy = lang === 'id' ? indonesian : english;
   let profile: PlayerHubResponse | undefined;
@@ -60,20 +75,21 @@ export function mountPlayerMenu(host: HTMLElement, mode: 'splash' | 'game') {
   const rail = node('nav', undefined, 'player-rail');
   rail.setAttribute('aria-label', 'CaseClosed');
   const menuButtons = new Map<Page, HTMLButtonElement>();
-  for (const item of (mode === 'game' ? ['profile', 'ranks', 'calendar', 'accuse'] : ['profile', 'ranks', 'calendar']) as Page[]) {
+  for (const item of (mode === 'game' ? ['profile', 'ranks', 'calendar', 'accuse', 'options'] : ['profile', 'ranks', 'calendar', 'options']) as Page[]) {
     const itemButton = button('', () => open(item, itemButton), 'player-rail-button');
     itemButton.append(node('span', copy[item], 'rail-label'));
-    const icon = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-    icon.setAttribute('viewBox', '0 0 24 24');
-    icon.setAttribute('aria-hidden', 'true');
-    const path = document.createElementNS(icon.namespaceURI, 'path');
-    path.setAttribute('d', paths[item]);
-    icon.append(path);
-    itemButton.prepend(icon);
+    itemButton.prepend(drawIcon(item));
     itemButton.setAttribute('aria-haspopup', 'dialog');
+    itemButton.title = copy[item];
     menuButtons.set(item, itemButton);
     rail.append(itemButton);
   }
+  const streak = button('', () => open('calendar', streak), 'streak-flag');
+  const streakCount = node('b');
+  const streakLabel = node('span', copy.streak);
+  streak.hidden = true;
+  streak.setAttribute('aria-haspopup', 'dialog');
+  streak.append(drawIcon('streak'), streakCount, streakLabel);
   const dialog = node('dialog', undefined, 'player-dialog');
   dialog.setAttribute('aria-labelledby', 'player-dialog-title');
   const header = node('header');
@@ -84,6 +100,11 @@ export function mountPlayerMenu(host: HTMLElement, mode: 'splash' | 'game') {
   const body = node('div', undefined, 'player-dialog-body');
   dialog.append(header, body);
   host.append(rail, dialog);
+  if (mode === 'splash') host.append(streak);
+  const tapTarget = host.closest('main') ?? host;
+  tapTarget.addEventListener('click', event => {
+    if (event.target instanceof Element && event.target.closest('button:not(:disabled)')) audio.tap();
+  });
   dialog.addEventListener('close', () => { requestId++; opener?.focus(); });
   dialog.addEventListener('keydown', event => event.stopPropagation());
   if (mode === 'splash') {
@@ -98,9 +119,11 @@ export function mountPlayerMenu(host: HTMLElement, mode: 'splash' | 'game') {
   function syncCopy() {
     copy = lang === 'id' ? indonesian : english;
     close.textContent = copy.close;
+    streakLabel.textContent = copy.streak;
     for (const [key, el] of menuButtons) {
       const label = el.lastChild;
       if (label) label.textContent = copy[key];
+      el.title = copy[key];
     }
   }
 
@@ -116,7 +139,6 @@ export function mountPlayerMenu(host: HTMLElement, mode: 'splash' | 'game') {
     const dailyLabel = document.querySelector<HTMLElement>('#daily-label');
     const date = document.querySelector<HTMLTimeElement>('#daily-date');
     const state = document.querySelector<HTMLElement>('#mission-status');
-    const streak = document.querySelector<HTMLElement>('#daily-streak');
     if (dailyLabel) dailyLabel.textContent = copy.daily;
     if (date) {
       date.dateTime = profile.today;
@@ -124,7 +146,9 @@ export function mountPlayerMenu(host: HTMLElement, mode: 'splash' | 'game') {
         .format(new Date(profile.today + 'T00:00:00Z'));
     }
     if (state && today) state.textContent = completed(today) ? copy[today] : today === 'IN_PROGRESS' ? copy.progress : '';
-    if (streak && profile.streak > 0) streak.textContent = copy.streak + ' · ' + profile.streak;
+    streakCount.textContent = profile.streak.toLocaleString(lang);
+    streak.hidden = false;
+    streak.dataset.active = String(profile.streak > 0);
     return profile;
   }
 
@@ -146,6 +170,10 @@ export function mountPlayerMenu(host: HTMLElement, mode: 'splash' | 'game') {
     const ticket = ++requestId;
     dialog.dataset.page = page;
     title.textContent = copy[page];
+    if (page === 'options') {
+      showOptions();
+      return;
+    }
     simple(copy.loading);
     try {
       const me = await player();
@@ -183,13 +211,57 @@ export function mountPlayerMenu(host: HTMLElement, mode: 'splash' | 'game') {
     return dl;
   }
 
+  function showOptions() {
+    const mixer = node('div', undefined, 'radio-mixer');
+    for (const channel of ['music', 'effects'] as const) {
+      const strip = node('div', undefined, 'mixer-channel');
+      const label = node('label', copy[channel]);
+      label.htmlFor = 'volume-' + channel;
+      const slider = node('input');
+      slider.id = label.htmlFor;
+      slider.type = 'range';
+      slider.min = '0';
+      slider.max = '100';
+      slider.value = String(audio.get(channel));
+      const value = node('output');
+      value.htmlFor.add(slider.id);
+      const update = () => {
+        value.textContent = slider.value + '%';
+        slider.style.setProperty('--level', slider.value + '%');
+      };
+      slider.addEventListener('input', () => {
+        audio.set(channel, Number(slider.value));
+        update();
+      });
+      update();
+      strip.append(label, value, slider);
+      mixer.append(strip);
+    }
+    const soundTest = node('button', copy.soundTest, 'hub-button mixer-test');
+    soundTest.type = 'button';
+    soundTest.addEventListener('click', event => {
+      event.stopPropagation();
+      audio.tap();
+    });
+    body.replaceChildren(mixer, soundTest);
+  }
+
   function showProfile(me: PlayerHubResponse) {
     const user = node('div', undefined, 'hub-identity');
     const name = node('div');
     name.append(node('h3', me.name ? 'u/' + me.name : copy.profile), node('p', copy[me.rank]));
-    user.append(name, node('strong', copy.level + ' ' + me.level + ' / ' + me.levelCount));
+    const portrait = node('img');
+    portrait.src = new URL('../../unity/Design/identity/caseclosed-detective-pixel-coarse.png', import.meta.url).href;
+    portrait.alt = '';
+    const level = node('strong', copy.level + ' ' + me.level + ' / ' + me.levelCount);
+    level.className = 'profile-level';
+    user.append(portrait, name, level);
+    const meter = node('progress');
+    meter.max = me.levelCount;
+    meter.value = Math.min(me.solved, me.levelCount);
+    meter.setAttribute('aria-label', copy.solved);
     const latest = me.calendar.at(-1)?.status ?? 'UNPLAYED';
-    body.replaceChildren(user,
+    body.replaceChildren(user, meter,
       stats([[copy.solved, me.solved], [copy.streak, me.streak], [copy.best, me.bestStreak], [copy.perfect, me.perfect]]),
       node('p', latest === 'UNPLAYED' ? copy.ready : latest === 'IN_PROGRESS' ? copy.progress : copy.finished, 'hub-note'));
   }
@@ -225,8 +297,22 @@ export function mountPlayerMenu(host: HTMLElement, mode: 'splash' | 'game') {
       if (state === 'levelNow') item.setAttribute('aria-current', 'step');
       levels.append(item);
     }
-    body.replaceChildren(dates, node('p', copy.next + ' · ' + nextDate(me.nextCaseAt), 'hub-note'),
-      node('h3', copy.level + ' ' + me.level + ' / ' + me.levelCount, 'hub-level-heading'), levels);
+    const tabs = node('div', undefined, 'hub-tabs calendar-tabs');
+    for (const tab of ['log', 'levels'] as const) {
+      const tabButton = button(tab === 'log' ? copy.weeklyLog : copy.levelMap, () => {
+        calendarTab = tab;
+        showCalendar(me);
+        body.querySelector<HTMLButtonElement>('[aria-pressed="true"]')?.focus();
+      });
+      tabButton.setAttribute('aria-pressed', String(calendarTab === tab));
+      tabs.append(tabButton);
+    }
+    body.replaceChildren(tabs);
+    if (calendarTab === 'log') {
+      body.append(dates, node('p', copy.next + ' · ' + nextDate(me.nextCaseAt), 'calendar-next'));
+    } else {
+      body.append(node('h3', copy.level + ' ' + me.level + ' / ' + me.levelCount, 'hub-level-heading'), levels);
+    }
   }
 
   function showRanks(value: LeaderboardResponse) {

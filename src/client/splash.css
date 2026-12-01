@@ -57,9 +57,9 @@ body { background: #20302c; color: #f7e6c2; font: 16px system-ui, sans-serif; }
   gap: 8px; flex-wrap: wrap; margin-top: 12px; padding-top: 7px;
   font-variant-numeric: tabular-nums;
 }
-#daily-meta, #daily-streak, #status { margin: 0; }
-#daily-meta:empty, #daily-streak:empty, #daily-date:empty, #status:empty, #mission-status:empty,
-.mission-footer:has(#daily-meta:empty):has(#daily-streak:empty) { display: none; }
+#daily-meta, #status { margin: 0; }
+#daily-meta:empty, #daily-date:empty, #status:empty, #mission-status:empty,
+.mission-footer:has(#daily-meta:empty) { display: none; }
 #status:not(:empty) { margin-top: 8px; color: #812f22; font-size: 13px; }
 .start-button {
   width: 100%; display: flex; justify-content: center; gap: 10px; align-items: center;

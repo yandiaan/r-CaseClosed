@@ -1,9 +1,10 @@
 export const english = {
+  options: 'Options', music: 'Music', effects: 'Menu effects', soundTest: 'Test sound', weeklyLog: 'Case log', levelMap: 'Level map',
   daily: 'Daily case', yourRank: 'Your rank', unranked: 'Unranked',
   profile: 'Profile', ranks: 'Leaderboard', calendar: 'Daily cases', accuse: 'Accuse', result: 'Case result',
   close: 'Close', loading: 'Loading…', unavailable: 'Could not load. Try again.',
   signin: 'Sign in to Reddit to view your progress.', retry: 'Try again', day: 'Today', week: 'This week',
-  noScores: 'No ranked scores yet.', outside: 'Your score will appear here after you solve a case.',
+  noScores: 'No ranked scores yet.',
   level: 'Level', streak: 'Daily streak', best: 'Best streak', solved: 'Cases solved', perfect: 'Perfect cases',
   ready: 'Today’s case is ready', progress: 'Investigation in progress',
   finished: 'Today’s case is complete', next: 'Next case', rookie: 'Rookie', detective: 'Detective',
@@ -17,11 +18,12 @@ export const english = {
   start: 'Investigate today’s case', continue: 'Resume investigation', viewResult: 'View case result',
 };
 export const indonesian: typeof english = {
+  options: 'Opsi', music: 'Musik', effects: 'Efek menu', soundTest: 'Tes suara', weeklyLog: 'Riwayat kasus', levelMap: 'Peta level',
   daily: 'Kasus hari ini', yourRank: 'Peringkatmu', unranked: 'Belum berperingkat',
   profile: 'Profil', ranks: 'Peringkat', calendar: 'Kasus harian', accuse: 'Tuduh', result: 'Hasil kasus',
   close: 'Tutup', loading: 'Memuat…', unavailable: 'Gagal memuat. Coba lagi.',
   signin: 'Masuk ke Reddit untuk melihat progresmu.', retry: 'Coba lagi', day: 'Hari ini', week: 'Minggu ini',
-  noScores: 'Belum ada skor di peringkat.', outside: 'Skormu akan muncul setelah kamu memecahkan kasus.',
+  noScores: 'Belum ada skor di peringkat.',
   level: 'Level', streak: 'Streak harian', best: 'Streak terbaik', solved: 'Kasus terpecahkan', perfect: 'Kasus sempurna',
   ready: 'Kasus hari ini siap', progress: 'Investigasi sedang berjalan',
   finished: 'Kasus hari ini selesai', next: 'Kasus berikutnya', rookie: 'Pemula', detective: 'Detektif',
