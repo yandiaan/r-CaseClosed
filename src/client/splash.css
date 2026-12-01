@@ -73,6 +73,9 @@ body { background: #20302c; color: #f7e6c2; font: 16px system-ui, sans-serif; }
 @media (min-width: 780px) {
   .case-intro { justify-self: start; margin-inline-start: 4vw; }
 }
+@media (max-width: 780px) and (orientation: portrait) {
+  .splash-backdrop { background-position: center, 29% 76%; }
+}
 @media (max-width: 420px) {
   .splash { grid-template-columns: minmax(0,1fr) 52px; }
   .mission-line { flex-wrap: wrap; gap: 4px 8px; }
