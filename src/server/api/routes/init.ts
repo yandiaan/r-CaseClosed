@@ -5,6 +5,21 @@ import { toPublicCase } from '../../core/toPublicCase';
 import { utcDate } from '../../storage/clock';
 import { resolveAuthContext, type RouteServices } from '../services';
 
+async function resolveSnoovatarUrl(
+  services: RouteServices,
+  username: string | undefined,
+): Promise<string | null> {
+  if (!username || !services.reddit.getSnoovatarUrl) {
+    return null;
+  }
+  try {
+    const url = await services.reddit.getSnoovatarUrl(username);
+    return typeof url === 'string' && url.length > 0 ? url : null;
+  } catch {
+    return null;
+  }
+}
+
 export function registerInitRoute(app: Hono, services: RouteServices): void {
   app.get('/api/init', async (c) => {
     const auth = await resolveAuthContext(c, services);
@@ -28,6 +43,13 @@ export function registerInitRoute(app: Hono, services: RouteServices): void {
       createSession(todayCase, nowMs),
     );
 
+    await services.statsStore.incPlayed(date, ctx.userId);
+
+    const [profile, snoovatarUrl] = await Promise.all([
+      services.profileStore.get(ctx.userId),
+      resolveSnoovatarUrl(services, ctx.username),
+    ]);
+
     const publicCase = toPublicCase(todayCase, {
       inspectedObjectIds: session.inspectedObjectIds,
       askedSuspectIds: session.askedSuspectIds,
@@ -36,20 +58,39 @@ export function registerInitRoute(app: Hono, services: RouteServices): void {
 
     const sessionState = toSessionState(todayCase, session, nowMs);
 
+    if (sessionState.done && sessionState.result !== null) {
+      const suspectIds = todayCase.suspects.map((sus) => sus.id);
+      const eligibleForLeaderboard =
+        sessionState.result.outcome !== 'COLD_CASE' &&
+        !sessionState.result.flaggedFast;
+
+      const [communityStats, meEntry] = await Promise.all([
+        services.statsStore.get(date, suspectIds),
+        eligibleForLeaderboard
+          ? services.leaderboardStore.me('day', ctx.userId, { date })
+          : Promise.resolve(null),
+      ]);
+
+      sessionState.result = {
+        ...sessionState.result,
+        communityStats,
+        rankInSub: meEntry?.rank ?? null,
+        streak: profile.streak,
+        rank: profile.rank,
+      };
+    }
+
     const user: UserProfile = {
       name: ctx.username ?? ctx.userId,
-      // TODO(A-20): fetch Snoovatar URL from Reddit API / user profile store.
-      snoovatarUrl: null,
-      // TODO(A-19): load persisted streak, bestStreak, solvedCount, perfectCount, rank, and hasPlayedBefore.
-      streak: 0,
-      bestStreak: 0,
-      solvedCount: 0,
-      perfectCount: 0,
-      rank: 'rookie',
-      // TODO(A-20): load persisted language and flairOptIn from user settings store.
-      lang: 'en',
-      flairOptIn: false,
-      hasPlayedBefore: false,
+      snoovatarUrl,
+      streak: profile.streak,
+      bestStreak: profile.best,
+      solvedCount: profile.solved,
+      perfectCount: profile.perfect,
+      rank: profile.rank,
+      lang: profile.lang,
+      flairOptIn: profile.flairOptIn,
+      hasPlayedBefore: profile.lastDate !== null,
     };
 
     const body: InitResponse = {

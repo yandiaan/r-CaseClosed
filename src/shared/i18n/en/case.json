@@ -112,5 +112,9 @@
 
   "case.result.CASE_CLOSED": "Case Closed",
   "case.result.PERFECT": "Perfect Case",
-  "case.result.COLD_CASE": "Cold Case"
+  "case.result.COLD_CASE": "Cold Case",
+
+  "case.share.PERFECT": "🕵️ Case #{caseNo} | ⭐ Perfect Case | {user}\nScore: {score} | Time: {sec}s | Streak: {streak}d\n{grid}",
+  "case.share.CASE_CLOSED": "🕵️ Case #{caseNo} | ✅ Case Closed | {user}\nScore: {score} | Time: {sec}s | Streak: {streak}d\n{grid}",
+  "case.share.COLD_CASE": "🕵️ Case #{caseNo} | ❌ Cold Case | {user}\nTime: {sec}s | Streak: {streak}d\n{grid}"
 }
