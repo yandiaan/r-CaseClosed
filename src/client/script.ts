@@ -4,6 +4,7 @@ type UnityConfig = {
   frameworkUrl: string;
   codeUrl: string;
   streamingAssetsUrl: string;
+  devicePixelRatio: number;
   companyName: string;
   productName: string;
   productVersion: string;
@@ -41,7 +42,8 @@ const config: UnityConfig = {
   dataUrl: `${buildUrl}/CaseClosed.data.unityweb`,
   frameworkUrl: `${buildUrl}/CaseClosed.framework.js`,
   codeUrl: `${buildUrl}/CaseClosed.wasm.unityweb`,
-  streamingAssetsUrl: './StreamingAssets',
+  streamingAssetsUrl: buildUrl,
+  devicePixelRatio: 1,
   companyName: 'CaseClosed',
   productName: 'CaseClosed',
   productVersion: '0.1.0',

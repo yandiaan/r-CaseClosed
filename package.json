@@ -13,7 +13,8 @@
     "login": "devvit login",
     "test": "vitest run --passWithNoTests",
     "typecheck": "tsc --noEmit -p tsconfig.server.json && tsc --noEmit -p tsconfig.client.json",
-    "mocks": "tsx scripts/mocks.ts"
+    "mocks": "tsx scripts/mocks.ts",
+    "preview:studio": "npm run build && tsx scripts/preview-studio.ts"
   },
   "dependencies": {
     "@devvit/start": "0.15.4",

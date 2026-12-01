@@ -1,0 +1,335 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using CaseClosed.Api;
+using CaseClosed.Localization;
+using TMPro;
+using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.UI;
+using static CaseClosed.Investigation.StudioGraphics;
+
+namespace CaseClosed.Investigation
+{
+    [RequireComponent(typeof(DevvitBridge))]
+    public sealed partial class CrimeSceneScreen : MonoBehaviour
+    {
+        private sealed class Prop
+        {
+            public PublicSceneObject Item;
+            public Button Button;
+            public RawImage Image;
+            public RectTransform Shadow;
+            public string Name;
+        }
+
+        private readonly List<Prop> props = new();
+        private DevvitBridge bridge;
+        private StringTable copy;
+        private CrimeSceneProgress progress;
+        private TMP_FontAsset body, display;
+        private RectTransform root, panel, viewport, room, header, desk, status, frame, focus, panRail, panThumb;
+        private TMP_Text location, caseNo, tally, report;
+        private Button retry;
+        private ScrollRect pan;
+        private CrimeSceneLayout layout;
+        private bool pending, closed, journal, reduced;
+        private int width, height;
+        private Coroutine hint, motion;
+        private RawImage flying;
+        private Prop lifted, selectedSearch;
+        private StudioSignal signal;
+        private string caseNumber;
+
+#if UNITY_WEBGL && !UNITY_EDITOR
+        [System.Runtime.InteropServices.DllImport("__Internal")]
+        private static extern int CaseClosedReducedMotion();
+#endif
+
+        private void Awake()
+        {
+            bridge = GetComponent<DevvitBridge>();
+            display = TMP_FontAsset.CreateFontAsset(Resources.Load<Font>("CrimeScene/Oswald-600-latin"));
+            body = TMP_FontAsset.CreateFontAsset(Resources.Load<Font>("CrimeScene/WorkSans-400-latin"));
+#if UNITY_WEBGL && !UNITY_EDITOR
+            reduced = CaseClosedReducedMotion() != 0;
+#endif
+            var canvas = new GameObject("Studio", typeof(RectTransform), typeof(Canvas), typeof(GraphicRaycaster));
+            canvas.transform.SetParent(transform, false);
+            canvas.GetComponent<Canvas>().renderMode = RenderMode.ScreenSpaceOverlay;
+            root = Box("Backdrop", canvas.transform, Ink);
+            panel = Node("Investigation", root);
+            header = Box("Station sign", panel, Ink);
+            location = Label(header, display, 28, Paper, "CaseClosed");
+            caseNo = Label(header, body, 13, Brass);
+            tally = Label(header, display, 19, Brass, "", TextAlignmentOptions.Right);
+            viewport = Box("Studio window", panel, Ink, true);
+            viewport.gameObject.AddComponent<RectMask2D>();
+            room = Art("Studio", viewport).rectTransform;
+            room.GetComponent<RawImage>().raycastTarget = true;
+            pan = viewport.gameObject.AddComponent<ScrollRect>();
+            pan.viewport = viewport;
+            pan.content = room;
+            pan.vertical = false;
+            pan.movementType = ScrollRect.MovementType.Clamped;
+            pan.decelerationRate = .055f;
+            pan.onValueChanged.AddListener(_ => MoveThumb());
+            signal = new StudioSignal(room, display);
+            frame = Corners(room, Brass);
+            frame.gameObject.SetActive(false);
+            status = Box("Observation", panel, ConsoleGreen);
+            report = Label(status, body, 15, Paper, "Opening case…");
+            panRail = Box("Pan track", viewport, ConsoleGreen);
+            panThumb = Box("Visible area", panRail, Brass);
+            desk = Box("Field notes", panel, Paper);
+            BuildDesk();
+            retry = Control("Retry", header, Stamp, OpenCase);
+            Place(Label(retry.transform, display, 16, Paper, "Retry", TextAlignmentOptions.Center).rectTransform, 0, 0, 94, 44);
+            retry.gameObject.SetActive(false);
+            focus = Corners(panel, Brass);
+            focus.gameObject.SetActive(false);
+            if (EventSystem.current == null)
+                new GameObject("Input", typeof(EventSystem), typeof(StandaloneInputModule)).transform.SetParent(transform, false);
+            Reflow();
+            OpenCase();
+        }
+
+        private async void OpenCase()
+        {
+            if (pending) return;
+            pending = true;
+            retry.gameObject.SetActive(false);
+            try
+            {
+                copy ??= await StringTable.Load("en");
+                var init = await bridge.Init();
+                if (this == null) return;
+                copy.Language = init.User.Lang;
+                retry.GetComponentInChildren<TMP_Text>().text = T("retry");
+                caseNumber = init.Case.CaseNo.ToString("000");
+                progress = new CrimeSceneProgress(init.Session);
+                closed = init.Session.Done;
+                StopHint();
+                ClearMotion();
+                foreach (var prop in props) Destroy(prop.Button.gameObject);
+                props.Clear();
+                selectedSearch = null;
+                foreach (var item in init.Case.SceneObjects)
+                {
+                    if (!CrimeSceneLayout.HasHotspot(item.ObjectId)) continue;
+                    var prop = new Prop { Item = item, Name = Localized(item.Label, "ui.scene.object." + item.ObjectId) };
+                    prop.Button = Control(prop.Name, room, Color.clear, () => Inspect(prop));
+                    prop.Shadow = Node("Contact", prop.Button.transform);
+                    prop.Shadow.gameObject.AddComponent<ContactShadow>().raycastTarget = false;
+                    prop.Image = Art(item.ObjectId, prop.Button.transform);
+                    prop.Button.interactable = !closed;
+                    props.Add(prop);
+                }
+                // Put the desk and chair in the opening mobile view on the first search strip.
+                string[] searchOrder = { "mug", "chair", "laptop", "drawer", "plant", "monitor", "trash" };
+                props.Sort((a, b) => Array.IndexOf(searchOrder, a.Item.ObjectId).CompareTo(Array.IndexOf(searchOrder, b.Item.ObjectId)));
+                location.text = T("studio");
+                caseNo.text = T("caseNo") + " " + caseNumber;
+                journal = closed || Remaining() == 0;
+                report.text = closed || Remaining() == 0 ? T("searched") : T(pan.horizontal ? "searchHint" : "searchStill");
+                Reflow();
+            }
+            catch (Exception)
+            {
+                if (this == null) return;
+                report.text = copy?.T("ui.scene.unavailable") ?? "Could not open the case file.";
+                retry.GetComponentInChildren<TMP_Text>().text = copy?.T("ui.scene.retry") ?? "Try again";
+                retry.gameObject.SetActive(true);
+            }
+            finally { pending = false; }
+        }
+
+        private bool Seen(Prop prop) => prop.Item.Inspected || progress.WasInspected(prop.Item.Id);
+        private int Remaining() => props.FindAll(p => !Seen(p)).Count;
+        private string T(string key) => copy.T("ui.scene." + key);
+        private string Localized(LocText source, string fallback)
+        {
+            if (source != null && copy.HasCurrentTranslation(source.Key))
+            {
+                var translated = copy.T(source);
+                if (translated != "[" + source.Key + "]") return translated;
+            }
+            return copy.T(fallback);
+        }
+
+        private async void Inspect(Prop prop)
+        {
+            if (pending || closed) return;
+            if (Seen(prop))
+            {
+                foreach (var ev in progress.Evidence)
+                    if (ev.ObjectId == prop.Item.Id) { ReadEvidence(ev); return; }
+                report.text = prop.Name + " · " + T("decoy");
+                return;
+            }
+            pending = true;
+            StopHint();
+            report.text = prop.Name + "…";
+            try
+            {
+                var result = await bridge.Inspect(new InspectRequest { ObjectId = prop.Item.Id });
+                if (this == null) return;
+                if (result.ObjectId != prop.Item.Id) throw new InvalidOperationException("Inspection returned a different object.");
+                bool added = progress.Apply(result);
+                if (selectedSearch == prop) selectedSearch = null;
+                if (result.Evidence == null) report.text = prop.Name + " · " + Localized(result.Text, "ui.scene.decoy");
+                else ReadEvidence(result.Evidence);
+                if (Remaining() == 0) journal = true;
+                UpdateDesk();
+                ClearMotion();
+                if (!reduced) motion = StartCoroutine(Collect(prop, added));
+            }
+            catch (ApiRequestException error) when (error.Code is "CASE_EXPIRED" or "CASE_ALREADY_FINISHED")
+            {
+                if (this == null) return;
+                closed = true;
+                foreach (var p in props) p.Button.interactable = false;
+                journal = true;
+                UpdateDesk();
+                report.text = T("reopen");
+                retry.gameObject.SetActive(true);
+            }
+            catch (Exception)
+            {
+                if (this != null) report.text = T("inspectError");
+            }
+            finally { pending = false; }
+        }
+
+        private void ReadEvidence(PublicEvidence ev)
+        {
+            var name = Localized(ev.Name, "ui.scene.evidence." + ev.Kind);
+            var observation = copy.HasCurrentTranslation(ev.FoundText?.Key) ? copy.T(ev.FoundText) : "";
+            var prop = props.Find(p => p.Item.Id == ev.ObjectId);
+            report.text = observation.Length > 0 && observation != "[" + ev.FoundText.Key + "]"
+                ? observation : (prop == null ? name : prop.Name + " · " + name);
+        }
+
+        private void ClearMotion()
+        {
+            if (motion != null) StopCoroutine(motion);
+            motion = null;
+            if (flying != null) Destroy(flying.gameObject);
+            if (lifted != null && lifted.Image != null) lifted.Image.rectTransform.localRotation = Quaternion.identity;
+            lifted = null;
+        }
+
+        private IEnumerator Collect(Prop prop, bool evidence)
+        {
+            lifted = prop;
+            var art = prop.Image.rectTransform;
+            var start = (Vector2)panel.InverseTransformPoint(art.TransformPoint(art.rect.center));
+            var tab = (RectTransform)bookTab.transform;
+            var end = (Vector2)panel.InverseTransformPoint(tab.TransformPoint(tab.rect.center));
+            if (evidence)
+            {
+                flying = Art(prop.Item.ObjectId, panel);
+                flying.rectTransform.pivot = new Vector2(.5f, .5f);
+            }
+            for (float t = 0; t < 1; t += Time.unscaledDeltaTime / .39f)
+            {
+                art.localRotation = Quaternion.Euler(0, 0, Mathf.Sin(t * Mathf.PI * 2) * (1 - t) * 6);
+                if (evidence)
+                {
+                    float ease = Mathf.SmoothStep(0, 1, t);
+                    flying.rectTransform.anchoredPosition = Vector2.Lerp(start, end, ease) + Vector2.up * (Mathf.Sin(t * Mathf.PI) * 30);
+                    flying.rectTransform.sizeDelta = Vector2.one * Mathf.Lerp(44, 16, ease);
+                    flying.color = new Color(1, 1, 1, Mathf.Clamp01((1 - t) * 5));
+                }
+                yield return null;
+            }
+            art.localRotation = Quaternion.identity;
+            if (flying != null) Destroy(flying.gameObject);
+            lifted = null;
+            motion = null;
+        }
+
+        private void ShowHint(Prop prop)
+        {
+            if (prop == null || closed || pending || Seen(prop)) return;
+            StopHint();
+            report.text = prop.Name;
+            hint = StartCoroutine(FindProp(prop));
+        }
+
+        private IEnumerator FindProp(Prop prop)
+        {
+            var target = layout.Hotspot(prop.Item.ObjectId);
+            float from = pan.horizontalNormalizedPosition, to = CameraAt(target);
+            pan.StopMovement();
+            Place(frame, target);
+            frame.SetAsLastSibling();
+            frame.gameObject.SetActive(true);
+            for (float t = 0; t < 1; t += Time.unscaledDeltaTime / .26f)
+            {
+                pan.horizontalNormalizedPosition = reduced ? to : Mathf.SmoothStep(from, to, t);
+                yield return null;
+            }
+            pan.horizontalNormalizedPosition = to;
+            yield return new WaitForSecondsRealtime(1.65f);
+            frame.gameObject.SetActive(false);
+            hint = null;
+        }
+
+        private float CameraAt(Rect target) => Mathf.Clamp01((target.center.x - layout.View.width / 2) /
+            Mathf.Max(1, layout.Room.width - layout.View.width));
+
+        private void StopHint()
+        {
+            if (hint != null) StopCoroutine(hint);
+            hint = null;
+            frame.gameObject.SetActive(false);
+        }
+
+        private void MoveThumb()
+        {
+            if (panThumb == null) return;
+            float railWidth = panRail.rect.width;
+            float visible = Mathf.Clamp01(layout.View.width / Mathf.Max(1, layout.Room.width));
+            Place(panThumb, (railWidth - railWidth * visible) * Mathf.Clamp01(pan.horizontalNormalizedPosition), 0,
+                railWidth * visible, 3);
+        }
+
+        private void Reflow()
+        {
+            float offset = width == 0 ? .44f : Mathf.Clamp01(pan.horizontalNormalizedPosition);
+            width = Screen.width;
+            height = Screen.height;
+            layout = new CrimeSceneLayout(width, height);
+            Place(root, 0, 0, width, height);
+            Place(panel, (width - layout.PanelWidth) / 2, 0, layout.PanelWidth, height);
+            Place(header, 0, 0, layout.PanelWidth, CrimeSceneLayout.Header);
+            Place(caseNo.rectTransform, 14, 2, layout.PanelWidth - 124, 19);
+            Place(location.rectTransform, 13, 16, layout.PanelWidth - 129, 36);
+            Place(tally.rectTransform, layout.PanelWidth - 115, 4, 99, 48);
+            Place((RectTransform)retry.transform, layout.PanelWidth - 102, 6, 94, 44);
+            Place(viewport, layout.View);
+            Place(room, layout.Room);
+            signal.Resize(layout.Room);
+            foreach (var p in props)
+            {
+                var target = layout.Hotspot(p.Item.ObjectId);
+                var art = layout.Art(p.Item.ObjectId);
+                Place((RectTransform)p.Button.transform, target);
+                Place(p.Shadow, art.x - target.x - art.width * .09f, art.yMax - target.y - art.height * .09f,
+                    art.width * 1.1f, art.height * .14f);
+                Place(p.Image.rectTransform, art.x - target.x, art.y - target.y, art.width, art.height);
+            }
+            pan.horizontal = layout.Room.width > layout.View.width + 1;
+            pan.horizontalNormalizedPosition = offset;
+            Place(panRail, layout.View.width / 2 - 45, layout.View.height - 8, 90, 3);
+            panRail.gameObject.SetActive(pan.horizontal);
+            MoveThumb();
+            Place(status, 0, layout.View.yMax, layout.View.width, CrimeSceneLayout.Status);
+            Place(report.rectTransform, 14, 1, layout.View.width - 28, CrimeSceneLayout.Status - 2);
+            Place(desk, layout.Desk);
+            LayoutDesk();
+            if (progress != null) UpdateDesk();
+        }
+    }
+}

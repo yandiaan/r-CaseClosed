@@ -1,16 +1,16 @@
-import { context, requestExpandedMode } from '@devvit/web/client';
+import { requestExpandedMode } from '@devvit/web/client';
 
-const startButton = document.getElementById('start-button') as HTMLButtonElement | null;
-const titleElement = document.getElementById('title') as HTMLHeadingElement | null;
+const start = document.querySelector<HTMLButtonElement>('#start-button')!;
+const status = document.querySelector<HTMLElement>('#status')!;
 
-if (startButton) {
-  startButton.addEventListener('click', (event) => {
-    void requestExpandedMode(event, 'game');
-  });
-}
-
-if (titleElement) {
-  titleElement.textContent = context.username
-    ? `Case File for ${context.username}`
-    : 'r/CaseClosed';
-}
+start.addEventListener('click', async (event) => {
+  start.disabled = true;
+  status.textContent = '';
+  try {
+    await requestExpandedMode(event, 'game');
+  } catch {
+    status.textContent = 'Could not open the studio. Try again.';
+  } finally {
+    start.disabled = false;
+  }
+});

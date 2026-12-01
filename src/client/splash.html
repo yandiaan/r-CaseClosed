@@ -1,23 +1,21 @@
 <!doctype html>
 <html lang="en">
   <head>
-    <meta charset="UTF-8" />
-    <meta
-      name="viewport"
-      content="initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0, width=device-width, height=device-height, user-scalable=0"
-    />
-    <title>r/CaseClosed</title>
-    <link rel="stylesheet" type="text/css" href="splash.css" />
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>CaseClosed</title>
+    <link rel="stylesheet" href="./splash.css">
   </head>
-  <body class="app">
-    <div class="content">
-      <p class="eyebrow">DAILY DETECTIVE CASE</p>
-      <h1 class="title" id="title">r/CaseClosed</h1>
-      <p class="description">Inspect the scene, cross-examine suspects, and crack today's case.</p>
-    </div>
-    <div>
-      <button class="start-button" id="start-button" type="button">Open Case File</button>
-    </div>
-    <script type="module" src="splash.ts" defer></script>
+  <body>
+    <main>
+      <div class="studio" aria-hidden="true"></div>
+      <section>
+        <p>Daily investigation</p>
+        <h1>CaseClosed</h1>
+        <button id="start-button" type="button">Investigate the studio</button>
+        <span id="status" role="status"></span>
+      </section>
+    </main>
+    <script type="module" src="./splash.ts"></script>
   </body>
 </html>
