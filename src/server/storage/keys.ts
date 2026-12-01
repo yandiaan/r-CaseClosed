@@ -10,6 +10,10 @@ export function postKey(postId: string): string {
   return `post:${postId}`;
 }
 
+export function dailyPostKey(date: string): string {
+  return `daily-post:${date}`;
+}
+
 export function sessionKey(date: string, userId: string): string {
   return `sess:${date}:${userId}`;
 }
@@ -65,6 +69,7 @@ export function finishCaseMarkerKey(date: string, userId: string): string {
 export const keys = {
   case: caseKey,
   post: postKey,
+  dailyPost: dailyPostKey,
   session: sessionKey,
   leaderboardDay: leaderboardDayKey,
   leaderboardWeek: leaderboardWeekKey,
