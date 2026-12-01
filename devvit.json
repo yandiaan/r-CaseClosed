@@ -36,6 +36,17 @@
   "triggers": {
     "onAppInstall": "/internal/on-app-install"
   },
+  "menu": {
+    "items": [
+      {
+        "label": "Create today's case",
+        "description": "Post today's Case Closed daily mystery to this subreddit",
+        "location": "subreddit",
+        "forUserType": "moderator",
+        "endpoint": "/internal/menu/create-daily-post"
+      }
+    ]
+  },
   "settings": {
     "global": {
       "SERVER_SECRET": {

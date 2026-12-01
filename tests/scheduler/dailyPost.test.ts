@@ -9,6 +9,7 @@ import {
   type SubmitDailyPostOptions,
 } from '../../src/server/scheduler/dailyPost';
 import {
+  CREATE_DAILY_POST_MENU_PATH,
   createSchedulerApp,
   DAILY_POST_SCHEDULER_PATH,
   ON_APP_INSTALL_TRIGGER_PATH,
@@ -384,11 +385,179 @@ describe('scheduler/routes', () => {
     }
   });
 
-  it('declares daily-post cron and onAppInstall trigger in devvit.json', () => {
+  it('creates today’s case via moderator menu and navigates to it, then toasts and navigates on repeat without double-posting', async () => {
+    const clock = createFixedClock(new Date('2026-12-08T12:00:00.000Z'));
+    const redis = createMemoryRedis({ clock });
+    const fakeReddit = createFakeReddit();
+
+    const app = createSchedulerApp({
+      redis,
+      reddit: fakeReddit.client,
+      clock,
+      getSecret: async () => TEST_SECRET,
+      getSubredditContext: () => ({
+        subredditId: TEST_SUBREDDIT_ID,
+        subredditName: TEST_SUBREDDIT_NAME,
+      }),
+    });
+
+    const firstRes = await app.request(CREATE_DAILY_POST_MENU_PATH, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({
+        location: 'subreddit',
+        targetId: TEST_SUBREDDIT_ID,
+      }),
+    });
+    expect(firstRes.status).toBe(200);
+    const firstJson = await firstRes.json();
+    expect(firstJson).toEqual({
+      showToast: { text: 'Case #8 posted', appearance: 'success' },
+      navigateTo: `https://www.reddit.com/r/${TEST_SUBREDDIT_NAME}/comments/fake_1/`,
+    });
+    expect(fakeReddit.calls).toHaveLength(1);
+    expect(await redis.get(postKey('t3_fake_1'))).toBe('2026-12-08');
+
+    const secondRes = await app.request(CREATE_DAILY_POST_MENU_PATH, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({
+        location: 'subreddit',
+        targetId: TEST_SUBREDDIT_ID,
+      }),
+    });
+    expect(secondRes.status).toBe(200);
+    const secondJson = await secondRes.json();
+    expect(secondJson).toEqual({
+      showToast: {
+        text: "Today's case is already posted",
+        appearance: 'neutral',
+      },
+      navigateTo: `https://www.reddit.com/r/${TEST_SUBREDDIT_NAME}/comments/fake_1/`,
+    });
+    expect(fakeReddit.calls).toHaveLength(1);
+  });
+
+  it('returns an error toast and never 500 on moderator menu when SERVER_SECRET is missing', async () => {
+    const clock = createFixedClock(new Date('2026-12-09T12:00:00.000Z'));
+    const redis = createMemoryRedis({ clock });
+    const fakeReddit = createFakeReddit();
+    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+
+    try {
+      const app = createSchedulerApp({
+        redis,
+        reddit: fakeReddit.client,
+        clock,
+        getSecret: async () => undefined,
+        getSubredditContext: () => ({
+          subredditId: TEST_SUBREDDIT_ID,
+          subredditName: TEST_SUBREDDIT_NAME,
+        }),
+      });
+
+      const res = await app.request(CREATE_DAILY_POST_MENU_PATH, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({
+          location: 'subreddit',
+          targetId: TEST_SUBREDDIT_ID,
+        }),
+      });
+
+      expect(res.status).toBe(200);
+      const json = (await res.json()) as {
+        showToast?: { text?: string; appearance?: string };
+        navigateTo?: string;
+      };
+      expect(json.showToast?.appearance).toBe('neutral');
+      expect(json.showToast?.text).toContain('SERVER_SECRET');
+      expect(json.navigateTo).toBeUndefined();
+      expect(fakeReddit.calls).toHaveLength(0);
+      expect(await redis.get(dailyPostKey('2026-12-09'))).toBeUndefined();
+    } finally {
+      errorSpy.mockRestore();
+    }
+  });
+
+  it('returns an error toast and never 500 on moderator menu when reddit.submitCustomPost or context throws', async () => {
+    const clock = createFixedClock(new Date('2026-12-10T12:00:00.000Z'));
+    const redis = createMemoryRedis({ clock });
+    const fakeReddit = createFakeReddit();
+    fakeReddit.failNext(new Error('Reddit API transient 503'));
+    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+
+    try {
+      const app = createSchedulerApp({
+        redis,
+        reddit: fakeReddit.client,
+        clock,
+        getSecret: async () => TEST_SECRET,
+        getSubredditContext: () => ({
+          subredditId: TEST_SUBREDDIT_ID,
+          subredditName: TEST_SUBREDDIT_NAME,
+        }),
+      });
+
+      const res = await app.request(CREATE_DAILY_POST_MENU_PATH, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({
+          location: 'subreddit',
+          targetId: TEST_SUBREDDIT_ID,
+        }),
+      });
+
+      expect(res.status).toBe(200);
+      const json = (await res.json()) as {
+        showToast?: { text?: string; appearance?: string };
+        navigateTo?: string;
+      };
+      expect(json.showToast?.appearance).toBe('neutral');
+      expect(json.showToast?.text).toContain('Reddit API transient 503');
+      expect(json.navigateTo).toBeUndefined();
+      expect(await redis.get(dailyPostKey('2026-12-10'))).toBeUndefined();
+
+      const brokenCtxApp = createSchedulerApp({
+        redis,
+        reddit: fakeReddit.client,
+        clock,
+        getSecret: async () => TEST_SECRET,
+        getSubredditContext: () => {
+          throw new Error('Missing subreddit context');
+        },
+      });
+      const ctxRes = await brokenCtxApp.request(CREATE_DAILY_POST_MENU_PATH, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({
+          location: 'subreddit',
+          targetId: TEST_SUBREDDIT_ID,
+        }),
+      });
+      expect(ctxRes.status).toBe(200);
+      const ctxJson = (await ctxRes.json()) as {
+        showToast?: { text?: string; appearance?: string };
+      };
+      expect(ctxJson.showToast?.text).toContain('Missing subreddit context');
+    } finally {
+      errorSpy.mockRestore();
+    }
+  });
+
+  it('declares daily-post cron, onAppInstall trigger, and moderator menu item in devvit.json', () => {
     const raw = readFileSync(resolve(process.cwd(), 'devvit.json'), 'utf8');
     const config = JSON.parse(raw) as {
       scheduler?: { tasks?: Record<string, { endpoint?: string; cron?: string }> };
       triggers?: { onAppInstall?: string };
+      menu?: {
+        items?: Array<{
+          label?: string;
+          location?: string | string[];
+          forUserType?: string;
+          endpoint?: string;
+        }>;
+      };
     };
 
     expect(config.scheduler?.tasks?.['daily-post']).toEqual({
@@ -396,5 +565,15 @@ describe('scheduler/routes', () => {
       cron: '0 0 * * *',
     });
     expect(config.triggers?.onAppInstall).toBe(ON_APP_INSTALL_TRIGGER_PATH);
+    expect(config.menu?.items).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          label: "Create today's case",
+          location: 'subreddit',
+          forUserType: 'moderator',
+          endpoint: CREATE_DAILY_POST_MENU_PATH,
+        }),
+      ]),
+    );
   });
 });

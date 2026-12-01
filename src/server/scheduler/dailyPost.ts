@@ -41,6 +41,7 @@ export interface CreateDailyPostResult {
   created: boolean;
   date: string;
   postId: string | undefined;
+  postUrl?: string;
   caseNo?: number;
   title?: string;
 }
@@ -151,6 +152,7 @@ export async function createDailyPost(
       date,
       caseNo: dailyCase.caseNo,
       postId: post.id,
+      ...(post.url ? { postUrl: post.url } : {}),
       title,
     };
   } catch (err) {
