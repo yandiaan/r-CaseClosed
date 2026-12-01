@@ -1074,6 +1074,27 @@ Unity memetakan `error.code` ke tabel string UI memakai key `ui.error.<code>` (h
 | `key` | `string` | Tidak | Key i18n pada `case.json` atau `ui.json`. |
 | `params` | `Record<string, string \| number>` (opsional) | Boleh tidak ada / `{}` | Parameter substitusi placeholder template. |
 
+#### Parameter yang berisi ID
+
+Sebagian nilai di `LocText.params` adalah **ID internal** yang harus di-resolve oleh `StringTable.cs` di Unity **sebelum** disubstitusikan ke placeholder `{...}`, sedangkan sebagian lain sudah berupa string siap tampil. Daftar berikut diturunkan langsung dari kode server ([`src/server/core/caseGenerator.ts`](../src/server/core/caseGenerator.ts), [`src/server/core/toPublicCase.ts`](../src/server/core/toPublicCase.ts), [`src/server/core/reveal.ts`](../src/server/core/reveal.ts), dan [`src/server/core/i18nKeys.ts`](../src/server/core/i18nKeys.ts)):
+
+| Param | Nilai yang dikirim server | Sumber di kode | Resolusi di Unity `StringTable` sebelum substitusi |
+|---|---|---|---|
+| `{room}` | ID ruangan (mis. `"archive_desk"`, `"supply_closet"`) | `caseGenerator.ts` (`buildStatement`, `keycard`), `toPublicCase.ts` (`toPublicEvidence`, `toPublicStatement`), `reveal.ts` (`case.reveal.method`) | **Resolve via i18n:** `T("case.room." + value)` (setara lookup `PublicCase.rooms` berdasarkan `id`). |
+| `{evidence}` | `EvidenceKind` ID (mis. `"kopi"`, `"night"`, `"keycard"`) | `reveal.ts` (`case.reveal.refuted_lie`, `case.reveal.fake_evidence` memakai `ev.kind`) | **Resolve via i18n:** `T("case.ev." + value + ".name")`. |
+| `{o}` | **Nama tampilan tersangka (`PublicSuspect.name`)**, bukan ID `"s0"`/`"s1"` (server sudah memetakan `nameById.get(subj) ?? subj`, mis. `"cilok_bandung"`) | `caseGenerator.ts` (`buildStatement` untuk `case.stmt.<trait\|location>.other.<true\|false>`), `toPublicCase.ts` (`toPublicStatement`) | **Pakai langsung sebagai nama tampilan** (tanpa prefiks `u/`). Sebagai pengaman jika menerima ID fallback (mis. `"s3"`), cocokkan dulu dengan `PublicCase.suspects` berdasarkan `id` → `suspect.name`, selain itu pakai literal. |
+| `{suspect}` | **Nama tampilan tersangka (`PublicSuspect.name`)**, bukan ID `"s0"`/`"s1"` (server sudah memetakan `nameById.get(refutedStmt.by) ?? refutedStmt.by`, mis. `"sate_padang"`) | `reveal.ts` (`buildCaseReveal` untuk `case.reveal.refuted_lie`) | **Pakai langsung sebagai nama tampilan** (sama seperti `{o}`, boleh fallback lookup `PublicCase.suspects` berdasarkan `id` → `suspect.name`). |
+| `{slot}` | Literal slot waktu (`"01:00"`–`"04:00"`) | `caseGenerator.ts` (`buildStatement`, `keycard`), `toPublicCase.ts`, `reveal.ts` (`case.reveal.method`) | **Literal** (substitusi apa adanya). |
+| `{sub}` | Literal nama subreddit tanpa prefiks `r/` (mis. `"CaseClosedTest"`) | `caseGenerator.ts` (`buildThemeRef`), `toPublicCase.ts` (`toPublicTheme`), `i18nKeys.ts` (`case.theme.*.brief` wajib; `.title`/`.verb`/`.place` opsional) | **Literal** (template seperti `r/{sub}` sudah menyertakan prefiks `r/`). |
+| `{statement}` *(opsional)* | ID pernyataan (`PublicStatement.id`, mis. `"st_0"`); saat ini tidak diinterpolasi di `case.json` | `reveal.ts` (`case.reveal.refuted_lie`), `i18nKeys.ts` (`optionalParams`) | Abaikan jika tidak ada di template; bila dipakai di masa depan, referensi ke `SessionState.statements` berdasarkan `id`. |
+
+Contoh alur render di `StringTable.cs` untuk `case.reveal.refuted_lie` dengan `params: { "suspect": "sate_padang", "evidence": "kopi", "statement": "st_0" }`:
+1. Resolve `{evidence}` → `T("case.ev.kopi.name")` (EN: `"Warm Coffee Mug"`).
+2. Pertahankan `{suspect}` sebagai `"sate_padang"` (atau resolve dari `PublicCase.suspects` jika berupa ID).
+3. Substitusikan ke template `case.reveal.refuted_lie` → `"sate_padang lied, and the Warm Coffee Mug clue exposed it."`.
+
+Untuk menjaga konsistensi key dan placeholder antara bahasa EN dan ID pada `src/shared/i18n/{en,id}/{case,ui}.json`, jalankan `npm run i18n:check` (`scripts/i18nCheck.ts`) di lokal maupun CI.
+
 **`CaseMethod`:**
 
 | Field | Tipe | Null? | Arti |
