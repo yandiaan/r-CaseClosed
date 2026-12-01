@@ -11,9 +11,9 @@
         }
       },
       {
-        "id": "archive_desk",
+        "id": "supply_closet",
         "name": {
-          "key": "case.room.archive_desk",
+          "key": "case.room.supply_closet",
           "params": {}
         }
       },
@@ -25,14 +25,44 @@
         }
       },
       {
-        "id": "supply_closet",
+        "id": "break_lounge",
         "name": {
-          "key": "case.room.supply_closet",
+          "key": "case.room.break_lounge",
           "params": {}
         }
       }
     ],
     "sceneObjects": [
+      {
+        "foundEvidenceId": null,
+        "id": "obj_drawer",
+        "inspected": false,
+        "label": {
+          "key": "case.object.drawer",
+          "params": {}
+        },
+        "objectId": "drawer"
+      },
+      {
+        "foundEvidenceId": null,
+        "id": "obj_plant",
+        "inspected": false,
+        "label": {
+          "key": "case.object.plant",
+          "params": {}
+        },
+        "objectId": "plant"
+      },
+      {
+        "foundEvidenceId": null,
+        "id": "obj_laptop",
+        "inspected": false,
+        "label": {
+          "key": "case.object.laptop",
+          "params": {}
+        },
+        "objectId": "laptop"
+      },
       {
         "foundEvidenceId": null,
         "id": "obj_trash",
@@ -45,63 +75,33 @@
       },
       {
         "foundEvidenceId": null,
-        "id": "obj_mug_empty",
+        "id": "obj_mug",
         "inspected": false,
         "label": {
-          "key": "case.object.mug_empty",
+          "key": "case.object.mug",
           "params": {}
         },
-        "objectId": "mug_empty"
+        "objectId": "mug"
       },
       {
         "foundEvidenceId": null,
-        "id": "obj_sticky_note",
+        "id": "obj_monitor",
         "inspected": false,
         "label": {
-          "key": "case.object.sticky_note",
+          "key": "case.object.monitor",
           "params": {}
         },
-        "objectId": "sticky_note"
+        "objectId": "monitor"
       },
       {
         "foundEvidenceId": null,
-        "id": "obj_mod",
+        "id": "obj_chair",
         "inspected": false,
         "label": {
-          "key": "case.object.mod",
+          "key": "case.object.chair",
           "params": {}
         },
-        "objectId": "mod"
-      },
-      {
-        "foundEvidenceId": null,
-        "id": "obj_keycard",
-        "inspected": false,
-        "label": {
-          "key": "case.object.keycard",
-          "params": {}
-        },
-        "objectId": "keycard"
-      },
-      {
-        "foundEvidenceId": null,
-        "id": "obj_kopi",
-        "inspected": false,
-        "label": {
-          "key": "case.object.kopi",
-          "params": {}
-        },
-        "objectId": "kopi"
-      },
-      {
-        "foundEvidenceId": null,
-        "id": "obj_night",
-        "inspected": false,
-        "label": {
-          "key": "case.object.night",
-          "params": {}
-        },
-        "objectId": "night"
+        "objectId": "chair"
       }
     ],
     "slots": [
@@ -117,44 +117,44 @@
         "look": {
           "acc": 0,
           "hair": "#d9b26a",
-          "shirt": "#6b6b6b",
-          "skin": "#d9a27a",
-          "style": 3
+          "shirt": "#4f3f8a",
+          "skin": "#b07a52",
+          "style": 2
         },
-        "name": "mie_ayam"
+        "name": "es_teh_manis"
       },
       {
         "id": "s1",
         "look": {
-          "acc": 2,
-          "hair": "#7a7a7a",
-          "shirt": "#2f7a5d",
-          "skin": "#8a5a3b",
-          "style": 0
-        },
-        "name": "kopi_susu"
-      },
-      {
-        "id": "s2",
-        "look": {
-          "acc": 1,
-          "hair": "#7a7a7a",
-          "shirt": "#6b6b6b",
-          "skin": "#d9a27a",
-          "style": 0
-        },
-        "name": "teh_botol"
-      },
-      {
-        "id": "s3",
-        "look": {
           "acc": 0,
-          "hair": "#5a3a22",
-          "shirt": "#2f5d8a",
+          "hair": "#d9b26a",
+          "shirt": "#4f3f8a",
           "skin": "#8a5a3b",
           "style": 3
         },
         "name": "pixel_fox"
+      },
+      {
+        "id": "s2",
+        "look": {
+          "acc": 2,
+          "hair": "#5a3a22",
+          "shirt": "#4f3f8a",
+          "skin": "#f2c7a5",
+          "style": 2
+        },
+        "name": "sate_padang"
+      },
+      {
+        "id": "s3",
+        "look": {
+          "acc": 2,
+          "hair": "#7a7a7a",
+          "shirt": "#2f5d8a",
+          "skin": "#8a5a3b",
+          "style": 3
+        },
+        "name": "cilok_bandung"
       }
     ],
     "theme": {

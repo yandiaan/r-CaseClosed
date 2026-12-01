@@ -5,29 +5,28 @@
       "id": "st_0",
       "isBonus": false,
       "refuted": false,
-      "subjectId": "s3",
-      "suspectId": "s3",
+      "subjectId": "s2",
+      "suspectId": "s2",
       "text": {
         "key": "case.stmt.kopi.self.false",
         "params": {}
       }
     },
     {
-      "claim": "location",
+      "claim": "trait",
       "id": "st_2",
       "isBonus": false,
       "refuted": false,
       "subjectId": "s3",
-      "suspectId": "s3",
+      "suspectId": "s2",
       "text": {
-        "key": "case.stmt.location.self.true",
+        "key": "case.stmt.kopi.other.true",
         "params": {
-          "room": "archive_desk",
-          "slot": "02:00"
+          "o": "cilok_bandung"
         }
       }
     }
   ],
-  "suspectId": "s3",
+  "suspectId": "s2",
   "v": 1
 }

@@ -74,12 +74,25 @@ const EVIDENCE_KINDS: readonly EvidenceKind[] = [
   'keycard',
 ];
 
-const PURE_DECOY_OBJECTS: readonly string[] = [
-  'plant',
-  'trash',
-  'poster',
-  'mug_empty',
-  'sticky_note',
+/**
+ * Neutral visual prop IDs mapped 1:1 from each EvidenceKind so hotspot
+ * identities in `PublicCase.sceneObjects` never leak `EvidenceKind` names
+ * or whether a hotspot actually holds evidence before inspection.
+ */
+const EVIDENCE_OBJECT_ID: Record<EvidenceKind, string> = {
+  cat: 'chair',
+  kopi: 'mug',
+  night: 'monitor',
+  mod: 'laptop',
+  keycard: 'drawer',
+};
+
+const PURE_DECOY_OBJECTS: readonly string[] = ['plant', 'trash'];
+
+/** Fixed 7-object scene pool present in every case (5 evidence-capable + 2 decoy-only). */
+const SCENE_OBJECT_POOL: readonly string[] = [
+  ...EVIDENCE_KINDS.map((kind) => EVIDENCE_OBJECT_ID[kind]),
+  ...PURE_DECOY_OBJECTS,
 ];
 
 const SKIN_COLORS = ['#f2c7a5', '#d9a27a', '#b07a52', '#8a5a3b'] as const;
@@ -295,11 +308,12 @@ function generateAttempt(
   let evCounter = 0;
   for (const kind of realKinds) {
     const id = `ev_${evCounter++}`;
+    const objectId = EVIDENCE_OBJECT_ID[kind];
     if (kind === 'keycard') {
       evidence.push({
         id,
         kind,
-        objectId: kind,
+        objectId,
         nameKey: `case.ev.${kind}.name`,
         foundKey: `case.ev.${kind}.found`,
         params: { room: method.room, slot: method.slot },
@@ -309,7 +323,7 @@ function generateAttempt(
       evidence.push({
         id,
         kind,
-        objectId: kind,
+        objectId,
         nameKey: `case.ev.${kind}.name`,
         foundKey: `case.ev.${kind}.found`,
         params: {},
@@ -321,12 +335,13 @@ function generateAttempt(
 
   for (const kind of fakeKinds) {
     const id = `ev_${evCounter++}`;
+    const objectId = EVIDENCE_OBJECT_ID[kind];
     if (kind === 'keycard') {
       const fakeLoc = randomWrongLocation(rng, rooms, method);
       evidence.push({
         id,
         kind,
-        objectId: kind,
+        objectId,
         nameKey: `case.ev.${kind}.name`,
         foundKey: `case.ev.${kind}.found`,
         params: { room: fakeLoc.room, slot: fakeLoc.slot },
@@ -337,7 +352,7 @@ function generateAttempt(
       evidence.push({
         id,
         kind,
-        objectId: kind,
+        objectId,
         nameKey: `case.ev.${kind}.name`,
         foundKey: `case.ev.${kind}.found`,
         params: {},
@@ -632,41 +647,46 @@ function generateAttempt(
   // Make sure every bonus statement's target textKey/params doesn't collide and links validly.
   const allStatements = [...initialStatements, ...bonusStatements];
 
-  // Build 7 scene objects total: evidence objects + decoys.
-  const unusedEvidenceKinds = EVIDENCE_KINDS.filter(
-    (k) => !evidence.some((e) => e.objectId === k),
+  // Build 7 scene objects from the fixed pool: 3-4 hold evidence, the rest are empty decoys.
+  const evidenceByObjectId = new Map<string, Evidence>(
+    evidence.map((ev) => [ev.objectId, ev]),
   );
-  const decoyObjectPool = shuffle(rng, [
-    ...PURE_DECOY_OBJECTS,
-    ...unusedEvidenceKinds,
-  ]);
-  const neededDecoys = TOTAL_SCENE_OBJECTS - evidence.length;
-  const decoys: DecoyObject[] = decoyObjectPool
-    .slice(0, neededDecoys)
-    .map((objectId, idx) => ({
-      id: `dec_${idx}`,
-      objectId,
-      textKey: `case.decoy.${objectId}`,
-      params: {},
-    }));
 
-  const sceneObjects: SceneObject[] = shuffle(rng, [
-    ...evidence.map((ev): SceneObject => ({
-      id: `obj_${ev.objectId}`,
-      objectId: ev.objectId,
-      kind: 'evidence',
-      evidenceId: ev.id,
-      textKey: ev.foundKey,
-      params: ev.params,
-    })),
-    ...decoys.map((dec): SceneObject => ({
-      id: `obj_${dec.objectId}`,
-      objectId: dec.objectId,
-      kind: 'decoy',
-      textKey: dec.textKey,
-      params: dec.params,
-    })),
-  ]);
+  const decoys: DecoyObject[] = [];
+  const rawSceneObjects: SceneObject[] = [];
+  let decCounter = 0;
+
+  for (const objectId of SCENE_OBJECT_POOL.slice(0, TOTAL_SCENE_OBJECTS)) {
+    const id = `obj_${objectId}`;
+    const ev = evidenceByObjectId.get(objectId);
+    if (ev) {
+      rawSceneObjects.push({
+        id,
+        objectId,
+        kind: 'evidence',
+        evidenceId: ev.id,
+        textKey: ev.foundKey,
+        params: ev.params,
+      });
+    } else {
+      const textKey = `case.decoy.${objectId}`;
+      decoys.push({
+        id: `dec_${decCounter++}`,
+        objectId,
+        textKey,
+        params: {},
+      });
+      rawSceneObjects.push({
+        id,
+        objectId,
+        kind: 'decoy',
+        textKey,
+        params: {},
+      });
+    }
+  }
+
+  const sceneObjects: SceneObject[] = shuffle(rng, rawSceneObjects);
 
   const candidate: Case = {
     date: input.date,
