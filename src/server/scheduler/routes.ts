@@ -7,13 +7,24 @@ import {
 import type { TriggerResponse } from '@devvit/web/shared';
 import { createCaseStore, type CaseStore } from '../storage/caseStore';
 import { systemClock, type Clock } from '../storage/clock';
+import {
+  createLeaderboardStore,
+  type LeaderboardStore,
+} from '../storage/leaderboardStore';
 import type { RedisLike } from '../storage/redis';
+import { createStatsStore, type StatsStore } from '../storage/statsStore';
 import {
   createDailyPost,
   type DailyPostRedditClient,
 } from './dailyPost';
+import {
+  createDailyRecap,
+  type DailyRecapRedditClient,
+  type DailyRecapSkippedReason,
+} from './dailyRecap';
 
 export const DAILY_POST_SCHEDULER_PATH = '/internal/scheduler/daily-post';
+export const DAILY_RECAP_SCHEDULER_PATH = '/internal/scheduler/daily-recap';
 export const ON_APP_INSTALL_TRIGGER_PATH = '/internal/on-app-install';
 
 export interface SubredditContext {
@@ -43,10 +54,16 @@ export function getSchedulerSubredditContext(
   return { subredditId, subredditName };
 }
 
+export type SchedulerRedditClient = DailyPostRedditClient &
+  Partial<DailyRecapRedditClient>;
+
 export interface SchedulerAppDeps {
   redis: RedisLike;
   caseStore?: CaseStore;
-  reddit?: DailyPostRedditClient;
+  statsStore?: StatsStore;
+  leaderboardStore?: LeaderboardStore;
+  reddit?: SchedulerRedditClient;
+  recapReddit?: DailyRecapRedditClient;
   getSubredditContext?: () => SubredditContext | Promise<SubredditContext>;
   clock?: Clock;
   getSecret?: () => Promise<string | undefined>;
@@ -61,7 +78,15 @@ export function createSchedulerApp(deps: SchedulerAppDeps): Hono {
   const caseStore =
     deps.caseStore ??
     createCaseStore(deps.getSecret ? { getSecret: deps.getSecret } : {});
+  const statsStore = deps.statsStore ?? createStatsStore(deps.redis);
+  const leaderboardStore =
+    deps.leaderboardStore ?? createLeaderboardStore(deps.redis, { clock });
   const redditClient: DailyPostRedditClient = deps.reddit ?? reddit;
+  const recapRedditClient: DailyRecapRedditClient =
+    deps.recapReddit ??
+    (deps.reddit?.submitComment
+      ? (deps.reddit as DailyRecapRedditClient)
+      : reddit);
   const getSubredditContext =
     deps.getSubredditContext ?? (() => getSchedulerSubredditContext());
 
@@ -96,6 +121,37 @@ export function createSchedulerApp(deps: SchedulerAppDeps): Hono {
       created: result.created,
       date: result.date,
       postId: result.postId ?? null,
+    };
+    return c.json(response, 200);
+  });
+
+  app.post(DAILY_RECAP_SCHEDULER_PATH, async (c) => {
+    const sub = await getSubredditContext();
+    const result = await createDailyRecap({
+      redis: deps.redis,
+      caseStore,
+      statsStore,
+      leaderboardStore,
+      reddit: recapRedditClient,
+      subredditId: sub.subredditId,
+      subredditName: sub.subredditName,
+      clock,
+    });
+
+    const response: TaskResponse & {
+      status: 'ok';
+      posted: boolean;
+      skippedReason?: DailyRecapSkippedReason;
+      date: string;
+      postId: string | null;
+      commentId: string | null;
+    } = {
+      status: 'ok',
+      posted: result.posted,
+      ...(result.skippedReason ? { skippedReason: result.skippedReason } : {}),
+      date: result.date,
+      postId: result.postId ?? null,
+      commentId: result.commentId ?? null,
     };
     return c.json(response, 200);
   });

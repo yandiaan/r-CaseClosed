@@ -277,6 +277,45 @@ export function getCaseI18nKeys(): CaseI18nKeySpec[] {
     },
   );
 
+  // 12. Daily recap comment (PRD §2.5 US-9)
+  specs.push(
+    {
+      key: 'case.recap.header',
+      group: 'recap',
+      requiredParams: ['caseNo', 'title'],
+    },
+    {
+      key: 'case.recap.solved_rate',
+      group: 'recap',
+      requiredParams: ['rate', 'finished'],
+    },
+    {
+      key: 'case.recap.wrong_accuse',
+      group: 'recap',
+      requiredParams: ['suspect', 'count'],
+    },
+    {
+      key: 'case.recap.no_wrong_accuse',
+      group: 'recap',
+      requiredParams: [],
+    },
+    {
+      key: 'case.recap.top_detective',
+      group: 'recap',
+      requiredParams: ['detective', 'score'],
+    },
+    {
+      key: 'case.recap.top_detective_timed',
+      group: 'recap',
+      requiredParams: ['detective', 'score', 'seconds'],
+    },
+    {
+      key: 'case.recap.no_top_detective',
+      group: 'recap',
+      requiredParams: [],
+    },
+  );
+
   return specs;
 }
 
