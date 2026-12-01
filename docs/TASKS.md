@@ -87,7 +87,7 @@ Di luar itu: stand-up 15 menit tiap pagi (kemarin, hari ini, blocker).
 | A-03 | D1 | [x] `caseGenerator.ts` + `solver.ts` v2: tersangka, bukti, pernyataan, relasi `refutes`, twist Senin/Selasa/Rabu/Sabtu/Minggu-ringan | – | Fungsi murni, tanpa Redis |
 | A-04 | D1 | [x] Unit test solver: 10.000 seed × 5 twist, solusi tepat 1, waktu p99 ≤ 200 ms | A-03 | `npm test` hijau (KPI K1) |
 | A-05 | D1 | [x] Script `npm run mocks` → tulis `src/shared/mocks/*.json` dari generator | A-02, A-03 | Mock dikirim ke B sebelum S1 |
-| A-06 | D2 | [~] Serializer `toPublicCase()` + test: tidak ada `truth/isLie/culprits/fake/refutes` | A-03 | Test gagal jika ada field rahasia bocor |
+| A-06 | D2 | [x] Serializer `toPublicCase()` + test: tidak ada `truth/isLie/culprits/fake/refutes` | A-03 | Test gagal jika ada field rahasia bocor |
 | A-07 | D2 | [ ] Sesi Redis `sess:{date}:{user}` (SET NX), `GET /api/init`, resume saat refresh | A-02 | Refresh tidak mereset progres |
 | A-08 | D2 | [ ] `POST /api/inspect`, `POST /api/ask` | A-07 | Bisa dites via curl |
 | A-09 | D2 | [ ] `POST /api/refute` + Kredibilitas | A-07 | Benar/salah + pernyataan tambahan |
