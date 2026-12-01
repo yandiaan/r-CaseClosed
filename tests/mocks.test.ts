@@ -14,7 +14,10 @@ describe('generated API mocks (A-05)', () => {
     const fresh = buildAllMocks();
 
     for (const fileName of MOCK_FILE_NAMES) {
-      const committed = readFileSync(resolve(MOCKS_DIR, fileName), 'utf8');
+      const committed = readFileSync(resolve(MOCKS_DIR, fileName), 'utf8').replace(
+        /\r\n/g,
+        '\n',
+      );
       const expected = serializeMockJson(fresh[fileName]);
       expect(committed, `Mock file out of date: ${fileName}`).toBe(expected);
       expect(committed.endsWith('\n')).toBe(true);
