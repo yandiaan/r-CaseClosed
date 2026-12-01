@@ -3,14 +3,14 @@ html, body { min-height: 100%; margin: 0; }
 body { background: #20302c; color: #f7e6c2; font: 16px system-ui, sans-serif; }
 .splash {
   min-height: 100svh; position: relative; isolation: isolate;
-  display: grid; grid-template-columns: minmax(0,1fr) 56px;
+  display: grid; grid-template-columns: minmax(0,1fr) clamp(52px, 48px + 1vw, 56px);
   grid-template-rows: minmax(0,1fr); align-items: center;
 }
 .splash-backdrop {
   position: absolute; z-index: -1; inset: 0;
   background:
     linear-gradient(90deg, #172521dc 0%, #17252199 45%, #17252119 100%),
-    url('../../unity/Design/locations/photo-darkroom.jpg') 82% 76% / cover;
+    url('../../unity/Design/locations/photo-darkroom.jpg') 29% 76% / cover;
 }
 .splash > #player-slot {
   grid-column: 2; grid-row: 1; align-self: start;
@@ -28,7 +28,8 @@ body { background: #20302c; color: #f7e6c2; font: 16px system-ui, sans-serif; }
 }
 .case-intro {
   grid-column: 1; grid-row: 1; width: min(100%, 644px);
-  padding: clamp(14px,4.2vw,56px); justify-self: center;
+  padding: clamp(14px,4.2vw,56px); justify-self: start;
+  margin-inline-start: clamp(0px, (100% - 644px) / 2, 4vw);
 }
 .case-masthead {
   margin: 0; display: grid; align-items: start;
@@ -70,13 +71,6 @@ body { background: #20302c; color: #f7e6c2; font: 16px system-ui, sans-serif; }
 .start-button:hover { background: #a64b3a; }
 .start-button:active { transform: translateY(2px); }
 .start-button:focus-visible { outline: 2px solid #263431; outline-offset: 2px; }
-@media (min-width: 780px) {
-  .case-intro { justify-self: start; margin-inline-start: 4vw; }
-}
-@media (max-width: 780px) and (orientation: portrait) {
-  .splash-backdrop { background-position: center, 29% 76%; }
-}
 @media (max-width: 420px) {
-  .splash { grid-template-columns: minmax(0,1fr) 52px; }
   .mission-line { flex-wrap: wrap; gap: 4px 8px; }
 }
