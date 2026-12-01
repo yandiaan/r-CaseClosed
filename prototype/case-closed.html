@@ -1,0 +1,399 @@
+<title>r/CaseClosed</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Special+Elite&family=Courier+Prime:wght@400;700&family=Work+Sans:wght@400;500;600&display=swap">
+<style>
+/* Layout: one phone-sized case file on a dark desk; tabs switch TKP / interogasi / papan. Single deliberate noir look. */
+:root{
+  --desk:#1d1b19; --paper:#efe7d6; --paper-2:#e3d8c1; --ink:#26221d; --ink-2:#5e554a;
+  --red:#b3261e; --red-ink:#fbe9e7; --amber:#d99a2b; --cork:#a8743f; --cork-2:#8f5f30;
+  --f-display:"Special Elite","Courier New",monospace; --f-note:"Courier Prime","Courier New",monospace;
+  --f-body:"Work Sans",system-ui,sans-serif;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{background:var(--desk);color:var(--ink);font-family:var(--f-body);font-size:14px;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:16px}
+button{font:inherit;cursor:pointer;border:0;background:none;color:inherit}
+button:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--amber);outline-offset:2px}
+.app{max-width:420px;margin:0 auto;background:var(--paper);border-radius:14px;overflow:hidden;display:flex;flex-direction:column;min-height:640px;position:relative}
+.top{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 14px;background:var(--ink);color:var(--paper)}
+.top h1{font-family:var(--f-display);font-size:15px;font-weight:400;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pill{font-size:12px;background:var(--red);color:var(--red-ink);padding:3px 8px;border-radius:4px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.lives{display:flex;gap:3px;font-size:13px}
+.view{flex:1;display:flex;flex-direction:column;min-height:0}
+.tabs{display:grid;grid-template-columns:repeat(3,1fr);background:var(--ink);padding:6px;gap:6px}
+.tabs button{color:#cfc5b3;padding:9px 4px;border-radius:6px;font-size:13px;font-weight:500}
+.tabs button[aria-selected="true"]{background:var(--paper);color:var(--ink)}
+.tabs button .n{font-variant-numeric:tabular-nums;opacity:.8}
+.hint{font-size:12px;color:var(--ink-2);padding:8px 14px;margin:0}
+.btn{background:var(--red);color:var(--red-ink);padding:12px 16px;border-radius:8px;font-weight:600;font-size:14px;width:100%}
+.btn.dark{background:var(--ink);color:var(--paper)}
+.btn.ghost{background:transparent;color:var(--ink);border:1.5px solid var(--ink)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+
+/* intro */
+.intro{padding:22px 20px;display:flex;flex-direction:column;gap:16px;flex:1}
+.folder{background:var(--paper-2);border:1px solid #c9b994;border-radius:4px 14px 4px 4px;padding:18px;position:relative}
+.folder .tag{position:absolute;top:-12px;left:14px;background:var(--amber);color:var(--ink);font-family:var(--f-display);font-size:12px;padding:3px 10px;border-radius:3px}
+.folder h2{font-family:var(--f-display);font-weight:400;font-size:24px;margin:6px 0 8px;line-height:1.15;text-wrap:balance}
+.folder p{font-family:var(--f-note);margin:0 0 8px;line-height:1.5}
+.meta{display:flex;gap:8px;flex-wrap:wrap}
+.meta span{font-size:12px;background:var(--paper);border:1px solid #c9b994;padding:3px 8px;border-radius:3px}
+.how{margin:0;padding-left:18px;line-height:1.7;color:var(--ink-2);font-size:13px}
+
+/* scene */
+.scene{position:relative;background:#cdbf9f}
+.scene svg{display:block;width:100%;height:auto}
+.hot{cursor:pointer}
+.hot .ring{fill:transparent;stroke:var(--amber);stroke-width:2.5;stroke-dasharray:5 4;animation:pulse 1.6s ease-in-out infinite}
+.hot.done .ring{stroke:#5e554a;animation:none;stroke-dasharray:2 4}
+.hot.got .ring{stroke:var(--red);stroke-dasharray:none}
+@keyframes pulse{50%{stroke-opacity:.35}}
+.toast{position:absolute;left:12px;right:12px;bottom:12px;background:var(--ink);color:var(--paper);padding:10px 12px;border-radius:8px;font-family:var(--f-note);font-size:13px;line-height:1.4;transform:translateY(8px);opacity:0;transition:.2s;pointer-events:none}
+.toast.on{opacity:1;transform:none}
+.tray{background:var(--ink);padding:10px 12px;display:flex;flex-direction:column;gap:8px}
+.tray .lbl{color:#cfc5b3;font-size:12px}
+.cards{display:flex;flex-wrap:wrap;gap:6px;min-height:34px}
+.ev{background:#f6dfae;color:#4a3208;padding:6px 9px;border-radius:4px;font-size:12px;font-family:var(--f-note);font-weight:700;animation:fly .45s cubic-bezier(.3,1.5,.5,1)}
+.ev.empty{background:transparent;border:1.5px dashed #5e554a;color:#8b8172;font-weight:400;animation:none}
+@keyframes fly{from{transform:translateY(-40px) scale(.6) rotate(-8deg);opacity:0}}
+
+/* interrogation */
+.room{background:#3a3631;position:relative;padding:14px 0 0;display:flex;justify-content:center;overflow:hidden}
+.room::before{content:"";position:absolute;left:50%;top:0;width:260px;height:100%;transform:translateX(-50%);background:linear-gradient(180deg,rgba(255,222,150,.28),rgba(255,222,150,0));clip-path:polygon(42% 0,58% 0,100% 100%,0 100%)}
+.room .who{position:absolute;bottom:8px;left:0;right:0;text-align:center;color:var(--paper);font-family:var(--f-display);font-size:16px}
+.bubble{margin:12px 14px 0;background:#fff;border:2px solid var(--ink);border-radius:12px;padding:12px 14px;font-family:var(--f-note);font-size:14px;line-height:1.5;min-height:92px;position:relative}
+.bubble::before{content:"";position:absolute;top:-10px;left:50%;border:8px solid transparent;border-bottom-color:var(--ink);border-top:0;transform:translateX(-50%)}
+.bubble p{margin:0 0 6px}
+.lineup{display:flex;justify-content:center;gap:8px;padding:12px 10px 6px;flex-wrap:wrap}
+.lineup button{width:56px;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:10px;color:var(--ink-2);position:relative}
+.lineup .face{width:52px;height:52px;border-radius:50%;overflow:hidden;border:2.5px solid transparent;background:#3a3631}
+.lineup button[aria-pressed="true"] .face{border-color:var(--amber)}
+.lineup .chk{position:absolute;top:0;right:2px;background:var(--ink);color:var(--paper);border-radius:50%;width:16px;height:16px;font-size:10px;display:grid;place-items:center}
+
+/* board */
+.board{background:var(--cork);background-image:radial-gradient(var(--cork-2) 1px,transparent 1.5px);background-size:9px 9px;position:relative;padding:12px;display:flex;flex-direction:column;gap:12px;flex:1}
+.board svg.strings{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2}
+.polas{display:grid;grid-template-columns:repeat(auto-fit,minmax(70px,1fr));gap:8px;position:relative;z-index:1}
+.pola{background:#faf6ec;padding:5px 5px 4px;box-shadow:0 2px 0 rgba(0,0,0,.25);display:flex;flex-direction:column;align-items:center;gap:2px;font-size:10px;position:relative;transition:transform .15s}
+.pola:nth-child(odd){transform:rotate(-2deg)}.pola:nth-child(even){transform:rotate(2deg)}
+.pola .ph{width:100%;aspect-ratio:1;max-width:100%;background:#3a3631;overflow:hidden}
+.pola.sel{outline:3px solid var(--red);transform:rotate(0) scale(1.05)}
+.pola .nm{font-family:var(--f-note);font-weight:700;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pin{position:absolute;top:-5px;left:50%;width:10px;height:10px;border-radius:50%;background:var(--red);transform:translateX(-50%);box-shadow:0 1px 0 rgba(0,0,0,.4)}
+.evs{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;position:relative;z-index:1}
+.evc{background:#f6dfae;color:#4a3208;padding:8px 10px 6px;font-family:var(--f-note);font-weight:700;font-size:12px;position:relative;box-shadow:0 2px 0 rgba(0,0,0,.25)}
+.evc.sel{outline:3px solid var(--red)}
+.notes{background:#fdfbf4;background-image:repeating-linear-gradient(#fdfbf4 0 21px,#cfe0ef 21px 22px);padding:8px 12px;font-family:var(--f-note);font-size:12px;line-height:22px;position:relative;z-index:1;box-shadow:0 2px 0 rgba(0,0,0,.25);max-height:200px;overflow:auto}
+.notes b{font-weight:700}
+.notes .x{color:var(--ink-2)}
+.accuse{padding:10px 12px;background:var(--ink);display:flex;flex-direction:column;gap:6px}
+.accuse .sub{color:#cfc5b3;font-size:12px;text-align:center}
+.shake{animation:shake .4s}
+@keyframes shake{20%{transform:translateX(-8px)}40%{transform:translateX(7px)}60%{transform:translateX(-5px)}80%{transform:translateX(3px)}}
+
+/* result */
+.result{padding:20px;display:flex;flex-direction:column;gap:14px;flex:1}
+.stamp{align-self:center;font-family:var(--f-display);font-size:34px;color:var(--red);border:4px solid var(--red);padding:4px 16px;border-radius:6px;transform:rotate(-9deg);margin:10px 0 4px;animation:stamp .5s cubic-bezier(.2,1.6,.4,1)}
+.stamp.fail{color:var(--ink-2);border-color:var(--ink-2)}
+@keyframes stamp{from{transform:rotate(-9deg) scale(2.6);opacity:0}}
+.verdict{text-align:center;font-family:var(--f-note);line-height:1.5;margin:0}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.stats div{background:#fff;border-radius:8px;padding:8px;text-align:center}
+.stats b{display:block;font-size:20px;font-variant-numeric:tabular-nums}
+.stats span{font-size:11px;color:var(--ink-2)}
+.bars{display:flex;flex-direction:column;gap:5px;font-size:12px}
+.bar{display:grid;grid-template-columns:96px 1fr 36px;align-items:center;gap:6px}
+.bar .t{height:9px;border-radius:2px;background:#cbbfa6;transform-origin:left;animation:grow .8s ease-out}
+.bar.c .t{background:var(--red)}
+.bar .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-family:var(--f-note)}
+@keyframes grow{from{transform:scaleX(0)}}
+.share{font-family:var(--f-note);background:#fff;border:1.5px dashed var(--ink-2);border-radius:8px;padding:10px;white-space:pre-wrap;font-size:13px;margin:0}
+.row{display:flex;gap:8px}
+.row>*{flex:1}
+.small{font-size:11px;color:var(--ink-2);text-align:center;margin:0}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+
+<div class="app" id="app">
+  <div class="top">
+    <h1 id="hdTitle">r/CaseClosed</h1>
+    <div style="display:flex;gap:8px;align-items:center">
+      <span class="lives" id="lives" aria-label="Sisa kesempatan"></span>
+      <span class="pill" id="timer">0:00</span>
+    </div>
+  </div>
+  <div class="view" id="view"></div>
+  <nav class="tabs" id="tabs" role="tablist" hidden>
+    <button role="tab" data-t="tkp">TKP <span class="n" id="nEv"></span></button>
+    <button role="tab" data-t="int">Interogasi <span class="n" id="nAsk"></span></button>
+    <button role="tab" data-t="board">Papan</button>
+  </nav>
+</div>
+
+<script>
+/* ---------- seeded RNG ---------- */
+function hashStr(s){let h=1779033703^s.length;for(let i=0;i<s.length;i++){h=Math.imul(h^s.charCodeAt(i),3432918353);h=h<<13|h>>>19}return h>>>0}
+function rng(seed){let a=seed;return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+const pick=(r,a)=>a[Math.floor(r()*a.length)];
+function shuffle(r,a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+
+/* ---------- content ---------- */
+const NAMES=["kopi_susu","nasgor99","mie_ayam","bakso_urat","es_teh_manis","martabak_manis","sate_padang","gorengan_ri","seblak_lvl5","cilok_bandung"];
+const TRAITS=["cat","kopi","night","mod"];
+const TXT={
+  cat:{self:["Gw pelihara kucing, namanya Oyen.","Gw nggak punya kucing. Alergi malah."],other:["u/{o} tiap hari upload foto kucingnya.","u/{o} nggak punya hewan peliharaan."]},
+  kopi:{self:["Gw nggak bisa hidup tanpa kopi.","Gw nggak minum kopi, cuma teh."],other:["u/{o} pecandu kopi item.","u/{o} nggak pernah ngopi."]},
+  night:{self:["Jam 3 pagi gw masih online.","Jam 3 pagi gw udah tidur nyenyak."],other:["u/{o} begadang tiap malam.","u/{o} selalu tidur jam 10."]},
+  mod:{self:["Gw salah satu mod di sub ini.","Gw cuma member biasa, nggak punya akses mod."],other:["u/{o} punya akses panel mod.","u/{o} bukan mod."]}
+};
+const FACT={cat:["punya kucing","nggak punya kucing"],kopi:["minum kopi","nggak minum kopi"],night:["online jam 3 pagi","tidur jam 3 pagi"],mod:["punya akses mod","nggak punya akses mod"]};
+const EVID={cat:"Bulu kucing oranye",kopi:"Gelas kopi masih hangat",night:"Log login 03:12",mod:"Panel mod terbuka"};
+const CASES=[
+  {title:"Gold Award yang hilang",sub:"r/indonesia",place:"Kantor mod",brief:"Gold Award di post paling viral minggu ini tiba-tiba lenyap tengah malam. Cuma orang yang ada di kantor mod malam itu yang bisa melakukannya.",verb:"nyolong Gold Award"},
+  {title:"Spoiler finale bocor",sub:"r/anime",place:"Ruang server",brief:"Jam 3 pagi seseorang nge-post spoiler episode finale tanpa tag. Ribuan member ngamuk di modmail.",verb:"nge-leak spoiler"},
+  {title:"Thread AMA terhapus",sub:"r/teknologi",place:"Ruang rapat mod",brief:"Thread AMA bareng founder startup terkenal hilang satu jam sebelum mulai. Log menunjukkan thread itu dihapus dari dalam.",verb:"hapus thread AMA"},
+  {title:"Downvote jam 3 pagi",sub:"r/kucing",place:"Warnet langganan",brief:"Semua post di r/kucing kena downvote massal dalam lima menit. Pelakunya meninggalkan jejak di warnet.",verb:"downvote massal"}
+];
+const DECOY={plant:"Cuma tanaman monstera. Butuh disiram.",trash:"Bungkus gorengan dan struk parkir. Nggak relevan.",poster:"Poster r/place 2023. Nostalgia doang."};
+const OBJ_EMPTY={kopi:"Gelasnya kosong dan dingin. Udah dari kemarin.",cat:"Kursinya bersih, nggak ada apa-apa.",night:"Monitornya mati. Log kosong.",mod:"Laptop terkunci. Nggak bisa dibuka."};
+
+/* ---------- generator + solver ---------- */
+function consistent(c,n,stmts,ev){
+  const v={};const set=(s,t,b)=>{const k=s+"|"+t;if(k in v&&v[k]!==b)return false;v[k]=b;return true};
+  for(const t of ev)if(!set(c,t,true))return false;
+  for(const st of stmts){const val=st.by===c?!st.val:st.val;if(!set(st.subj,st.trait,val))return false}
+  return true;
+}
+function solutions(n,stmts,ev){const out=[];for(let c=0;c<n;c++)if(consistent(c,n,stmts,ev))out.push(c);return out}
+
+function generate(seedStr){
+  const r=rng(hashStr(seedStr));
+  const theme=pick(r,CASES);
+  const n=4;
+  const names=shuffle(r,NAMES).slice(0,n);
+  for(let attempt=0;attempt<4000;attempt++){
+    const culprit=Math.floor(r()*n);
+    const ev=shuffle(r,TRAITS).slice(0,3);
+    const truth=names.map(()=>Object.fromEntries(TRAITS.map(t=>[t,r()<.5])));
+    ev.forEach(t=>truth[culprit][t]=true);
+    const decoys=truth.filter((t,i)=>i!==culprit&&ev.filter(e=>t[e]).length>=2).length;
+    if(decoys<1)continue;
+    const stmts=[];
+    for(let s=0;s<n;s++){
+      const lie=s===culprit;
+      const selfT=lie?pick(r,ev):pick(r,TRAITS);
+      stmts.push({by:s,subj:s,trait:selfT,val:lie?!truth[s][selfT]:truth[s][selfT]});
+      let o;do{o=Math.floor(r()*n)}while(o===s);
+      const ot=pick(r,TRAITS);
+      stmts.push({by:s,subj:o,trait:ot,val:lie?!truth[o][ot]:truth[o][ot]});
+    }
+    const sol=solutions(n,stmts,ev);
+    if(sol.length===1&&sol[0]===culprit){
+      const looks=names.map(()=>({skin:pick(r,["#f2c7a5","#d9a27a","#b07a52","#8a5a3b"]),hair:pick(r,["#1f1a16","#5a3a22","#a0522d","#d9b26a","#7a7a7a"]),style:Math.floor(r()*4),shirt:pick(r,["#2f5d8a","#8a2f4f","#2f7a5d","#8a5a1f","#4f3f8a","#6b6b6b"]),acc:Math.floor(r()*3)}));
+      return {theme,names,culprit,ev,truth,stmts,looks,seedStr};
+    }
+  }
+  return generate(seedStr+"x");
+}
+
+/* ---------- avatar ---------- */
+function face(l,size){
+  const hair=[
+    `<path d="M22 40 Q50 6 78 40 L78 32 Q50 0 22 32Z" fill="${l.hair}"/>`,
+    `<path d="M20 44 Q18 12 50 12 Q82 12 80 44 Q70 26 50 26 Q30 26 20 44Z" fill="${l.hair}"/>`,
+    `<circle cx="50" cy="20" r="12" fill="${l.hair}"/><path d="M24 40 Q50 14 76 40 Q50 26 24 40Z" fill="${l.hair}"/>`,
+    `<path d="M18 60 Q14 10 50 12 Q86 10 82 60 L76 60 Q76 26 50 26 Q24 26 24 60Z" fill="${l.hair}"/>`][l.style];
+  const acc=[``,`<g fill="none" stroke="#1d1b19" stroke-width="2.5"><circle cx="40" cy="47" r="7"/><circle cx="60" cy="47" r="7"/><path d="M47 47h6"/></g>`,`<path d="M22 32 Q50 8 78 32Z" fill="#b3261e"/><rect x="50" y="29" width="34" height="6" rx="3" fill="#b3261e"/>`][l.acc];
+  return `<svg viewBox="0 0 100 100" width="${size}" height="${size}" aria-hidden="true"><rect width="100" height="100" fill="#3a3631"/><rect x="22" y="72" width="56" height="40" rx="18" fill="${l.shirt}"/><rect x="43" y="60" width="14" height="16" fill="${l.skin}"/><circle cx="50" cy="45" r="24" fill="${l.skin}"/>${hair}<circle cx="41" cy="47" r="2.6" fill="#1d1b19"/><circle cx="59" cy="47" r="2.6" fill="#1d1b19"/><path d="M43 57 Q50 61 57 57" stroke="#1d1b19" stroke-width="2" fill="none" stroke-linecap="round"/>${acc}</svg>`;
+}
+
+/* ---------- state ---------- */
+const params=new URLSearchParams(location.search);
+const today=new Date();const dateStr=today.toISOString().slice(0,10);
+let seedStr=dateStr;
+let C,S,tick;
+const caseNo=()=>Math.max(1,Math.floor((Date.UTC(today.getUTCFullYear(),today.getUTCMonth(),today.getUTCDate())-Date.UTC(2026,11,1))/864e5)+1);
+function newGame(seed){
+  seedStr=seed;C=generate(seed);
+  S={phase:"intro",tab:"tkp",found:new Set(),objs:new Set(),asked:new Set(),cur:null,links:{},selEv:null,selSus:null,tries:3,wrong:[],start:0,end:0,won:false};
+  clearInterval(tick);render();
+}
+const view=document.getElementById("view"),tabs=document.getElementById("tabs");
+const esc=s=>s.replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const say=st=>{const t=TXT[st.trait];const self=st.subj===st.by;const line=self?t.self[st.val?0:1]:t.other[st.val?0:1];return line.replace("{o}",C.names[st.subj])};
+const fmt=ms=>{const s=Math.floor(ms/1000);return Math.floor(s/60)+":"+String(s%60).padStart(2,"0")};
+
+function hud(){
+  document.getElementById("lives").innerHTML=Array.from({length:3},(_,i)=>`<span style="color:${i<S.tries?"#d99a2b":"#5e554a"}">●</span>`).join("");
+  document.getElementById("nEv").textContent=`${S.found.size}/3`;
+  document.getElementById("nAsk").textContent=`${S.asked.size}/${C.names.length}`;
+  tabs.querySelectorAll("button").forEach(b=>b.setAttribute("aria-selected",b.dataset.t===S.tab));
+  document.getElementById("hdTitle").textContent=S.phase==="intro"?"r/CaseClosed":`Case #${caseNo()}: ${C.theme.title}`;
+}
+function startTimer(){S.start=Date.now();tick=setInterval(()=>{document.getElementById("timer").textContent=fmt(Date.now()-S.start)},250)}
+
+function render(){
+  tabs.hidden=S.phase!=="play";hud();
+  if(S.phase==="intro")return renderIntro();
+  if(S.phase==="result")return renderResult();
+  ({tkp:renderTKP,int:renderInt,board:renderBoard})[S.tab]();
+}
+
+/* ---------- intro ---------- */
+function renderIntro(){
+  document.getElementById("timer").textContent="0:00";
+  view.innerHTML=`<div class="intro">
+    <div class="folder"><span class="tag">Case #${caseNo()} · ${C.theme.sub}</span>
+      <h2>${C.theme.title}</h2>
+      <p>${C.theme.brief}</p>
+      <div class="meta"><span>TKP: ${C.theme.place}</span><span>${C.names.length} tersangka</span><span>1 pembohong</span></div>
+    </div>
+    <ol class="how">
+      <li>Geledah TKP dan temukan 3 bukti.</li>
+      <li>Interogasi tersangka. Yang jujur selalu benar, pelaku selalu bohong.</li>
+      <li>Tarik benang merah di papan, lalu tuduh pelakunya.</li>
+    </ol>
+    <button class="btn" id="go">Buka berkas kasus</button>
+    <button class="btn ghost" id="reroll">Kasus acak lain (mode tes)</button>
+    <p class="small">Prototipe. Di versi Devvit, kasus dibuat server dari seed harian dan jawabannya tidak dikirim ke browser.</p>
+  </div>`;
+  view.querySelector("#go").onclick=()=>{S.phase="play";startTimer();render()};
+  view.querySelector("#reroll").onclick=()=>newGame(dateStr+"-"+Math.random().toString(36).slice(2,7));
+}
+
+/* ---------- TKP ---------- */
+const OBJS=[
+  {id:"kopi",x:182,y:150,r:20},{id:"cat",x:70,y:196,r:28},{id:"night",x:128,y:104,r:34},
+  {id:"mod",x:250,y:146,r:24},{id:"plant",x:320,y:150,r:26},{id:"trash",x:300,y:250,r:22},{id:"poster",x:290,y:56,r:30}
+];
+function renderTKP(){
+  view.innerHTML=`<div class="scene">
+  <svg viewBox="0 0 360 290" role="img" aria-label="TKP ${C.theme.place}">
+    <rect width="360" height="200" fill="#cdbf9f"/><rect y="200" width="360" height="90" fill="#9c8a68"/>
+    <rect x="20" y="22" width="80" height="58" fill="#2b3a4a"/><path d="M20 51h80M60 22v58" stroke="#cdbf9f" stroke-width="3"/><circle cx="84" cy="34" r="6" fill="#efe7d6"/>
+    <rect x="262" y="24" width="56" height="64" fill="#efe7d6" stroke="#5e554a"/><rect x="268" y="30" width="44" height="34" fill="#d99a2b"/><rect x="268" y="30" width="22" height="17" fill="#b3261e"/><rect x="290" y="47" width="22" height="17" fill="#2f5d8a"/><text x="290" y="80" text-anchor="middle" font-size="9" fill="#26221d" font-family="Courier Prime">r/place</text>
+    <rect x="90" y="160" width="190" height="12" fill="#6b4423"/><rect x="100" y="172" width="9" height="70" fill="#6b4423"/><rect x="262" y="172" width="9" height="70" fill="#6b4423"/>
+    <rect x="96" y="84" width="66" height="50" rx="3" fill="#26221d"/><rect x="101" y="89" width="56" height="38" fill="${S.objs.has("night")&&C.ev.includes("night")?"#2f7a5d":"#3c4a58"}"/><rect x="123" y="134" width="12" height="18" fill="#26221d"/><rect x="112" y="150" width="34" height="6" fill="#26221d"/>
+    <rect x="173" y="140" width="18" height="20" rx="3" fill="#efe7d6" stroke="#5e554a"/><path d="M191 145 q8 5 0 10" stroke="#5e554a" fill="none" stroke-width="2"/>
+    <rect x="230" y="140" width="40" height="4" fill="#5e554a"/><path d="M234 140 l6 -18 h32 l-6 18z" fill="#4a4540"/>
+    <rect x="40" y="170" width="60" height="44" rx="8" fill="#7a2f2f"/><rect x="44" y="214" width="6" height="40" fill="#3a3631"/><rect x="90" y="214" width="6" height="40" fill="#3a3631"/><rect x="40" y="120" width="12" height="60" rx="5" fill="#7a2f2f"/>
+    <rect x="308" y="160" width="24" height="34" fill="#a0522d"/><ellipse cx="320" cy="146" rx="22" ry="20" fill="#4f7a2f"/><ellipse cx="308" cy="136" rx="10" ry="14" fill="#5f8f3a"/>
+    <path d="M286 236 h28 l-4 34 h-20z" fill="#5e554a"/>
+    ${OBJS.map(o=>{const isEv=C.ev.includes(o.id);const opened=S.objs.has(o.id);const cls=opened?(isEv?"got":"done"):"";
+      return `<g class="hot ${cls}" data-o="${o.id}" tabindex="0" role="button" aria-label="Periksa objek"><circle class="ring" cx="${o.x}" cy="${o.y}" r="${o.r}"/><circle cx="${o.x}" cy="${o.y}" r="${o.r}" fill="transparent"/></g>`}).join("")}
+  </svg>
+  <div class="toast" id="toast"></div></div>
+  <div class="tray"><span class="lbl">Bukti ditemukan ${S.found.size}/3 · tap lingkaran untuk memeriksa</span>
+  <div class="cards">${[...S.found].map(t=>`<span class="ev">${EVID[t]}</span>`).join("")||`<span class="ev empty">Belum ada bukti</span>`}</div></div>
+  <p class="hint">${S.found.size===3?"Semua bukti terkumpul. Lanjut ke Interogasi.":"Nggak semua objek berisi bukti. Ada yang cuma pengalih."}</p>`;
+  view.querySelectorAll(".hot").forEach(g=>{const f=()=>inspect(g.dataset.o);g.onclick=f;g.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();f()}}});
+}
+function inspect(id){
+  const isEv=C.ev.includes(id);const first=!S.objs.has(id);S.objs.add(id);
+  let msg;
+  if(isEv){S.found.add(id);msg=(first?"Bukti baru: ":"")+EVID[id]+". "+({cat:"Ada yang bawa kucing ke sini.",kopi:"Pelakunya peminum kopi.",night:"Pelaku online jam 3 pagi.",mod:"Pelaku punya akses mod."})[id]}
+  else msg=DECOY[id]||OBJ_EMPTY[id];
+  renderTKP();hud();
+  const t=document.getElementById("toast");t.textContent=msg;requestAnimationFrame(()=>t.classList.add("on"));
+  clearTimeout(inspect.to);inspect.to=setTimeout(()=>t.classList.remove("on"),2600);
+}
+
+/* ---------- interrogation ---------- */
+function renderInt(){
+  const cur=S.cur;
+  view.innerHTML=`<div class="room">${cur===null?`<div style="height:170px;display:grid;place-items:center;color:#cfc5b3;font-family:var(--f-note);position:relative">Pilih tersangka di bawah</div>`:`<div style="position:relative">${face(C.looks[cur],170)}</div><div class="who">u/${C.names[cur]}</div>`}</div>
+  <div class="bubble" id="bub" aria-live="polite">${cur===null?`<p style="color:var(--ink-2)">Setiap tersangka memberi 2 pernyataan. Orang jujur selalu benar. Pelaku selalu bohong.</p>`:""}</div>
+  <div class="lineup">${C.names.map((n,i)=>`<button aria-pressed="${cur===i}" data-i="${i}">${S.asked.has(i)?`<span class="chk">✓</span>`:""}<span class="face">${face(C.looks[i],47)}</span>u/${n.slice(0,9)}</button>`).join("")}</div>
+  <p class="hint">${S.asked.size===C.names.length?"Semua sudah ditanya. Susun teorimu di Papan.":"Semua pernyataan tercatat otomatis di Papan."}</p>`;
+  view.querySelectorAll(".lineup button").forEach(b=>b.onclick=()=>{S.cur=+b.dataset.i;S.asked.add(S.cur);renderInt();hud();typeLines()});
+  if(cur!==null&&!typeLines.running)showLines(true);
+}
+function showLines(instant){const b=document.getElementById("bub");const lines=C.stmts.filter(s=>s.by===S.cur).map(say);b.innerHTML=lines.map(l=>`<p>"${esc(l)}"</p>`).join("")}
+function typeLines(){
+  const b=document.getElementById("bub");const lines=C.stmts.filter(s=>s.by===S.cur).map(s=>`"${say(s)}"`);
+  if(matchMedia("(prefers-reduced-motion:reduce)").matches)return showLines();
+  b.innerHTML="";let li=0,ci=0,p=null;const me=S.cur;typeLines.running=true;
+  const step=()=>{if(S.cur!==me||!document.body.contains(b)){typeLines.running=false;return}
+    if(li>=lines.length){typeLines.running=false;return}
+    if(!p){p=document.createElement("p");b.appendChild(p)}
+    p.textContent=lines[li].slice(0,++ci);
+    if(ci>=lines[li].length){li++;ci=0;p=null;setTimeout(step,180)}else setTimeout(step,16)};
+  step();
+}
+
+/* ---------- board ---------- */
+function renderBoard(){
+  const heard=C.stmts.filter(s=>S.asked.has(s.by));
+  const sel=S.selSus;
+  view.innerHTML=`<div class="board" id="board">
+    <svg class="strings" id="strings"></svg>
+    <div class="polas">${C.names.map((n,i)=>`<button class="pola ${sel===i?"sel":""}" data-i="${i}"><span class="pin"></span><span class="ph">${face(C.looks[i],"100%")}</span><span class="nm">${n}</span></button>`).join("")}</div>
+    <div class="evs">${S.found.size?[...S.found].map(t=>`<button class="evc ${S.selEv===t?"sel":""}" data-t="${t}"><span class="pin"></span>${EVID[t]}</button>`).join(""):`<span style="color:#fff;font-size:12px">Belum ada bukti. Geledah TKP dulu.</span>`}</div>
+    <div class="notes" aria-label="Catatan interogasi">${heard.length?C.names.map((n,i)=>S.asked.has(i)?`<div><b>u/${n}:</b> ${heard.filter(s=>s.by===i).map(s=>esc(say(s))).join(" ")}</div>`:"").join(""):`<span class="x">Catatan interogasi muncul di sini.</span>`}</div>
+    <p style="margin:0;color:#fff;font-size:12px;text-align:center">Tap bukti, lalu tap foto untuk menarik benang. Tap foto saja untuk memilih tersangka.</p>
+  </div>
+  <div class="accuse"><button class="btn" id="acc" ${sel===null?"disabled":""}>${sel===null?"Pilih tersangka untuk dituduh":"Tuduh u/"+C.names[sel]}</button>
+  <span class="sub">${S.tries} kesempatan tersisa${S.wrong.length?" · salah: "+S.wrong.map(i=>"u/"+C.names[i]).join(", "):""}</span></div>`;
+  view.querySelectorAll(".evc").forEach(b=>b.onclick=()=>{S.selEv=S.selEv===b.dataset.t?null:b.dataset.t;renderBoard()});
+  view.querySelectorAll(".pola").forEach(b=>b.onclick=()=>{const i=+b.dataset.i;
+    if(S.selEv){S.links[S.selEv]=i;S.selEv=null}else S.selSus=S.selSus===i?null:i;renderBoard()});
+  view.querySelector("#acc").onclick=accuse;
+  requestAnimationFrame(drawStrings);
+}
+function drawStrings(){
+  const board=document.getElementById("board"),svg=document.getElementById("strings");if(!board)return;
+  const br=board.getBoundingClientRect();let out="";
+  for(const [t,i] of Object.entries(S.links)){
+    const a=board.querySelector(`.evc[data-t="${t}"] .pin`),b=board.querySelector(`.pola[data-i="${i}"] .pin`);if(!a||!b)continue;
+    const ra=a.getBoundingClientRect(),rb=b.getBoundingClientRect();
+    const x1=ra.left+5-br.left,y1=ra.top+5-br.top,x2=rb.left+5-br.left,y2=rb.top+5-br.top;
+    const mx=(x1+x2)/2,my=Math.max(y1,y2)+18;
+    out+=`<path d="M${x1} ${y1} Q${mx} ${my} ${x2} ${y2}" stroke="#b3261e" stroke-width="2.5" fill="none"><animate attributeName="stroke-dasharray" from="0 600" to="600 0" dur=".35s" fill="freeze"/></path>`;
+  }
+  svg.innerHTML=out;
+}
+addEventListener("resize",()=>{if(S&&S.tab==="board"&&S.phase==="play")drawStrings()});
+function accuse(){
+  const i=S.selSus;if(i===null)return;
+  if(i===C.culprit){S.won=true;finish();return}
+  S.tries--;S.wrong.push(i);S.selSus=null;
+  const app=document.getElementById("app");app.classList.remove("shake");void app.offsetWidth;app.classList.add("shake");
+  if(S.tries<=0){finish();return}
+  renderBoard();hud();
+}
+function finish(){S.end=Date.now()-S.start;clearInterval(tick);S.phase="result";render()}
+
+/* ---------- result ---------- */
+function renderResult(){
+  const c=C.culprit,name=C.names[c];
+  const lies=C.stmts.filter(s=>s.by===c).map(s=>`"${say(s)}"`);
+  const facts=C.stmts.filter(s=>s.by===c).map(s=>(s.subj===c?"u/"+name:"u/"+C.names[s.subj])+" sebenarnya "+FACT[s.trait][s.val?1:0]);
+  const r=rng(hashStr(seedStr+"stats"));
+  let w=C.names.map((_,i)=>i===c?3+r()*3:.5+r()*2);const sum=w.reduce((a,b)=>a+b,0);
+  let pct=w.map(x=>Math.round(x/sum*100));pct[c]+=100-pct.reduce((a,b)=>a+b,0);
+  const order=C.names.map((n,i)=>i).sort((a,b)=>pct[b]-pct[a]);
+  const used=3-S.tries+(S.won?1:0);
+  const rank=S.won?Math.max(1,Math.round(r()*40*(used)+S.end/4000)):"-";
+  const marks=[...S.wrong.map(()=>"🟥"),...(S.won?["🟩"]:[])].join("");
+  const share=`🕵️ r/CaseClosed #${caseNo()} "${C.theme.title}"\n${S.won?`Tertangkap di tuduhan ke-${used}`:"Pelaku lolos"} ${marks}\n⏱️ ${fmt(S.end)} · 🔎 ${S.found.size}/3 bukti`;
+  view.innerHTML=`<div class="result">
+    <div class="stamp ${S.won?"":"fail"}">${S.won?"CASE CLOSED":"COLD CASE"}</div>
+    <div style="display:flex;justify-content:center"><div style="width:84px;border-radius:50%;overflow:hidden">${face(C.looks[c],84)}</div></div>
+    <p class="verdict">Pelaku: <b>u/${name}</b>, yang ${C.theme.verb}.<br>Kebohongannya: ${lies.map(esc).join(" ")}<br><span style="color:var(--ink-2)">Faktanya: ${facts.join("; ")}.</span></p>
+    <div class="stats"><div><b>${S.won?used:"-"}</b><span>Tuduhan</span></div><div><b>${fmt(S.end)}</b><span>Waktu</span></div><div><b>${S.won?"#"+rank:"-"}</b><span>Rank sub</span></div></div>
+    <div><div style="font-size:12px;color:var(--ink-2);margin-bottom:6px">Tuduhan komunitas ${C.theme.sub} (contoh data)</div>
+    <div class="bars">${order.map(i=>`<div class="bar ${i===c?"c":""}"><span class="nm">u/${C.names[i]}</span><span class="t" style="width:${pct[i]}%"></span><span>${pct[i]}%</span></div>`).join("")}</div></div>
+    <pre class="share" id="share">${esc(share)}</pre>
+    <div class="row"><button class="btn" id="copy">Salin hasil</button><button class="btn dark" id="again">Main kasus lain</button></div>
+    <p class="small">Di Devvit, tombol share memposting comment atas nama pemain (dengan persetujuan), dan statistiknya diambil dari Redis.</p>
+  </div>`;
+  view.querySelector("#copy").onclick=async e=>{try{await navigator.clipboard.writeText(share);e.target.textContent="Tersalin"}catch{const sel=getSelection(),rg=document.createRange();rg.selectNodeContents(document.getElementById("share"));sel.removeAllRanges();sel.addRange(rg);e.target.textContent="Teks dipilih, salin manual"}};
+  view.querySelector("#again").onclick=()=>newGame(dateStr+"-"+Math.random().toString(36).slice(2,7));
+}
+
+tabs.querySelectorAll("button").forEach(b=>b.onclick=()=>{S.tab=b.dataset.t;render()});
+newGame(params.get("seed")||dateStr);
+</script>
