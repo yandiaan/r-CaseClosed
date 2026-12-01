@@ -262,7 +262,13 @@ describe('engine.ts — pure game engine (A-08..A-10)', () => {
       date: '2026-12-02', // wed_accomplices
     });
     expect(wedCase.culprits).toHaveLength(2);
-    const sw = createSession(wedCase, t0);
+    let sw = createSession(wedCase, t0);
+    const wedKeyObj = wedCase.sceneObjects.find(
+      (o) => o.evidenceId === wedCase.keyEvidenceIds[0],
+    )!;
+    const wedIns = inspect(wedCase, sw, wedKeyObj.id, t0 + 1000);
+    if (!wedIns.ok) throw new Error(wedIns.message);
+    sw = wedIns.session;
     const reversedCulprits = [...wedCase.culprits].reverse();
     const acc = accuse(
       wedCase,
@@ -430,6 +436,14 @@ describe('engine.ts — pure game engine (A-08..A-10)', () => {
         t0 + 1100,
       ),
     ).toMatchObject({ ok: false, code: 'NOT_FOUND' });
+    expect(
+      accuse(
+        c,
+        s,
+        { culpritIds: c.culprits, method: c.method, keyEvidenceId: otherEv.id },
+        t0 + 1100,
+      ),
+    ).toMatchObject({ ok: false, code: 'INVALID_ACTION_ORDER' });
 
     // DUPLICATE_ACCUSATION & COLD_CASE after 3 wrong accusations
     const innocents = c.suspects
@@ -508,6 +522,76 @@ describe('engine.ts — pure game engine (A-08..A-10)', () => {
         t0 + 5000,
       ),
     ).toMatchObject({ ok: false, code: 'NO_TRIES_LEFT' });
+  });
+
+  it('rejects accuse with unfound keyEvidenceId without mutating session, allows culprit-only, and reaches PERFECT after inspect', () => {
+    const c = generateCase({
+      secret: 'unfound-key-ev-seed',
+      subredditId: 't5_keyev',
+      subredditName: 'r/KeyEvTest',
+      date: '2026-12-03', // thu_normal
+    });
+    const t0 = 1_700_000_000_000;
+    const keyEvId = c.keyEvidenceIds[0]!;
+    const keyObj = c.sceneObjects.find((o) => o.evidenceId === keyEvId)!;
+
+    const freshSession = deepFreeze(createSession(c, t0));
+    const snapshotBefore = JSON.stringify(freshSession);
+
+    // Accuse with unfound key evidence -> rejected, session unchanged
+    const rejected = accuse(
+      c,
+      freshSession,
+      {
+        culpritIds: c.culprits,
+        method: c.method,
+        keyEvidenceId: keyEvId,
+      },
+      t0 + 20_000,
+    );
+    expect(rejected).toMatchObject({
+      ok: false,
+      code: 'INVALID_ACTION_ORDER',
+    });
+    expect(JSON.stringify(freshSession)).toBe(snapshotBefore);
+
+    // Culprit-only accusation (keyEvidenceId: null) is unaffected
+    const culpritOnly = accuse(
+      c,
+      freshSession,
+      {
+        culpritIds: c.culprits,
+        method: c.method,
+        keyEvidenceId: null,
+      },
+      t0 + 20_000,
+    );
+    expect(culpritOnly.ok).toBe(true);
+    if (!culpritOnly.ok) throw new Error(culpritOnly.message);
+    expect(culpritOnly.response.correct).toBe(true);
+    expect(culpritOnly.response.perfect).toBe(false);
+    expect(culpritOnly.response.result?.outcome).toBe('CASE_CLOSED');
+
+    // Inspecting the key evidence hotspot first allows PERFECT
+    const insRes = inspect(c, freshSession, keyObj.id, t0 + 1_000);
+    expect(insRes.ok).toBe(true);
+    if (!insRes.ok) throw new Error(insRes.message);
+
+    const perfectRes = accuse(
+      c,
+      insRes.session,
+      {
+        culpritIds: c.culprits,
+        method: c.method,
+        keyEvidenceId: keyEvId,
+      },
+      t0 + 20_000,
+    );
+    expect(perfectRes.ok).toBe(true);
+    if (!perfectRes.ok) throw new Error(perfectRes.message);
+    expect(perfectRes.response.correct).toBe(true);
+    expect(perfectRes.response.perfect).toBe(true);
+    expect(perfectRes.response.result?.outcome).toBe('PERFECT');
   });
 
   it('never mutates input Case or SessionRecord (verified with deepFreeze)', () => {
