@@ -532,6 +532,12 @@ export function accuse(
         `Evidence "${input.keyEvidenceId}" not found.`,
       );
     }
+    if (!hasFoundEvidence(c, s.inspectedObjectIds, input.keyEvidenceId)) {
+      return err(
+        'INVALID_ACTION_ORDER',
+        'Key evidence must be found before accusing with it.',
+      );
+    }
   }
 
   if (s.wrongAccusations.some((prev) => isSameAccusation(prev, input))) {

@@ -363,6 +363,21 @@ describe('API response security & mock contract conformance (A-07..A-10)', () =>
     // --- Flow 2: accuse.perfect ---
     const flow2 = makeApp(TUESDAY_START_MS);
     await flow2.app.request('/api/init');
+    const unfoundKeyRes = await flow2.app.request(
+      postJson('/api/accuse', {
+        culpritIds: tueTruth.culprits,
+        method: tueTruth.method,
+        keyEvidenceId: keyEv.id,
+      }),
+    );
+    expect(unfoundKeyRes.ok).toBe(false);
+    expect(await unfoundKeyRes.json()).toMatchObject({
+      v: 1,
+      error: { code: 'INVALID_ACTION_ORDER' },
+    });
+    await flow2.app.request(
+      postJson('/api/inspect', { objectId: keyEvSceneObj.id }),
+    );
     flow2.advanceSec(70);
     const accusePerfect = await (
       await flow2.app.request(
