@@ -1,9 +1,9 @@
 {
   "alreadyInspected": false,
   "evidence": null,
-  "objectId": "obj_trash",
+  "objectId": "obj_drawer",
   "text": {
-    "key": "case.decoy.trash",
+    "key": "case.decoy.drawer",
     "params": {}
   },
   "v": 1
