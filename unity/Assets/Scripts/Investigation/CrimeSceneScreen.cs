@@ -83,6 +83,7 @@ namespace CaseClosed.Investigation
             panThumb = Box("Visible area", panRail, Brass);
             desk = Box("Field notes", panel, Paper);
             BuildDesk();
+            BuildInterview();
             retry = Control("Retry", header, Stamp, OpenCase);
             Place(Label(retry.transform, display, 16, Paper, "Retry", TextAlignmentOptions.Center).rectTransform, 0, 0, 94, 44);
             retry.gameObject.SetActive(false);
@@ -108,6 +109,7 @@ namespace CaseClosed.Investigation
                 retry.GetComponentInChildren<TMP_Text>().text = T("retry");
                 caseNumber = init.Case.CaseNo.ToString("000");
                 progress = new CrimeSceneProgress(init.Session);
+                LoadInterview(init);
                 closed = init.Session.Done;
                 StopHint();
                 ClearMotion();
@@ -306,7 +308,7 @@ namespace CaseClosed.Investigation
             Place(header, 0, 0, layout.PanelWidth, CrimeSceneLayout.Header);
             Place(caseNo.rectTransform, 14, 2, layout.PanelWidth - 124, 19);
             Place(location.rectTransform, 13, 16, layout.PanelWidth - 129, 36);
-            Place(tally.rectTransform, layout.PanelWidth - 115, 4, 99, 48);
+            Place(tally.rectTransform, layout.PanelWidth - 182, 1, 56, 22);
             Place((RectTransform)retry.transform, layout.PanelWidth - 102, 6, 94, 44);
             Place(viewport, layout.View);
             Place(room, layout.Room);
@@ -329,6 +331,7 @@ namespace CaseClosed.Investigation
             Place(report.rectTransform, 14, 1, layout.View.width - 28, CrimeSceneLayout.Status - 2);
             Place(desk, layout.Desk);
             LayoutDesk();
+            LayoutInterview();
             if (progress != null) UpdateDesk();
         }
     }

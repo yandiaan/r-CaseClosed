@@ -4,6 +4,7 @@ using UnityEngine.UI;
 namespace CaseClosed.Investigation
 {
     // Ink pools immediately beneath a prop's feet, fading into the painted floor.
+    [RequireComponent(typeof(CanvasRenderer))]
     public sealed class ContactShadow : MaskableGraphic
     {
         protected override void OnPopulateMesh(VertexHelper mesh)

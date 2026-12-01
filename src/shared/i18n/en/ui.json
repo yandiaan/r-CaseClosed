@@ -36,5 +36,15 @@
   "ui.scene.look.plant": "Follow the trailing vine to its patterned pot.",
   "ui.scene.look.monitor": "Find green letters behind curved glass.",
   "ui.scene.look.trash": "Crumpled papers peek through wire mesh.",
-  "ui.scene.searchStill": "Find and inspect the objects on your search list."
+  "ui.scene.searchStill": "Find and inspect the objects on your search list.",
+  "ui.interview.ask": "Ask for testimony",
+  "ui.interview.back": "Crime scene",
+  "ui.interview.closed": "Case closed",
+  "ui.interview.error": "Testimony could not be loaded.",
+  "ui.interview.open": "Interviews",
+  "ui.interview.recorded": "Testimony recorded",
+  "ui.interview.reopen": "Return to the crime scene to reopen the case.",
+  "ui.interview.retry": "Retry interview",
+  "ui.interview.skip": "Show full testimony",
+  "ui.interview.waiting": "Listening…"
 }

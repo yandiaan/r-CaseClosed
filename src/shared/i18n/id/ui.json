@@ -36,5 +36,15 @@
   "ui.scene.look.plant": "Ikuti sulurnya sampai ke pot bercorak.",
   "ui.scene.look.monitor": "Cari huruf hijau di balik kaca cembung.",
   "ui.scene.look.trash": "Kertas remuk terlihat di balik anyaman kawat.",
-  "ui.scene.searchStill": "Temukan dan periksa benda dalam daftar."
+  "ui.scene.searchStill": "Temukan dan periksa benda dalam daftar.",
+  "ui.interview.ask": "Minta kesaksian",
+  "ui.interview.back": "TKP",
+  "ui.interview.closed": "Kasus ditutup",
+  "ui.interview.error": "Kesaksian gagal dimuat.",
+  "ui.interview.open": "Interogasi",
+  "ui.interview.recorded": "Kesaksian tercatat",
+  "ui.interview.reopen": "Kembali ke TKP untuk membuka ulang kasus.",
+  "ui.interview.retry": "Ulangi interogasi",
+  "ui.interview.skip": "Tampilkan kesaksian",
+  "ui.interview.waiting": "Mendengarkan…"
 }

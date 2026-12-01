@@ -1,7 +1,7 @@
 import { strict as assert } from 'node:assert';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { generateCase } from '../../src/server/core/caseGenerator';
-import { createSession, inspect } from '../../src/server/core/engine';
+import { ask, createSession, inspect } from '../../src/server/core/engine';
 import { toPublicCase } from '../../src/server/core/toPublicCase';
 import type { InitResponse } from '../../src/shared/types/api';
 
@@ -33,4 +33,10 @@ for (const name of ['init', 'init.wed']) {
   }
 
   writeFileSync(new URL(`${init.case.date}.json`, output), JSON.stringify(results, null, 2) + '\n');
+  const interviews = init.case.suspects.map(({ id }) => {
+    const result = ask(dailyCase, session, id, init.session.startedAt);
+    if (!result.ok) throw new Error(`Fixture interview failed for ${id}`);
+    return result.response;
+  });
+  writeFileSync(new URL(`interviews-${init.case.date}.json`, output), JSON.stringify(interviews, null, 2) + '\n');
 }

@@ -22,6 +22,7 @@ namespace CaseClosed.Api
         private string mockDate;
         private readonly List<string> mockInspected = new();
         private InspectResponse[] mockScene;
+        private readonly Dictionary<string, AskResponse> mockInterviews = new();
 #endif
 
         public async Awaitable<InitResponse> Init()
@@ -33,6 +34,7 @@ namespace CaseClosed.Api
                 mockDate = response.Case.Date;
                 mockInspected.Clear();
                 mockScene = null;
+                mockInterviews.Clear();
             }
             if (USE_MOCK)
             {
@@ -57,6 +59,11 @@ namespace CaseClosed.Api
                     }
                 }
                 response.Session.Evidence = evidence.ToArray();
+                var statements = new List<PublicStatement>();
+                foreach (var interview in mockInterviews.Values)
+                    statements.AddRange(interview.Statements);
+                response.Session.AskedSuspectIds = new List<string>(mockInterviews.Keys).ToArray();
+                response.Session.Statements = statements.ToArray();
                 response.Session.InspectedObjectIds = mockInspected.ToArray();
             }
 #endif
@@ -101,8 +108,28 @@ namespace CaseClosed.Api
             return await Send<InspectResponse>("inspect", body, null);
         }
 
-        public Awaitable<AskResponse> Ask(AskRequest body) =>
-            Send<AskResponse>("ask", body, "ask");
+        public async Awaitable<AskResponse> Ask(AskRequest body)
+        {
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+            if (USE_MOCK)
+            {
+                if (mockDate == null)
+                    throw new ApiRequestException("INVALID_ACTION_ORDER", 409, "Open the mock case before interviewing.");
+                if (mockInterviews.TryGetValue(body.SuspectId, out var interview))
+                    return interview;
+                var json = await SharedJson.Read("scene-mocks/interviews-" + mockDate + ".json");
+                var results = json == null ? null : JsonConvert.DeserializeObject<AskResponse[]>(json);
+                if (results == null)
+                    throw new ApiRequestException("MOCK_NOT_FOUND", 0, "Missing generated interviews.");
+                interview = Array.Find(results, result => result.SuspectId == body.SuspectId);
+                if (interview == null)
+                    throw new ApiRequestException("NOT_FOUND", 404, "Unknown mock suspect.");
+                mockInterviews[body.SuspectId] = interview;
+                return interview;
+            }
+#endif
+            return await Send<AskResponse>("ask", body, null);
+        }
 
         public Awaitable<RefuteResponse> Refute(RefuteRequest body) =>
             Send<RefuteResponse>("refute", body, RefuteMock);

@@ -86,8 +86,17 @@ namespace CaseClosed.Tests
                 var decoy = bridge.Inspect(new InspectRequest { ObjectId = "obj_drawer" }).GetAwaiter().GetResult();
                 Assert.That(init.Case.SceneObjects, Has.Length.EqualTo(7));
                 Assert.That(decoy.Evidence, Is.Null);
-                Assert.That(bridge.Ask(new AskRequest { SuspectId = "s3" }).GetAwaiter().GetResult().Statements,
-                    Has.Length.EqualTo(2));
+                foreach (var suspect in init.Case.Suspects)
+                {
+                    var interview = bridge.Ask(new AskRequest { SuspectId = suspect.Id }).GetAwaiter().GetResult();
+                    Assert.That(interview.SuspectId, Is.EqualTo(suspect.Id));
+                    Assert.That(interview.Statements, Has.Length.EqualTo(2));
+                    Assert.That(interview.Statements, Has.All.Matches<PublicStatement>(s => s.SuspectId == suspect.Id));
+                }
+                bridge.Ask(new AskRequest { SuspectId = init.Case.Suspects[0].Id }).GetAwaiter().GetResult();
+                var restored = bridge.Init().GetAwaiter().GetResult();
+                Assert.That(restored.Session.AskedSuspectIds, Has.Length.EqualTo(init.Case.Suspects.Length));
+                Assert.That(restored.Session.Statements, Has.Length.EqualTo(init.Case.Suspects.Length * 2));
             }
             finally
             {

@@ -110,6 +110,7 @@ namespace CaseClosed.Investigation
             order.Clear();
             foreach (var prop in props)
                 if (prop.Button.interactable) order.Add(prop.Button);
+            if (enterBooth.gameObject.activeSelf) order.Add(enterBooth);
             order.Add(searchTab);
             order.Add(bookTab);
             if (hintButton.interactable) order.Add(hintButton);
@@ -155,15 +156,16 @@ namespace CaseClosed.Investigation
             if (events == null) return;
             if (Input.GetKeyDown(KeyCode.Tab))
             {
+                var activeOrder = booth.gameObject.activeSelf ? interviewOrder.FindAll(b => b.interactable) : order;
                 keyboard = true;
-                if (retry.gameObject.activeSelf) events.SetSelectedGameObject(retry.gameObject);
-                else if (order.Count != 0)
+                if (retry.gameObject.activeSelf && !booth.gameObject.activeSelf) events.SetSelectedGameObject(retry.gameObject);
+                else if (activeOrder.Count != 0)
                 {
-                    int idx = order.FindIndex(b => b != null && b.gameObject == events.currentSelectedGameObject);
+                    int idx = activeOrder.FindIndex(b => b != null && b.gameObject == events.currentSelectedGameObject);
                     bool back = Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift);
-                    int next = idx < 0 ? (back ? order.Count - 1 : 0) : (idx + (back ? -1 : 1) + order.Count) % order.Count;
-                    events.SetSelectedGameObject(order[next].gameObject);
-                    var prop = props.Find(p => p.Button == order[next]);
+                    int next = idx < 0 ? (back ? activeOrder.Count - 1 : 0) : (idx + (back ? -1 : 1) + activeOrder.Count) % activeOrder.Count;
+                    events.SetSelectedGameObject(activeOrder[next].gameObject);
+                    var prop = props.Find(p => p.Button == activeOrder[next]);
                     if (prop != null)
                     {
                         pan.StopMovement();

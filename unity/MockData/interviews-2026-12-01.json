@@ -1,0 +1,143 @@
+[
+  {
+    "v": 1,
+    "suspectId": "s0",
+    "statements": [
+      {
+        "id": "st_3",
+        "suspectId": "s0",
+        "subjectId": "s3",
+        "claim": "trait",
+        "text": {
+          "key": "case.stmt.kopi.other.false",
+          "params": {
+            "o": "cilok_bandung"
+          }
+        },
+        "isBonus": false,
+        "refuted": false
+      },
+      {
+        "id": "st_4",
+        "suspectId": "s0",
+        "subjectId": "s2",
+        "claim": "location",
+        "text": {
+          "key": "case.stmt.location.other.false",
+          "params": {
+            "o": "sate_padang",
+            "room": "studio_booth",
+            "slot": "01:00"
+          }
+        },
+        "isBonus": false,
+        "refuted": false
+      }
+    ]
+  },
+  {
+    "v": 1,
+    "suspectId": "s1",
+    "statements": [
+      {
+        "id": "st_5",
+        "suspectId": "s1",
+        "subjectId": "s2",
+        "claim": "location",
+        "text": {
+          "key": "case.stmt.location.other.true",
+          "params": {
+            "o": "sate_padang",
+            "room": "supply_closet",
+            "slot": "03:00"
+          }
+        },
+        "isBonus": false,
+        "refuted": false
+      },
+      {
+        "id": "st_6",
+        "suspectId": "s1",
+        "subjectId": "s1",
+        "claim": "location",
+        "text": {
+          "key": "case.stmt.location.self.false",
+          "params": {
+            "room": "studio_booth",
+            "slot": "02:00"
+          }
+        },
+        "isBonus": false,
+        "refuted": false
+      }
+    ]
+  },
+  {
+    "v": 1,
+    "suspectId": "s2",
+    "statements": [
+      {
+        "id": "st_0",
+        "suspectId": "s2",
+        "subjectId": "s2",
+        "claim": "trait",
+        "text": {
+          "key": "case.stmt.kopi.self.false",
+          "params": {}
+        },
+        "isBonus": false,
+        "refuted": false
+      },
+      {
+        "id": "st_2",
+        "suspectId": "s2",
+        "subjectId": "s3",
+        "claim": "trait",
+        "text": {
+          "key": "case.stmt.kopi.other.true",
+          "params": {
+            "o": "cilok_bandung"
+          }
+        },
+        "isBonus": false,
+        "refuted": false
+      }
+    ]
+  },
+  {
+    "v": 1,
+    "suspectId": "s3",
+    "statements": [
+      {
+        "id": "st_7",
+        "suspectId": "s3",
+        "subjectId": "s2",
+        "claim": "location",
+        "text": {
+          "key": "case.stmt.location.other.true",
+          "params": {
+            "o": "sate_padang",
+            "room": "supply_closet",
+            "slot": "03:00"
+          }
+        },
+        "isBonus": false,
+        "refuted": false
+      },
+      {
+        "id": "st_8",
+        "suspectId": "s3",
+        "subjectId": "s2",
+        "claim": "trait",
+        "text": {
+          "key": "case.stmt.night.other.false",
+          "params": {
+            "o": "sate_padang"
+          }
+        },
+        "isBonus": false,
+        "refuted": false
+      }
+    ]
+  }
+]

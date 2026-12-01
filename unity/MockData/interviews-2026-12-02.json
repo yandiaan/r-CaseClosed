@@ -1,0 +1,140 @@
+[
+  {
+    "v": 1,
+    "suspectId": "s0",
+    "statements": [
+      {
+        "id": "st_0",
+        "suspectId": "s0",
+        "subjectId": "s0",
+        "claim": "trait",
+        "text": {
+          "key": "case.stmt.kopi.self.false",
+          "params": {}
+        },
+        "isBonus": false,
+        "refuted": false
+      },
+      {
+        "id": "st_2",
+        "suspectId": "s0",
+        "subjectId": "s3",
+        "claim": "location",
+        "text": {
+          "key": "case.stmt.location.other.true",
+          "params": {
+            "o": "nasgor99",
+            "room": "break_lounge",
+            "slot": "02:00"
+          }
+        },
+        "isBonus": false,
+        "refuted": false
+      }
+    ]
+  },
+  {
+    "v": 1,
+    "suspectId": "s1",
+    "statements": [
+      {
+        "id": "st_6",
+        "suspectId": "s1",
+        "subjectId": "s0",
+        "claim": "location",
+        "text": {
+          "key": "case.stmt.location.other.true",
+          "params": {
+            "o": "velvet_cactus",
+            "room": "break_lounge",
+            "slot": "03:00"
+          }
+        },
+        "isBonus": false,
+        "refuted": false
+      },
+      {
+        "id": "st_7",
+        "suspectId": "s1",
+        "subjectId": "s2",
+        "claim": "trait",
+        "text": {
+          "key": "case.stmt.cat.other.true",
+          "params": {
+            "o": "mie_ayam"
+          }
+        },
+        "isBonus": false,
+        "refuted": false
+      }
+    ]
+  },
+  {
+    "v": 1,
+    "suspectId": "s2",
+    "statements": [
+      {
+        "id": "st_3",
+        "suspectId": "s2",
+        "subjectId": "s2",
+        "claim": "trait",
+        "text": {
+          "key": "case.stmt.mod.self.false",
+          "params": {}
+        },
+        "isBonus": false,
+        "refuted": false
+      },
+      {
+        "id": "st_5",
+        "suspectId": "s2",
+        "subjectId": "s0",
+        "claim": "location",
+        "text": {
+          "key": "case.stmt.location.other.true",
+          "params": {
+            "o": "velvet_cactus",
+            "room": "archive_desk",
+            "slot": "03:00"
+          }
+        },
+        "isBonus": false,
+        "refuted": false
+      }
+    ]
+  },
+  {
+    "v": 1,
+    "suspectId": "s3",
+    "statements": [
+      {
+        "id": "st_8",
+        "suspectId": "s3",
+        "subjectId": "s3",
+        "claim": "trait",
+        "text": {
+          "key": "case.stmt.cat.self.true",
+          "params": {}
+        },
+        "isBonus": false,
+        "refuted": false
+      },
+      {
+        "id": "st_9",
+        "suspectId": "s3",
+        "subjectId": "s0",
+        "claim": "location",
+        "text": {
+          "key": "case.stmt.location.other.true",
+          "params": {
+            "o": "velvet_cactus",
+            "room": "break_lounge",
+            "slot": "03:00"
+          }
+        },
+        "isBonus": false,
+        "refuted": false
+      }
+    ]
+  }
+]
