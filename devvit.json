@@ -18,7 +18,19 @@
     "entry": "index.cjs"
   },
   "permissions": {
-    "redis": true
+    "redis": true,
+    "reddit": true
+  },
+  "scheduler": {
+    "tasks": {
+      "daily-post": {
+        "endpoint": "/internal/scheduler/daily-post",
+        "cron": "0 0 * * *"
+      }
+    }
+  },
+  "triggers": {
+    "onAppInstall": "/internal/on-app-install"
   },
   "settings": {
     "global": {
