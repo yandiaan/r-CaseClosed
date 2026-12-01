@@ -61,6 +61,7 @@ case.result.<outcome>
 ui.<screen>.<element>
 ```
 Server **tidak pernah** mengirim kalimat jadi ke Unity, hanya `{key, params}`.
+Aturan resolusi parameter ID (`{room}`, `{evidence}`, `{o}`/`{suspect}`, dll.) di `StringTable.cs` lihat [docs/API.md — Parameter yang berisi ID](API.md#parameter-yang-berisi-id).
 
 ---
 

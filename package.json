@@ -14,6 +14,7 @@
     "test": "vitest run --passWithNoTests",
     "typecheck": "tsc --noEmit -p tsconfig.server.json && tsc --noEmit -p tsconfig.client.json",
     "mocks": "tsx scripts/mocks.ts",
+    "i18n:check": "tsx scripts/i18nCheck.ts",
     "preview:studio": "npm run build && tsx scripts/preview-studio.ts"
   },
   "dependencies": {
