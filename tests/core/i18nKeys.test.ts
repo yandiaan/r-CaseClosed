@@ -11,6 +11,7 @@ import {
 import {
   getCaseI18nKeyMap,
   getCaseI18nKeys,
+  type CaseI18nGroup,
 } from '../../src/server/core/i18nKeys';
 import { buildCaseReveal } from '../../src/server/core/reveal';
 import { toPublicCase } from '../../src/server/core/toPublicCase';
@@ -264,8 +265,17 @@ describe('i18nKeys & en/case.json coverage', () => {
       }
     }
 
-    // Over 300 cases across all 7 weekdays, every runtime-emitted key except
-    // the 3 `case.result.*` outcome keys (used directly by UI) should be seen.
-    expect(emittedKeys.size).toBe(specs.length - 3);
+    // Over 300 cases across all 7 weekdays, every generator-emitted key
+    // (excluding UI result labels and server-written comment-only groups)
+    // should be seen.
+    const nonGeneratorGroups = new Set<CaseI18nGroup>([
+      'result',
+      'share',
+      'recap',
+    ]);
+    const expectedGeneratorKeyCount = specs.filter(
+      (s) => !nonGeneratorGroups.has(s.group),
+    ).length;
+    expect(emittedKeys.size).toBe(expectedGeneratorKeyCount);
   });
 });

@@ -228,6 +228,17 @@ describe('API response security & mock contract conformance (A-07..A-10)', () =>
         redis,
         clock,
         getContext: () => MOCK_CTX,
+        getPostId: () => 't3_mockpost1',
+        reddit: {
+          async submitComment() {
+            return {
+              id: 't1_mockcomment1',
+              url: 'https://www.reddit.com/r/CaseClosedTest/comments/mockpost1/case_1/mockcomment1/',
+            };
+          },
+          async setUserFlair() {},
+          async removeUserFlair() {},
+        },
         getSecret: async () => MOCK_SECRET,
       });
       return {
@@ -358,6 +369,29 @@ describe('API response security & mock contract conformance (A-07..A-10)', () =>
     };
     expect(normalizeRankInSub(extractShape(accuseCorrect))).toEqual(
       normalizeRankInSub(extractShape(loadMock('accuse.correct.json'))),
+    );
+
+    const settingsResp = await (
+      await flow1.app.request(
+        postJson('/api/settings', { lang: 'id', flairOptIn: true }),
+      )
+    ).json();
+    expect(extractShape(settingsResp)).toEqual(
+      extractShape(loadMock('settings.json')),
+    );
+
+    const shareResp = await (
+      await flow1.app.request(postJson('/api/share', {}))
+    ).json();
+    expect(extractShape(shareResp)).toEqual(
+      extractShape(loadMock('share.json')),
+    );
+
+    const leaderboardResp = await (
+      await flow1.app.request('/api/leaderboard?scope=day')
+    ).json();
+    expect(extractShape(leaderboardResp)).toEqual(
+      extractShape(loadMock('leaderboard.json')),
     );
 
     // --- Flow 2: accuse.perfect ---

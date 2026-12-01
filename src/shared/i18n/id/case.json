@@ -112,5 +112,9 @@
 
   "case.result.CASE_CLOSED": "Kasus Tuntas",
   "case.result.PERFECT": "Kasus Sempurna",
-  "case.result.COLD_CASE": "Kasus Buntu"
+  "case.result.COLD_CASE": "Kasus Buntu",
+
+  "case.share.PERFECT": "🕵️ Kasus #{caseNo} | ⭐ Kasus Sempurna | {user}\nSkor: {score} | Waktu: {sec}d | Streak: {streak}h\n{grid}",
+  "case.share.CASE_CLOSED": "🕵️ Kasus #{caseNo} | ✅ Kasus Tuntas | {user}\nSkor: {score} | Waktu: {sec}d | Streak: {streak}h\n{grid}",
+  "case.share.COLD_CASE": "🕵️ Kasus #{caseNo} | ❌ Kasus Buntu | {user}\nWaktu: {sec}d | Streak: {streak}h\n{grid}"
 }

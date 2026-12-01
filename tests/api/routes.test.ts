@@ -359,7 +359,8 @@ describe('API routes (A-07..A-10)', () => {
 
     expect(bodyA.session.startedAt).toBe(bodyB.session.startedAt);
     expect(bodyA.session).toEqual(bodyB.session);
-    expect(redis.writeCount).toBe(1);
+    // 1 session SET NX + 1 stats.played marker SET NX + 1 stats.played hIncrBy
+    expect(redis.writeCount).toBe(3);
   });
 
   it('creates a brand new case and fresh session after UTC midnight rollover', async () => {

@@ -17,7 +17,9 @@ export type CaseI18nGroup =
   | 'twist'
   | 'refute'
   | 'reveal'
-  | 'result';
+  | 'result'
+  | 'share'
+  | 'recap';
 
 export interface CaseI18nKeySpec {
   key: string;
@@ -255,6 +257,25 @@ export function getCaseI18nKeys(): CaseI18nKeySpec[] {
       requiredParams: [],
     });
   }
+
+  // 11. Spoiler-free share comment templates (US-5 / A-18)
+  specs.push(
+    {
+      key: 'case.share.PERFECT',
+      group: 'share',
+      requiredParams: ['caseNo', 'user', 'score', 'sec', 'streak', 'grid'],
+    },
+    {
+      key: 'case.share.CASE_CLOSED',
+      group: 'share',
+      requiredParams: ['caseNo', 'user', 'score', 'sec', 'streak', 'grid'],
+    },
+    {
+      key: 'case.share.COLD_CASE',
+      group: 'share',
+      requiredParams: ['caseNo', 'user', 'sec', 'streak', 'grid'],
+    },
+  );
 
   return specs;
 }
