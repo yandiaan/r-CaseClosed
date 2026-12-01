@@ -10,13 +10,13 @@
     "id": "st_1",
     "isBonus": true,
     "refuted": false,
-    "subjectId": "s3",
-    "suspectId": "s3",
+    "subjectId": "s2",
+    "suspectId": "s2",
     "text": {
       "key": "case.stmt.location.self.false",
       "params": {
-        "room": "studio_booth",
-        "slot": "02:00"
+        "room": "supply_closet",
+        "slot": "03:00"
       }
     }
   },

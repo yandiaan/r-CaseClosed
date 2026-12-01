@@ -113,9 +113,9 @@ GET /api/init
         }
       },
       {
-        "id": "archive_desk",
+        "id": "supply_closet",
         "name": {
-          "key": "case.room.archive_desk",
+          "key": "case.room.supply_closet",
           "params": {}
         }
       },
@@ -127,14 +127,44 @@ GET /api/init
         }
       },
       {
-        "id": "supply_closet",
+        "id": "break_lounge",
         "name": {
-          "key": "case.room.supply_closet",
+          "key": "case.room.break_lounge",
           "params": {}
         }
       }
     ],
     "sceneObjects": [
+      {
+        "foundEvidenceId": null,
+        "id": "obj_drawer",
+        "inspected": false,
+        "label": {
+          "key": "case.object.drawer",
+          "params": {}
+        },
+        "objectId": "drawer"
+      },
+      {
+        "foundEvidenceId": null,
+        "id": "obj_plant",
+        "inspected": false,
+        "label": {
+          "key": "case.object.plant",
+          "params": {}
+        },
+        "objectId": "plant"
+      },
+      {
+        "foundEvidenceId": null,
+        "id": "obj_laptop",
+        "inspected": false,
+        "label": {
+          "key": "case.object.laptop",
+          "params": {}
+        },
+        "objectId": "laptop"
+      },
       {
         "foundEvidenceId": null,
         "id": "obj_trash",
@@ -147,63 +177,33 @@ GET /api/init
       },
       {
         "foundEvidenceId": null,
-        "id": "obj_mug_empty",
+        "id": "obj_mug",
         "inspected": false,
         "label": {
-          "key": "case.object.mug_empty",
+          "key": "case.object.mug",
           "params": {}
         },
-        "objectId": "mug_empty"
+        "objectId": "mug"
       },
       {
         "foundEvidenceId": null,
-        "id": "obj_sticky_note",
+        "id": "obj_monitor",
         "inspected": false,
         "label": {
-          "key": "case.object.sticky_note",
+          "key": "case.object.monitor",
           "params": {}
         },
-        "objectId": "sticky_note"
+        "objectId": "monitor"
       },
       {
         "foundEvidenceId": null,
-        "id": "obj_mod",
+        "id": "obj_chair",
         "inspected": false,
         "label": {
-          "key": "case.object.mod",
+          "key": "case.object.chair",
           "params": {}
         },
-        "objectId": "mod"
-      },
-      {
-        "foundEvidenceId": null,
-        "id": "obj_keycard",
-        "inspected": false,
-        "label": {
-          "key": "case.object.keycard",
-          "params": {}
-        },
-        "objectId": "keycard"
-      },
-      {
-        "foundEvidenceId": null,
-        "id": "obj_kopi",
-        "inspected": false,
-        "label": {
-          "key": "case.object.kopi",
-          "params": {}
-        },
-        "objectId": "kopi"
-      },
-      {
-        "foundEvidenceId": null,
-        "id": "obj_night",
-        "inspected": false,
-        "label": {
-          "key": "case.object.night",
-          "params": {}
-        },
-        "objectId": "night"
+        "objectId": "chair"
       }
     ],
     "slots": [
@@ -219,44 +219,44 @@ GET /api/init
         "look": {
           "acc": 0,
           "hair": "#d9b26a",
-          "shirt": "#6b6b6b",
-          "skin": "#d9a27a",
-          "style": 3
+          "shirt": "#4f3f8a",
+          "skin": "#b07a52",
+          "style": 2
         },
-        "name": "mie_ayam"
+        "name": "es_teh_manis"
       },
       {
         "id": "s1",
         "look": {
-          "acc": 2,
-          "hair": "#7a7a7a",
-          "shirt": "#2f7a5d",
-          "skin": "#8a5a3b",
-          "style": 0
-        },
-        "name": "kopi_susu"
-      },
-      {
-        "id": "s2",
-        "look": {
-          "acc": 1,
-          "hair": "#7a7a7a",
-          "shirt": "#6b6b6b",
-          "skin": "#d9a27a",
-          "style": 0
-        },
-        "name": "teh_botol"
-      },
-      {
-        "id": "s3",
-        "look": {
           "acc": 0,
-          "hair": "#5a3a22",
-          "shirt": "#2f5d8a",
+          "hair": "#d9b26a",
+          "shirt": "#4f3f8a",
           "skin": "#8a5a3b",
           "style": 3
         },
         "name": "pixel_fox"
+      },
+      {
+        "id": "s2",
+        "look": {
+          "acc": 2,
+          "hair": "#5a3a22",
+          "shirt": "#4f3f8a",
+          "skin": "#f2c7a5",
+          "style": 2
+        },
+        "name": "sate_padang"
+      },
+      {
+        "id": "s3",
+        "look": {
+          "acc": 2,
+          "hair": "#7a7a7a",
+          "shirt": "#2f5d8a",
+          "skin": "#8a5a3b",
+          "style": 3
+        },
+        "name": "cilok_bandung"
       }
     ],
     "theme": {
@@ -390,7 +390,7 @@ Memeriksa salah satu dari 7 hotspot di TKP. Jika hotspot menyimpan bukti, server
 
 | Field | Tipe | Null? | Arti |
 |---|---|---|---|
-| `objectId` | `string` | Tidak | ID hotspot dari `PublicSceneObject.id` (contoh: `"obj_mod"`, `"obj_trash"`). |
+| `objectId` | `string` | Tidak | ID hotspot dari `PublicSceneObject.id` (contoh: `"obj_laptop"`, `"obj_drawer"`). |
 
 **Response (`InspectResponse`):**
 
@@ -405,7 +405,7 @@ Memeriksa salah satu dari 7 hotspot di TKP. Jika hotspot menyimpan bukti, server
 **Contoh request (bukti):**
 ```json
 {
-  "objectId": "obj_mod"
+  "objectId": "obj_laptop"
 }
 ```
 
@@ -418,16 +418,16 @@ Memeriksa salah satu dari 7 hotspot di TKP. Jika hotspot menyimpan bukti, server
       "key": "case.ev.mod.found",
       "params": {}
     },
-    "id": "ev_0",
+    "id": "ev_1",
     "kind": "mod",
     "location": null,
     "name": {
       "key": "case.ev.mod.name",
       "params": {}
     },
-    "objectId": "obj_mod"
+    "objectId": "obj_laptop"
   },
-  "objectId": "obj_mod",
+  "objectId": "obj_laptop",
   "text": {
     "key": "case.ev.mod.found",
     "params": {}
@@ -436,14 +436,14 @@ Memeriksa salah satu dari 7 hotspot di TKP. Jika hotspot menyimpan bukti, server
 }
 ```
 
-**Contoh response — pengalih/decoy** (disalin verbatim dari `src/shared/mocks/inspect.decoy.json`, request `{"objectId": "obj_trash"}`):
+**Contoh response — pengalih/decoy** (disalin verbatim dari `src/shared/mocks/inspect.decoy.json`, request `{"objectId": "obj_drawer"}`):
 ```json
 {
   "alreadyInspected": false,
   "evidence": null,
-  "objectId": "obj_trash",
+  "objectId": "obj_drawer",
   "text": {
-    "key": "case.decoy.trash",
+    "key": "case.decoy.drawer",
     "params": {}
   },
   "v": 1
@@ -462,7 +462,7 @@ Menginterogasi seorang tersangka untuk mendapatkan 2 pernyataan awalnya (plus pe
 
 | Field | Tipe | Null? | Arti |
 |---|---|---|---|
-| `suspectId` | `string` | Tidak | ID tersangka dari `PublicSuspect.id` (contoh: `"s3"`). |
+| `suspectId` | `string` | Tidak | ID tersangka dari `PublicSuspect.id` (contoh: `"s2"`). |
 
 **Response (`AskResponse`):**
 
@@ -475,7 +475,7 @@ Menginterogasi seorang tersangka untuk mendapatkan 2 pernyataan awalnya (plus pe
 **Contoh request:**
 ```json
 {
-  "suspectId": "s3"
+  "suspectId": "s2"
 }
 ```
 
@@ -488,30 +488,29 @@ Menginterogasi seorang tersangka untuk mendapatkan 2 pernyataan awalnya (plus pe
       "id": "st_0",
       "isBonus": false,
       "refuted": false,
-      "subjectId": "s3",
-      "suspectId": "s3",
+      "subjectId": "s2",
+      "suspectId": "s2",
       "text": {
         "key": "case.stmt.kopi.self.false",
         "params": {}
       }
     },
     {
-      "claim": "location",
+      "claim": "trait",
       "id": "st_2",
       "isBonus": false,
       "refuted": false,
       "subjectId": "s3",
-      "suspectId": "s3",
+      "suspectId": "s2",
       "text": {
-        "key": "case.stmt.location.self.true",
+        "key": "case.stmt.kopi.other.true",
         "params": {
-          "room": "archive_desk",
-          "slot": "02:00"
+          "o": "cilok_bandung"
         }
       }
     }
   ],
-  "suspectId": "s3",
+  "suspectId": "s2",
   "v": 1
 }
 ```
@@ -545,7 +544,7 @@ Melakukan aksi **Bantah!** dengan memasangkan satu pernyataan yang sudah didenga
 ```json
 {
   "statementId": "st_0",
-  "evidenceId": "ev_1"
+  "evidenceId": "ev_2"
 }
 ```
 
@@ -563,13 +562,13 @@ Melakukan aksi **Bantah!** dengan memasangkan satu pernyataan yang sudah didenga
     "id": "st_1",
     "isBonus": true,
     "refuted": false,
-    "subjectId": "s3",
-    "suspectId": "s3",
+    "subjectId": "s2",
+    "suspectId": "s2",
     "text": {
       "key": "case.stmt.location.self.false",
       "params": {
-        "room": "studio_booth",
-        "slot": "02:00"
+        "room": "supply_closet",
+        "slot": "03:00"
       }
     }
   },
@@ -620,7 +619,7 @@ Mengajukan tuduhan akhir (maksimal 3 kesempatan). Komponen `culpritIds` wajib; `
 **Contoh request (tuduhan benar tanpa method/keyEvidence → `CASE_CLOSED`):**
 ```json
 {
-  "culpritIds": ["s3"],
+  "culpritIds": ["s2"],
   "method": null,
   "keyEvidenceId": null
 }
@@ -641,17 +640,17 @@ Mengajukan tuduhan akhir (maksimal 3 kesempatan). Komponen `culpritIds` wajib; `
         },
         {
           "count": 16,
-          "percentage": 15,
+          "percentage": 14,
           "suspectId": "s1"
         },
         {
-          "count": 20,
-          "percentage": 18,
+          "count": 62,
+          "percentage": 54,
           "suspectId": "s2"
         },
         {
-          "count": 62,
-          "percentage": 56,
+          "count": 24,
+          "percentage": 21,
           "suspectId": "s3"
         }
       ],
@@ -668,7 +667,7 @@ Mengajukan tuduhan akhir (maksimal 3 kesempatan). Komponen `culpritIds` wajib; `
     "rankInSub": 14,
     "reveal": {
       "culpritIds": [
-        "s3"
+        "s2"
       ],
       "explanations": [
         {
@@ -676,15 +675,7 @@ Mengajukan tuduhan akhir (maksimal 3 kesempatan). Komponen `culpritIds` wajib; `
           "params": {
             "evidence": "kopi",
             "statement": "st_0",
-            "suspect": "pixel_fox"
-          }
-        },
-        {
-          "key": "case.reveal.refuted_lie",
-          "params": {
-            "evidence": "keycard",
-            "statement": "st_2",
-            "suspect": "pixel_fox"
+            "suspect": "sate_padang"
           }
         },
         {
@@ -696,8 +687,8 @@ Mengajukan tuduhan akhir (maksimal 3 kesempatan). Komponen `culpritIds` wajib; `
         {
           "key": "case.reveal.method",
           "params": {
-            "room": "studio_booth",
-            "slot": "02:00"
+            "room": "supply_closet",
+            "slot": "03:00"
           }
         }
       ],
@@ -705,12 +696,11 @@ Mengajukan tuduhan akhir (maksimal 3 kesempatan). Komponen `culpritIds` wajib; `
         "ev_3"
       ],
       "keyEvidenceIds": [
-        "ev_1",
         "ev_2"
       ],
       "method": {
-        "room": "studio_booth",
-        "slot": "02:00"
+        "room": "supply_closet",
+        "slot": "03:00"
       }
     },
     "score": 960,
@@ -1013,8 +1003,8 @@ Unity memetakan `error.code` ke tabel string UI memakai key `ui.error.<code>` (h
 
 | Field | Tipe | Null? | Arti |
 |---|---|---|---|
-| `id` | `string` | Tidak | ID unik hotspot yang dikirim sebagai `InspectRequest.objectId` (contoh: `"obj_mod"`). |
-| `objectId` | `string` | Tidak | Identifier aset/sprite objek di Unity (contoh: `"mod"`, `"trash"`). |
+| `id` | `string` | Tidak | ID unik hotspot yang dikirim sebagai `InspectRequest.objectId` (contoh: `"obj_laptop"`). |
+| `objectId` | `string` | Tidak | Identifier aset/sprite objek di Unity (contoh: `"laptop"`, `"trash"`). |
 | `label` | `LocText` | Tidak | Label tooltip / aksesibilitas hotspot. |
 | `inspected` | `boolean` | Tidak | `true` bila pemain sudah memeriksa hotspot ini. |
 | `foundEvidenceId` | `string \| null` | Ya | ID bukti yang ditemukan bila `inspected === true` dan hotspot berisi bukti; `null` bila belum diperiksa atau pengalih. |
@@ -1025,7 +1015,7 @@ Unity memetakan `error.code` ke tabel string UI memakai key `ui.error.<code>` (h
 |---|---|---|---|
 | `id` | `string` | Tidak | ID unik bukti (contoh: `"ev_0"`). |
 | `kind` | `EvidenceKind` | Tidak | Kategori bukti (`"cat"`, `"kopi"`, `"night"`, `"mod"`, atau `"keycard"`). |
-| `objectId` | `string` | Tidak | ID hotspot tempat bukti ditemukan (mengacu ke `PublicSceneObject.id`, mis. `"obj_mod"`). |
+| `objectId` | `string` | Tidak | ID hotspot tempat bukti ditemukan (mengacu ke `PublicSceneObject.id`, mis. `"obj_laptop"`). |
 | `name` | `LocText` | Tidak | Nama bukti untuk tray bukti. |
 | `foundText` | `LocText` | Tidak | Teks deskripsi saat bukti ditemukan. |
 | `location` | `CaseMethod \| null` | Ya | Terisi `{ room, slot }` bila `kind === "keycard"`, selain itu `null`. |
@@ -1246,7 +1236,7 @@ Semua file mock di-generate secara deterministik dari `caseGenerator`, `toPublic
 | `init.wed.json` | `GET /api/init` | Sesi baru hari Rabu (`wed_accomplices`, 2 pelaku). |
 | `inspect.evidence.json` | `POST /api/inspect` | Memeriksa hotspot yang menghasilkan bukti (`evidence` non-null). |
 | `inspect.decoy.json` | `POST /api/inspect` | Memeriksa hotspot pengalih (`evidence: null`). |
-| `ask.json` | `POST /api/ask` | Menginterogasi tersangka (`s3`, 2 pernyataan awal). |
+| `ask.json` | `POST /api/ask` | Menginterogasi tersangka (`s2`, 2 pernyataan awal). |
 | `refute.correct.json` | `POST /api/refute` | Bantah! benar, membuka `newStatement` bonus (`isBonus: true`). |
 | `refute.wrong.json` | `POST /api/refute` | Bantah! salah, `credibility` berkurang 1 (`newStatement: null`). |
 | `accuse.wrong.json` | `POST /api/accuse` | Tuduhan salah, masih ada kesempatan (`triesLeft: 2`, `result: null`). |
@@ -1263,7 +1253,7 @@ Semua file mock di-generate secara deterministik dari `caseGenerator`, `toPublic
 1. Salin/muat file `src/shared/mocks/*.json` sebagai `TextAsset` (mis. di `Resources/Mocks/`) saat `USE_MOCK = true`.
 2. Di `DevvitBridge.cs`, bila `USE_MOCK == true`, lewati `UnityWebRequest` dan langsung kembalikan hasil deserialisasi file mock yang sesuai:
    - `GET /api/init` → `init.json` (atau `init.wed.json` untuk menguji UI 2 pelaku).
-   - `POST /api/inspect` → `inspect.decoy.json` jika `objectId` termasuk objek pengalih (mis. `obj_trash`, `obj_mug_empty`, `obj_sticky_note`), selain itu `inspect.evidence.json`.
+   - `POST /api/inspect` → `inspect.decoy.json` jika `objectId` termasuk objek pengalih (mis. `obj_drawer`, `obj_plant`, `obj_trash`), selain itu `inspect.evidence.json`.
    - `POST /api/ask` → `ask.json`.
    - `POST /api/refute` → pilih `refute.correct.json` atau `refute.wrong.json` (bisa pakai toggle debug di Inspector untuk menguji kedua efek UI + `error.json` saat Kredibilitas habis).
    - `POST /api/accuse` → pilih antara `accuse.wrong.json`, `accuse.correct.json`, `accuse.perfect.json`, atau `accuse.failed.json` untuk menguji keempat kondisi layar Tuduhan/Hasil.
@@ -1295,4 +1285,4 @@ Beberapa hal kecil yang ditemukan saat mendokumentasikan `api.ts` dan mock (tida
 1. **Format `PublicCase.subredditName`:** komentar di `api.ts` menulis contoh `'r/CaseClosed'`, sedangkan `init.json` dan `theme.*.params.sub` memakai `"CaseClosedTest"` (tanpa prefiks `r/`). Sebaiknya seragamkan di implementasi server agar Dev B tahu pasti apakah harus menambahkan prefiks `r/` sendiri atau tidak.
 2. **Penamaan `objectId` yang ganda maknanya:** pada `PublicSceneObject`, `id` bernilai `"obj_mod"` dan `objectId` bernilai `"mod"` (nama aset sprite), sedangkan pada `PublicEvidence`, `InspectRequest`, dan `InspectResponse`, field `objectId` bernilai `"obj_mod"` (mengacu ke `PublicSceneObject.id`). Sudah dijelaskan eksplisit di §3.3 & §5.2 agar Dev B tidak tertukar.
 3. **Key i18n tambahan di luar daftar `TASKS.md §0.5`:** mock dan `toPublicCase.ts`/`reveal.ts` memakai beberapa key yang belum tercantum di `TASKS.md §0.5`, yaitu `case.theme.<themeId>.place`, `case.room.<roomId>`, `case.object.<objectId>`, `case.stmt.location.self.<true|false>` (params `{room, slot}`), `case.refute.correct`, `case.refute.wrong`, `case.reveal.refuted_lie`, `case.reveal.fake_evidence`, dan `case.reveal.method`. Pastikan semuanya masuk saat membuat `en/case.json` dan `id/case.json` (A-12/A-14).
-4. **Nama `PublicSceneObject.objectId` pada hotspot bukti:** di `init.json`, hotspot bukti memakai `objectId` yang sama persis dengan `EvidenceKind` (`"mod"`, `"keycard"`, `"kopi"`, `"night"`), sementara pengalih memakai `"trash"`, `"mug_empty"`, `"sticky_note"`. Tidak melanggar anti-cheat serializer, tetapi perlu diwaspadai jika ingin objek bukti dan pengalih terlihat sama-sama netral dari sisi nama aset.
+4. **Nama `PublicSceneObject.objectId` pada hotspot bukti:** *(Fixed — A-06 follow-up)* Sebelumnya hotspot bukti memakai `objectId` yang sama dengan `EvidenceKind` sementara pengalih memakai nama lain. Kini semua kasus memakai pool tetap 7 objek netral (`chair`, `mug`, `monitor`, `laptop`, `drawer`, `plant`, `trash` dengan `id` `obj_<objectId>`) yang urutannya diacak oleh RNG, dan hotspot yang tidak berisi bukti mengembalikan teks `case.decoy.<objectId>`.

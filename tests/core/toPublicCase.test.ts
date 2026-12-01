@@ -10,10 +10,19 @@ import {
 } from '../../src/server/core/toPublicCase';
 import type {
   CaseReveal,
+  EvidenceKind,
   PublicCase,
   PublicEvidence,
   PublicStatement,
 } from '../../src/shared/types/api';
+
+const EVIDENCE_KINDS: readonly EvidenceKind[] = [
+  'cat',
+  'kopi',
+  'night',
+  'mod',
+  'keycard',
+];
 
 const TWIST_DATES = [
   '2026-12-07', // mon_warmup
@@ -237,4 +246,59 @@ describe('toPublicCase serializer + leak protection (A-06)', () => {
       }
     }
   });
+
+  it('keeps initial scene object (id, objectId) multiset identical and naming neutral across 500 cases per twist', () => {
+    for (const date of TWIST_DATES) {
+      let expectedMultiset: string | null = null;
+      const seenOrders = new Set<string>();
+      const seenAsEvidence = new Set<string>();
+      const seenAsDecoy = new Set<string>();
+
+      for (let i = 0; i < 500; i++) {
+        const c = generateCase({
+          secret: `a06-neutral-seed-${i}`,
+          subredditId: 't5_neutral',
+          subredditName: 'r/NeutralTest',
+          date,
+        });
+        const pub: PublicCase = toPublicCase(c);
+        expect(pub.sceneObjects).toHaveLength(7);
+
+        const multiset = pub.sceneObjects
+          .map((o) => `${o.id}|${o.objectId}`)
+          .sort()
+          .join(',');
+        if (expectedMultiset === null) {
+          expectedMultiset = multiset;
+        } else {
+          expect(multiset).toBe(expectedMultiset);
+        }
+
+        seenOrders.add(pub.sceneObjects.map((o) => o.id).join(','));
+
+        for (const obj of c.sceneObjects) {
+          if (obj.kind === 'evidence') {
+            seenAsEvidence.add(obj.objectId);
+          } else {
+            seenAsDecoy.add(obj.objectId);
+          }
+          // Neither id nor objectId should equal or contain an EvidenceKind
+          // (ensuring naming cannot correlate with evidence).
+          const idLower = obj.id.toLowerCase();
+          const objectIdLower = obj.objectId.toLowerCase();
+          for (const kind of EVIDENCE_KINDS) {
+            expect(idLower.includes(kind)).toBe(false);
+            expect(objectIdLower.includes(kind)).toBe(false);
+          }
+        }
+      }
+
+      // Display order is shuffled by the case rng, not fixed.
+      expect(seenOrders.size).toBeGreaterThan(10);
+      // Every evidence-bearing objectId also appears empty/decoy in other cases.
+      for (const objectId of seenAsEvidence) {
+        expect(seenAsDecoy.has(objectId)).toBe(true);
+      }
+    }
+  }, 30_000);
 });
