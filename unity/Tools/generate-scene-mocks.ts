@@ -1,7 +1,7 @@
 import { strict as assert } from 'node:assert';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { generateCase } from '../../src/server/core/caseGenerator';
-import { ask, createSession, inspect } from '../../src/server/core/engine';
+import { ask, createSession, inspect, refute } from '../../src/server/core/engine';
 import { toPublicCase } from '../../src/server/core/toPublicCase';
 import type { InitResponse } from '../../src/shared/types/api';
 
@@ -39,4 +39,17 @@ for (const name of ['init', 'init.wed']) {
     return result.response;
   });
   writeFileSync(new URL(`interviews-${init.case.date}.json`, output), JSON.stringify(interviews, null, 2) + '\n');
+
+  const full = { ...session, askedSuspectIds: init.case.suspects.map(s => s.id),
+    inspectedObjectIds: init.case.sceneObjects.map(o => o.id) };
+  const matches = dailyCase.evidence.flatMap(evidence => {
+    if (!evidence.refutes || evidence.fake) return [];
+    const target = dailyCase.statements.find(statement => statement.id === evidence.refutes);
+    if (!target) return [];
+    const heard = { ...full, refutedStatementIds: target.unlockedByStmtId ? [target.unlockedByStmtId] : [] };
+    const result = refute(dailyCase, heard, target.id, evidence.id, init.session.startedAt);
+    if (!result.ok || !result.response.correct) throw new Error(`Invalid fixture match for ${target.id}`);
+    return [{ StatementId: target.id, EvidenceId: evidence.id, Bonus: result.response.newStatement }];
+  });
+  writeFileSync(new URL(`matches-${init.case.date}.json`, output), JSON.stringify(matches, null, 2) + '\n');
 }

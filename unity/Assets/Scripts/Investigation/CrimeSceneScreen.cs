@@ -46,9 +46,15 @@ namespace CaseClosed.Investigation
         private static extern int CaseClosedReducedMotion();
 #endif
 
+        private StudioAudio audioCues;
+
+        private void OnDestroy() => audioCues?.Release();
+
         private void Awake()
         {
             bridge = GetComponent<DevvitBridge>();
+            if (FindFirstObjectByType<AudioListener>() == null) gameObject.AddComponent<AudioListener>();
+            audioCues = new StudioAudio(gameObject);
             display = TMP_FontAsset.CreateFontAsset(Resources.Load<Font>("CrimeScene/Oswald-600-latin"));
             body = TMP_FontAsset.CreateFontAsset(Resources.Load<Font>("CrimeScene/WorkSans-400-latin"));
 #if UNITY_WEBGL && !UNITY_EDITOR
@@ -124,6 +130,7 @@ namespace CaseClosed.Investigation
                     prop.Shadow = Node("Contact", prop.Button.transform);
                     prop.Shadow.gameObject.AddComponent<ContactShadow>().raycastTarget = false;
                     prop.Image = Art(item.ObjectId, prop.Button.transform);
+                    prop.Image.raycastTarget = true;
                     prop.Button.interactable = !closed;
                     props.Add(prop);
                 }
@@ -180,7 +187,11 @@ namespace CaseClosed.Investigation
                 bool added = progress.Apply(result);
                 if (selectedSearch == prop) selectedSearch = null;
                 if (result.Evidence == null) report.text = prop.Name + " · " + Localized(result.Text, "ui.scene.decoy");
-                else ReadEvidence(result.Evidence);
+                else
+                {
+                    ReadEvidence(result.Evidence);
+                    if (added) audioCues.Play(StudioAudio.Cue.Paper);
+                }
                 if (Remaining() == 0) journal = true;
                 UpdateDesk();
                 ClearMotion();

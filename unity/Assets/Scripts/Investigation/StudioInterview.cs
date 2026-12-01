@@ -1,5 +1,4 @@
 using System;
-using System.Collections;
 using System.Collections.Generic;
 using CaseClosed.Api;
 using TMPro;
@@ -14,7 +13,6 @@ namespace CaseClosed.Investigation
     {
         private readonly Dictionary<string, PublicStatement[]> interviews = new();
         private readonly List<Button> interviewOrder = new();
-        private readonly List<TMP_Text> transcript = new();
         private PublicSuspect[] suspects = Array.Empty<PublicSuspect>();
         private PublicSuspect speaker;
         private RectTransform booth, interviewPage, transcriptView, transcriptPaper;
@@ -31,6 +29,7 @@ namespace CaseClosed.Investigation
         {
             enterBooth = Control("Interviews", header, Brass, () =>
             {
+                audioCues.Play(StudioAudio.Cue.Dial);
                 booth.gameObject.SetActive(true);
                 DrawInterview();
                 EventSystem.current.SetSelectedGameObject(leaveBooth.gameObject);
@@ -44,6 +43,11 @@ namespace CaseClosed.Investigation
         private void LoadInterview(InitResponse init)
         {
             suspects = init.Case.Suspects;
+            credibility = init.Session.Credibility;
+            maxCredibility = init.Session.MaxCredibility;
+            challenge = null;
+            exhibit = null;
+            feedback = null;
             interviews.Clear();
             foreach (var person in suspects)
             {
@@ -65,7 +69,7 @@ namespace CaseClosed.Investigation
             if (booth.gameObject.activeSelf && speaker != null) DrawInterview();
         }
 
-        private void DrawInterview(bool reveal = false)
+        private void DrawInterview(bool reveal = false, bool bonusOnly = false)
         {
             FinishTyping();
             if (interviewPage != null)
@@ -74,7 +78,7 @@ namespace CaseClosed.Investigation
                 Destroy(interviewPage.gameObject);
             }
             interviewOrder.Clear();
-            transcript.Clear();
+            speech.Clear();
             float w = layout.PanelWidth, h = Screen.height;
             bool landscape = w >= 610 || (w >= 490 && h < 460);
             interviewPage = Node("Interview desk", booth);
@@ -82,11 +86,14 @@ namespace CaseClosed.Investigation
             leaveBooth = InterviewControl(interviewPage, "back", new Rect(12, 6, 100, 44), Paper, () =>
             {
                 FinishTyping();
+                challenge = null;
+                exhibit = null;
                 booth.gameObject.SetActive(false);
                 EventSystem.current.SetSelectedGameObject(enterBooth.gameObject);
             });
-            Place(Label(interviewPage, display, 26, Paper, Interview("open"), TextAlignmentOptions.Right).rectTransform,
-                123, 3, w - 137, 49);
+            Place(Label(interviewPage, display, 26, Paper, Interview("open"), TextAlignmentOptions.Center).rectTransform,
+                114, 3, w - 223, 49);
+            leaveBooth.interactable = !submitting;
 
             float cell = (w - 24) / suspects.Length;
             for (int i = 0; i < suspects.Length; i++)
@@ -96,6 +103,10 @@ namespace CaseClosed.Investigation
                 var card = Control(person.Name, interviewPage, selected ? Brass : ConsoleGreen, () =>
                 {
                     if (pending) return;
+                    challenge = null;
+                    exhibit = null;
+                    feedback = null;
+                    audioCues.Play(StudioAudio.Cue.Dial);
                     speaker = person;
                     interviewError = null;
                     DrawInterview();
@@ -108,8 +119,17 @@ namespace CaseClosed.Investigation
                     TextAlignmentOptions.Center).rectTransform, 3, 52, cell - 10, 29);
             }
 
+            var soundButton = InterviewControl(interviewPage, audioCues.Muted ? "soundOff" : "soundOn",
+                new Rect(w - 107, 6, 95, 44), ConsoleGreen, () =>
+                {
+                    audioCues.Toggle();
+                    DrawInterview();
+                    if (keyboard) EventSystem.current.SetSelectedGameObject(interviewOrder[1 + suspects.Length].gameObject);
+                });
+            soundButton.GetComponentInChildren<TMP_Text>().color = Paper;
+
             float rail = landscape ? Mathf.Min(270, w * .37f) : w;
-            float portraitHeight = landscape ? h - 228 : Mathf.Clamp(h * .29f, 108, 220);
+            float portraitHeight = landscape ? h - 228 : Mathf.Clamp(h * .20f, 68, 148);
             var wall = Box("Sound booth wall", interviewPage, ConsoleGreen);
             Place(wall, 12, 149, rail - 24, portraitHeight);
             for (int i = 0; i < 8; i++)
@@ -121,53 +141,62 @@ namespace CaseClosed.Investigation
             float ty = landscape ? 149 : 155 + portraitHeight;
             float tw = w - tx - 12;
             float th = Mathf.Max(68, h - ty - 64);
-            var paper = Box("Transcript", interviewPage, Paper);
+            var paper = Box("Transcript", interviewPage, ChatBackground);
             Place(paper, tx, ty, tw, th);
-            Place(Label(paper, display, 22, Ink, speaker.Name).rectTransform, 13, 2, tw - 26, 41);
-            Place(Box("Transcript rule", paper, Rule), 13, 43, tw - 26, 1);
-            transcriptView = Box("Transcript viewport", paper, Paper, true);
-            Place(transcriptView, 0, 48, tw, th - 48);
+            Place(Label(paper, display, 20, Paper, challenge == null ? speaker.Name : Interview("pickEvidence")).rectTransform,
+                13, 2, tw - 145, 39);
+            Place(Label(paper, display, 14, Brass, Interview("credibility") + "  " + credibility + "/" + maxCredibility,
+                TextAlignmentOptions.Right).rectTransform, tw - 127, 2, 114, 39);
+            Place(Box("Transcript rule", paper, ConsoleGreen), 12, 42, tw - 24, 1);
+            transcriptView = Box("Transcript viewport", paper, ChatBackground, true);
+            Place(transcriptView, 0, 46, tw, th - 46);
             transcriptView.gameObject.AddComponent<RectMask2D>();
             transcriptScroll = transcriptView.gameObject.AddComponent<ScrollRect>();
             transcriptScroll.horizontal = false;
             transcriptScroll.movementType = ScrollRect.MovementType.Clamped;
             transcriptScroll.viewport = transcriptView;
-            transcriptPaper = Node("Statements", transcriptView);
+            transcriptPaper = Node("Messages", transcriptView);
             transcriptScroll.content = transcriptPaper;
-            float y = 0;
-            if (interviews.TryGetValue(speaker.Id, out var statements))
+            float y = 5;
+            interviews.TryGetValue(speaker.Id, out var statements);
+            if (challenge != null)
+                y = DrawExhibits(y, tw);
+            else if (statements != null || pending)
             {
-                foreach (var statement in statements)
-                    y += AddStatement(StatementText(statement), y, tw);
+                y += ChatBubble(Interview("prompt"), y, tw, detective: true);
+                if (statements != null)
+                {
+                    foreach (var statement in statements)
+                        y += ChatBubble(StatementText(statement), y, tw, statement: statement);
+                }
+                else y += ChatBubble(Interview("waiting"), y, tw);
             }
-            else if (interviewError != null)
-                y += AddStatement(Interview(interviewError), y, tw);
-            Place(transcriptPaper, 0, 0, tw, Mathf.Max(th - 48, y));
-            string action = closed ? "closed" : statements != null ? "recorded" : pending ? "waiting" :
-                interviewError != null ? "retry" : "ask";
-            askButton = InterviewControl(interviewPage, action, new Rect(tx, h - 53, tw, 44), Brass, InterviewSpeaker);
+            if (interviewError != null || feedback != null)
+                y += ChatBubble(feedback ?? Interview(interviewError), y, tw, detective: true);
+            Place(transcriptPaper, 0, 0, tw, Mathf.Max(th - 46, y));
+
+            float actionWidth = challenge == null ? tw : tw - 104;
+            string action = challenge != null ? (submitting ? "waiting" : "submit") : closed ? "closed" :
+                statements != null ? "recorded" : pending ? "waiting" : interviewError != null ? "retry" : "ask";
+            Action act = challenge == null ? InterviewSpeaker : SubmitChallenge;
+            askButton = InterviewControl(interviewPage, action, new Rect(tx, h - 53, actionWidth, 44), Brass, act);
             askText = askButton.GetComponentInChildren<TMP_Text>();
-            askButton.interactable = !closed && statements == null && !pending;
-            if (!reduced && reveal && transcript.Count != 0)
+            askButton.interactable = !closed && !pending && (challenge == null ? statements == null : exhibit != null);
+            if (challenge != null)
+                InterviewControl(interviewPage, "cancel", new Rect(tx + actionWidth + 6, h - 53, 98, 44), Paper, () =>
+                {
+                    if (submitting) return;
+                    challenge = null;
+                    exhibit = null;
+                    DrawInterview();
+                });
+            if (!reduced && reveal && speech.Count != 0)
             {
                 askText.text = Interview("skip");
                 askButton.interactable = true;
-                typing = StartCoroutine(TypeTranscript());
+                typing = StartCoroutine(AnimateSpeech(bonusOnly ? speech.Count - 1 : 0));
             }
         }
-
-        private float AddStatement(string text, float y, float width)
-        {
-            var label = Label(transcriptPaper, body, 17, Ink, text, TextAlignmentOptions.TopLeft);
-            label.enableAutoSizing = false;
-            label.fontSize = 17;
-            float height = Mathf.Ceil(label.GetPreferredValues(text, width - 48, 0).y) + 16;
-            Place(Box("Quote mark", transcriptPaper, Stamp), 14, y + 4, 3, 15);
-            Place(label.rectTransform, 25, y + 3, width - 48, height);
-            transcript.Add(label);
-            return height;
-        }
-
         private string StatementText(PublicStatement statement)
         {
             if (statement.Text.Params == null) return copy.T(statement.Text);
@@ -185,10 +214,12 @@ namespace CaseClosed.Investigation
                 FinishTyping();
                 askButton.interactable = false;
                 askText.text = Interview("recorded");
+                ScrollToLatest();
                 return;
             }
             if (pending || closed || interviews.ContainsKey(speaker.Id)) return;
             var person = speaker;
+            audioCues.Play(StudioAudio.Cue.Dial);
             pending = true;
             interviewError = null;
             DrawInterview();
@@ -229,32 +260,18 @@ namespace CaseClosed.Investigation
             }
         }
 
-        private IEnumerator TypeTranscript()
-        {
-            foreach (var line in transcript) line.maxVisibleCharacters = 0;
-            foreach (var line in transcript)
-            {
-                line.ForceMeshUpdate();
-                for (float chars = 0; chars < line.textInfo.characterCount; chars += Time.unscaledDeltaTime * 75)
-                {
-                    line.maxVisibleCharacters = (int)chars;
-                    yield return null;
-                }
-                line.maxVisibleCharacters = int.MaxValue;
-            }
-            typing = null;
-            askButton.interactable = false;
-            askText.text = Interview("recorded");
-        }
-
         private void FinishTyping()
         {
             if (typing == null) return;
             StopCoroutine(typing);
             typing = null;
-            foreach (var line in transcript) line.maxVisibleCharacters = int.MaxValue;
+            foreach (var (text, group) in speech)
+            {
+                text.maxVisibleCharacters = int.MaxValue;
+                group.alpha = 1;
+                group.transform.localScale = Vector3.one;
+            }
         }
-
         private Button InterviewControl(Transform parent, string key, Rect rect, Color fill, Action action)
         {
             var button = Control(Interview(key), parent, fill, action);

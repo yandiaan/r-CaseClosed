@@ -52,6 +52,8 @@ namespace CaseClosed.Investigation
             var rect = Box(name, parent, color, true);
             var button = rect.gameObject.AddComponent<Button>();
             button.targetGraphic = rect.GetComponent<Image>();
+            // Transparent hotspots still need to participate in UI raycasts.
+            button.targetGraphic.canvasRenderer.cullTransparentMesh = false;
             button.navigation = new Navigation { mode = Navigation.Mode.None };
             button.onClick.AddListener(() => action());
             return button;

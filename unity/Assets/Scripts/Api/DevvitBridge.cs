@@ -23,6 +23,15 @@ namespace CaseClosed.Api
         private readonly List<string> mockInspected = new();
         private InspectResponse[] mockScene;
         private readonly Dictionary<string, AskResponse> mockInterviews = new();
+        private sealed class MockMatch
+        {
+            [JsonProperty] public string StatementId;
+            [JsonProperty] public string EvidenceId;
+            [JsonProperty] public PublicStatement Bonus;
+        }
+        private MockMatch[] mockMatches;
+        private readonly List<string> mockRefuted = new();
+        private int mockCredibility;
 #endif
 
         public async Awaitable<InitResponse> Init()
@@ -35,6 +44,9 @@ namespace CaseClosed.Api
                 mockInspected.Clear();
                 mockScene = null;
                 mockInterviews.Clear();
+                mockMatches = null;
+                mockRefuted.Clear();
+                mockCredibility = response.Session.Credibility;
             }
             if (USE_MOCK)
             {
@@ -64,6 +76,8 @@ namespace CaseClosed.Api
                     statements.AddRange(interview.Statements);
                 response.Session.AskedSuspectIds = new List<string>(mockInterviews.Keys).ToArray();
                 response.Session.Statements = statements.ToArray();
+                response.Session.Credibility = mockCredibility;
+                response.Session.RefutedStatementIds = mockRefuted.ToArray();
                 response.Session.InspectedObjectIds = mockInspected.ToArray();
             }
 #endif
@@ -131,8 +145,57 @@ namespace CaseClosed.Api
             return await Send<AskResponse>("ask", body, null);
         }
 
-        public Awaitable<RefuteResponse> Refute(RefuteRequest body) =>
-            Send<RefuteResponse>("refute", body, RefuteMock);
+        public async Awaitable<RefuteResponse> Refute(RefuteRequest body)
+        {
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+            if (USE_MOCK)
+            {
+                if (mockNoCredibility || mockCredibility <= 0)
+                    throw new ApiRequestException("NO_CREDIBILITY", 409, "No credibility remaining.");
+                AskResponse interview = null;
+                PublicStatement statement = null;
+                foreach (var heard in mockInterviews.Values)
+                {
+                    statement = Array.Find(heard.Statements, entry => entry.Id == body.StatementId);
+                    if (statement == null) continue;
+                    interview = heard;
+                    break;
+                }
+                if (statement == null || mockScene == null || !Array.Exists(mockScene, entry =>
+                    entry.Evidence?.Id == body.EvidenceId && mockInspected.Contains(entry.ObjectId)))
+                    throw new ApiRequestException("INVALID_ACTION_ORDER", 409, "Hear the statement and find the evidence first.");
+                if (mockRefuted.Contains(statement.Id))
+                    throw new ApiRequestException("ALREADY_REFUTED", 409, "This statement has already been challenged.");
+                if (mockMatches == null)
+                {
+                    var json = await SharedJson.Read("scene-mocks/matches-" + mockDate + ".json");
+                    mockMatches = json == null ? null : JsonConvert.DeserializeObject<MockMatch[]>(json);
+                    if (mockMatches == null)
+                        throw new ApiRequestException("MOCK_NOT_FOUND", 0, "Missing generated evidence matches.");
+                }
+                var match = mockCorrectRefute ? Array.Find(mockMatches, row =>
+                    row.StatementId == body.StatementId && row.EvidenceId == body.EvidenceId) : null;
+                if (match == null) mockCredibility--;
+                else
+                {
+                    statement.Refuted = true;
+                    mockRefuted.Add(statement.Id);
+                    if (match.Bonus != null)
+                    {
+                        var heard = new List<PublicStatement>(interview.Statements) { match.Bonus };
+                        interview.Statements = heard.ToArray();
+                    }
+                }
+                return new RefuteResponse
+                {
+                    V = 1, Correct = match != null, Credibility = mockCredibility,
+                    NewStatement = match?.Bonus,
+                    Feedback = new LocText { Key = match == null ? "case.refute.wrong" : "case.refute.correct" }
+                };
+            }
+#endif
+            return await Send<RefuteResponse>("refute", body, null);
+        }
 
         public Awaitable<AccuseResponse> Accuse(AccuseRequest body) =>
             Send<AccuseResponse>("accuse", body, AccuseMock);
@@ -202,12 +265,10 @@ namespace CaseClosed.Api
 
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
         private string InitMock => mockWednesday ? "init.wed" : "init";
-        private string RefuteMock => mockNoCredibility ? "error" : mockCorrectRefute ? "refute.correct" : "refute.wrong";
         private string AccuseMock => "accuse." + mockAccusation.ToString().ToLowerInvariant();
 
 #else
         private const string InitMock = null;
-        private const string RefuteMock = null;
         private const string AccuseMock = null;
 #endif
     }

@@ -46,5 +46,16 @@
   "ui.interview.reopen": "Return to the crime scene to reopen the case.",
   "ui.interview.retry": "Retry interview",
   "ui.interview.skip": "Show full testimony",
-  "ui.interview.waiting": "Listening…"
+  "ui.interview.waiting": "Listening…",
+  "ui.interview.cancel": "Cancel",
+  "ui.interview.challenge": "Challenge",
+  "ui.interview.challengeError": "Could not submit the challenge. Check your connection and try again.",
+  "ui.interview.credibility": "Credibility",
+  "ui.interview.noEvidence": "Find a clue at the crime scene first.",
+  "ui.interview.outOfCredibility": "No credibility left.",
+  "ui.interview.pickEvidence": "Choose evidence",
+  "ui.interview.prompt": "Tell me what you remember.",
+  "ui.interview.submit": "Present evidence",
+  "ui.interview.soundOff": "Sound off",
+  "ui.interview.soundOn": "Sound on"
 }
