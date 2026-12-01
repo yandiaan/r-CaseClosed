@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, height=device-height, initial-scale=1.0, user-scalable=no, shrink-to-fit=yes"
+    />
+    <title>r/CaseClosed</title>
+    <style>
+      html,
+      body {
+        margin: 0;
+        padding: 0;
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+        background: #141210;
+        color: #f4efe6;
+        font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      }
+
+      #unity-container {
+        position: fixed;
+        inset: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+
+      #unity-canvas {
+        width: 100%;
+        height: 100%;
+        background: #141210;
+      }
+
+      #unity-loading-bar {
+        position: absolute;
+        display: none;
+        flex-direction: column;
+        align-items: center;
+        gap: 12px;
+        width: min(280px, 75vw);
+      }
+
+      #unity-progress-bar-empty {
+        width: 100%;
+        height: 8px;
+        border-radius: 999px;
+        background: rgba(244, 239, 230, 0.18);
+        overflow: hidden;
+      }
+
+      #unity-progress-bar-full {
+        width: 0%;
+        height: 100%;
+        background: #c83e2b;
+        transition: width 120ms ease-out;
+      }
+
+      #unity-warning {
+        position: absolute;
+        top: 12px;
+        left: 12px;
+        right: 12px;
+        display: none;
+        font-size: 13px;
+        z-index: 10;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="unity-container">
+      <canvas id="unity-canvas" width="960" height="600" tabindex="-1"></canvas>
+      <div id="unity-loading-bar">
+        <div id="unity-loading-label">Loading CaseClosed...</div>
+        <div id="unity-progress-bar-empty">
+          <div id="unity-progress-bar-full"></div>
+        </div>
+      </div>
+      <div id="unity-warning"></div>
+    </div>
+    <script type="module" src="script.ts"></script>
+  </body>
+</html>
