@@ -172,7 +172,7 @@ namespace CaseClosed.Investigation
                 else y += ChatBubble(Interview("waiting"), y, tw);
             }
             if (interviewError != null || feedback != null)
-                y += ChatBubble(feedback ?? Interview(interviewError), y, tw, detective: true);
+                y += ChatBubble(feedback ?? Interview(interviewError), y, tw, detective: true, showSpeaker: false);
             Place(transcriptPaper, 0, 0, tw, Mathf.Max(th - 46, y));
 
             float actionWidth = challenge == null ? tw : tw - 104;

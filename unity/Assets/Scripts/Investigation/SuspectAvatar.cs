@@ -9,6 +9,11 @@ namespace CaseClosed.Investigation
     internal sealed class SuspectAvatar : MaskableGraphic
     {
         private SuspectLook look;
+        private bool detective;
+        private static readonly SuspectLook DetectiveLook = new()
+        {
+            Skin = "#c48963", Hair = "#2f202d", Shirt = "#526753", Style = 0
+        };
         private static readonly Color Ink = new Color32(42, 30, 37, 255);
         private static readonly Color Cream = new Color32(243, 218, 166, 255);
         private static readonly Color Copper = new Color32(183, 116, 78, 255);
@@ -18,6 +23,12 @@ namespace CaseClosed.Investigation
             look = value;
             raycastTarget = false;
             SetVerticesDirty();
+        }
+
+        internal void SetDetective()
+        {
+            detective = true;
+            SetLook(DetectiveLook);
         }
 
         protected override void OnPopulateMesh(VertexHelper mesh)
@@ -52,6 +63,11 @@ namespace CaseClosed.Investigation
             Poly(mesh, shade, new(84, 83), new(89, 103), new(78, 103));
             Poly(mesh, Ink, new(72, 111), new(95, 111), new(87, 115), new(77, 114));
 
+            if (detective)
+            {
+                DrawDetectiveDetails(mesh);
+                return;
+            }
             if (look.Acc == 1)
             {
                 Frame(mesh, 52);
@@ -64,6 +80,37 @@ namespace CaseClosed.Investigation
                 Line(mesh, new(130, 148), new(130, 167), 2);
                 Oval(mesh, new(130, 171), new(5, 4), Cream);
             }
+        }
+
+        private void DrawDetectiveDetails(VertexHelper mesh)
+        {
+            Color brass = new Color32(246, 192, 107, 255);
+            Color felt = new Color32(78, 69, 66, 255);
+            Color band = new Color32(119, 56, 62, 255);
+
+            // A low felt crown and brim stay recognizable at chat-avatar size.
+            Poly(mesh, Ink, new(23, 53), new(40, 45), new(51, 18), new(75, 12),
+                new(110, 18), new(123, 42), new(142, 49), new(139, 59), new(86, 66), new(27, 61));
+            Poly(mesh, felt, new(43, 47), new(55, 21), new(76, 16), new(106, 22), new(118, 45));
+            Poly(mesh, band, new(46, 40), new(115, 36), new(119, 46), new(42, 51));
+            Poly(mesh, felt, new(27, 53), new(123, 46), new(137, 51), new(128, 56), new(75, 61), new(29, 58));
+
+            // Brass monocle over the nearer eye, with the chain clipped to the coat.
+            Vector2 center = new(65, 86);
+            const int steps = 16;
+            for (int i = 0; i < steps; i++)
+            {
+                float a = 2 * Mathf.PI * i / steps;
+                float b = 2 * Mathf.PI * (i + 1) / steps;
+                Vector2 from = new(Mathf.Cos(a), Mathf.Sin(a));
+                Vector2 to = new(Mathf.Cos(b), Mathf.Sin(b));
+                Poly(mesh, brass, center + from * 17, center + to * 17,
+                    center + to * 13, center + from * 13);
+            }
+            Line(mesh, new(52, 97), new(48, 117), 3, brass);
+            Line(mesh, new(48, 117), new(50, 139), 3, brass);
+            Line(mesh, new(50, 139), new(61, 151), 3, brass);
+            Oval(mesh, new(61, 151), new(5, 5), brass);
         }
 
         private void DrawHair(VertexHelper m, Color hair)

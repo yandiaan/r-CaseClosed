@@ -47,10 +47,11 @@ namespace CaseClosed.Investigation
             image.type = Image.Type.Sliced;
         }
 
-        private float ChatBubble(string text, float y, float width, bool detective = false, PublicStatement statement = null)
+        private float ChatBubble(string text, float y, float width, bool detective = false, PublicStatement statement = null, bool showSpeaker = true)
         {
-            float bubbleWidth = Mathf.Min(510, width - 62);
-            float x = detective ? width - bubbleWidth - 14 : 46;
+            const int avatarRail = 50;
+            float bubbleWidth = Mathf.Min(510, width - avatarRail - 16);
+            float x = detective ? width - bubbleWidth - avatarRail : avatarRail;
             var fill = detective ? Brass : Paper;
             Button button = null;
             RectTransform bubble;
@@ -75,11 +76,17 @@ namespace CaseClosed.Investigation
             if (canChallenge)
                 Place(Label(bubble, display, 13, Stamp, Interview("challenge")).rectTransform, 13, height - 26, bubbleWidth - 24, 21);
 
-            if (!detective)
+            if (showSpeaker && detective)
             {
-                DrawAvatar(transcriptPaper, speaker, 7, y + 1, 35, 42);
-                if (statement != null) speech.Add((label, bubble.gameObject.AddComponent<CanvasGroup>()));
+                var avatar = Node("Detective portrait", transcriptPaper);
+                Place(avatar, width - 46, y + 1, 40, 46);
+                avatar.gameObject.AddComponent<SuspectAvatar>().SetDetective();
             }
+            else if (showSpeaker)
+                DrawAvatar(transcriptPaper, speaker, 7, y + 1, 37, 43);
+
+            if (statement != null)
+                speech.Add((label, bubble.gameObject.AddComponent<CanvasGroup>()));
             return height + 8;
         }
 
