@@ -340,6 +340,7 @@ describe('score.ts — PRD 2.4 server-side scoring', () => {
     const startedAt = 1_700_000_000_000;
     const keyEvId = c.keyEvidenceIds[0]!;
     const keyEv = c.evidence.find((e) => e.id === keyEvId)!;
+    const keyObj = c.sceneObjects.find((o) => o.evidenceId === keyEvId)!;
     const keyStmtId = keyEv.refutes!;
     const fakeEv = c.evidence.find((e) => e.fake === true)!;
     const nonKeyStmt = c.statements.find(
@@ -363,6 +364,14 @@ describe('score.ts — PRD 2.4 server-side scoring', () => {
       shared: false,
       result: null,
       log: [
+        // Legitimate inspect of key evidence hotspot before accuse
+        {
+          t: startedAt + 1_000,
+          type: 'inspect',
+          objectId: keyObj.id,
+          evidenceId: keyEvId,
+          ok: true,
+        },
         // Forged ok:true using fake evidence against keyStmtId -> must count as WRONG refute!
         {
           t: startedAt + 5_000,
@@ -432,6 +441,64 @@ describe('score.ts — PRD 2.4 server-side scoring', () => {
       multiplier: 1,
     });
     expect(evaluated.score).toBe(1240);
+  });
+
+  it('denies PERFECT when replaying a forged log that accuses with keyEvidenceId without an earlier inspect', () => {
+    const c = makeTuesdayCase();
+    const startedAt = 1_700_000_000_000;
+    const keyEvId = c.keyEvidenceIds[0]!;
+    const keyObj = c.sceneObjects.find((o) => o.evidenceId === keyEvId)!;
+    const decoyObj = c.sceneObjects.find((o) => o.kind === 'decoy')!;
+
+    // Forged log: decoy inspect with forged evidenceId + accuse before real inspect
+    const forged: SessionRecord = {
+      schemaVersion: 1,
+      caseKey: `${c.subredditId}:${c.date}`,
+      date: c.date,
+      startedAt,
+      inspectedObjectIds: [keyObj.id], // tampered summary field
+      askedSuspectIds: [],
+      refutedStatementIds: [],
+      credibility: 3,
+      triesLeft: 3,
+      wrongAccusations: [],
+      done: true,
+      finishedAt: startedAt + 50_000,
+      shared: false,
+      result: null,
+      log: [
+        // Decoy hotspot with forged evidenceId must not count as finding keyEvId
+        {
+          t: startedAt + 10_000,
+          type: 'inspect',
+          objectId: decoyObj.id,
+          evidenceId: keyEvId,
+          ok: true,
+        },
+        {
+          t: startedAt + 50_000,
+          type: 'accuse',
+          culpritIds: c.culprits,
+          method: c.method,
+          keyEvidenceId: keyEvId,
+          ok: true,
+        },
+        // Inspecting after the accuse entry must not retroactively grant PERFECT
+        {
+          t: startedAt + 60_000,
+          type: 'inspect',
+          objectId: keyObj.id,
+          evidenceId: keyEvId,
+          ok: true,
+        },
+      ],
+    };
+
+    const evaluated = evaluateSessionScore(c, forged);
+    expect(evaluated.outcome).toBe('CASE_CLOSED');
+    expect(evaluated.scoreBreakdown.perfectBonus).toBe(0);
+    // base 1000 + timeBonus (300 - 2*50 = 200) = 1200 (no +300 perfect bonus)
+    expect(evaluated.score).toBe(1200);
   });
 
   it('returns 0 score and 0 base for an unfinished session', () => {
