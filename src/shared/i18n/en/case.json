@@ -112,5 +112,13 @@
 
   "case.result.CASE_CLOSED": "Case Closed",
   "case.result.PERFECT": "Perfect Case",
-  "case.result.COLD_CASE": "Cold Case"
+  "case.result.COLD_CASE": "Cold Case",
+
+  "case.recap.header": "Case #{caseNo} Recap: {title}",
+  "case.recap.solved_rate": "Solved: {rate}% of {finished} detectives",
+  "case.recap.wrong_accuse": "Most wrongly accused: {suspect} ({count}x)",
+  "case.recap.no_wrong_accuse": "Most wrongly accused: none",
+  "case.recap.top_detective": "Top detective: {detective} ({score} pts)",
+  "case.recap.top_detective_timed": "Top detective: {detective} ({score} pts, {seconds}s)",
+  "case.recap.no_top_detective": "Top detective: no solves yet"
 }
