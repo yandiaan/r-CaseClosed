@@ -308,7 +308,7 @@
 .daily-brief {
   min-height: 96px; display: flex; align-items: end; gap: 7px; padding: 12px; color: #ffe5b8;
   background: linear-gradient(90deg,#1b312bf5 8%,#1b312bab 45%,#1b312b30),
-    url('../../unity/Design/locations/harbor-archive.jpg') right 61%/cover;
+    url('../../unity/Design/locations/detective-office.jpg') right 61%/cover;
   border-bottom: 4px solid #294239;
 }
 .daily-brief svg { width: 22px; height: 22px; margin-bottom: 4px; fill: none; stroke: currentColor; stroke-width: 1.5; }
