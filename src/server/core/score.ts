@@ -62,8 +62,12 @@ function replayScoreFromLog(
   const evById = new Map<string, Evidence>(
     c.evidence.map((ev) => [ev.id, ev]),
   );
+  const sceneObjById = new Map(
+    c.sceneObjects.map((obj) => [obj.id, obj]),
+  );
   const keyEvidenceSet = new Set(c.keyEvidenceIds);
 
+  const foundEvidenceIds = new Set<string>();
   const refutedStatementIds = new Set<string>();
   let credibility = MAX_CREDIBILITY;
   let triesLeft = MAX_TRIES;
@@ -76,6 +80,19 @@ function replayScoreFromLog(
   for (const entry of log) {
     if (outcome !== null) {
       break;
+    }
+
+    if (entry.type === 'inspect') {
+      const sceneObj = sceneObjById.get(entry.objectId);
+      if (
+        sceneObj &&
+        sceneObj.kind === 'evidence' &&
+        sceneObj.evidenceId !== undefined &&
+        evById.has(sceneObj.evidenceId)
+      ) {
+        foundEvidenceIds.add(sceneObj.evidenceId);
+      }
+      continue;
     }
 
     if (entry.type === 'refute') {
@@ -122,7 +139,8 @@ function replayScoreFromLog(
           entry.method.slot === c.method.slot;
         const keyEvidenceCorrect =
           entry.keyEvidenceId !== null &&
-          keyEvidenceSet.has(entry.keyEvidenceId);
+          keyEvidenceSet.has(entry.keyEvidenceId) &&
+          foundEvidenceIds.has(entry.keyEvidenceId);
         outcome = methodCorrect && keyEvidenceCorrect ? 'PERFECT' : 'CASE_CLOSED';
         finishedAt = entry.t;
       } else {
