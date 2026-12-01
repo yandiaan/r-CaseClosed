@@ -115,9 +115,9 @@ Di luar itu: stand-up 15 menit tiap pagi (kemarin, hari ini, blocker).
 
 | ID | Hari | Task | Depends | Definition of done |
 |---|---|---|---|---|
-| B-01 | D1 | [ ] Setup Unity 6 (Web), Force Text + Visible Meta, folder `unity/`, export pertama ke `src/client/public/Build` sesuai template | A-01 | Sample berjalan di `npm run dev` |
-| B-02 | D1 | [ ] Art direction: palet, 2 font (Latin Extended, di-subset), 1 mockup layar TKP | – | Disetujui A |
-| B-03 | D1 | [ ] Review `api.ts` + mock + format key i18n | A-02, A-05 | **S1**: kontrak dikunci |
+| B-01 | D1 | [~] Setup Unity 6 (Web), Force Text + Visible Meta, folder `unity/`, export pertama ke `src/client/public/Build` sesuai template. Sample sudah dimuat di Chromium lokal | A-01 | Sample berjalan di Reddit lewat `npm run dev` |
+| B-02 | D1 | [~] Art direction: palet, 2 font (Latin Extended, di-subset), 1 mockup layar TKP. [Draft siap direview](../unity/DESIGN.md) | – | Disetujui A |
+| B-03 | D1 | [~] Review `api.ts` + mock + format key i18n. Kontrak v1, mock, dan panduan API tersedia di dev | A-02, A-05 | **S1**: kontrak dikunci |
 | B-04 | D2 | [ ] `ApiTypes.cs` (cermin `api.ts` v1) + `DevvitBridge.cs` dengan flag `USE_MOCK` | B-03 | Bisa parse semua file mock |
 | B-05 | D2 | [ ] `StringTable.cs`: load `en/id` (`case.json` + `ui.json`), `T(key, params)`, fallback ke EN | B-03 | Key hilang tampil sebagai `[key]`, bukan crash |
 | B-06 | D2 | [ ] Sprite modular tersangka (kepala, rambut ×4, aksesori ×3, baju) + `SuspectAvatar` dari data `look` | B-02 | 4 tersangka mock tampil benar |
@@ -133,10 +133,10 @@ Di luar itu: stand-up 15 menit tiap pagi (kemarin, hari ini, blocker).
 | B-16 | D5 | [ ] Onboarding 3 langkah (hanya muncul di main pertama) + layar intro berkas kasus + label twist harian | B-13 | **S4** feature freeze |
 | B-17 | D6 | [ ] Juice & SFX: hover/tap feedback, partikel kertas, stempel, bunyi ketik (audio total ≤ 1 MB) | S4 | |
 | B-18 | D6 | [ ] Optimasi build ≤ 10 MB: sprite atlas, code stripping High, kompres tekstur | S4 | KPI K3 diuji di Android nyata |
-| B-19 | D6 | [ ] Loading screen HTML ringan di `index.html` sebelum Unity siap | B-18 | Tidak ada layar kosong saat loading |
+| B-19 | D6 | [~] Loading screen HTML ringan di `index.html` sebelum Unity siap | B-18 | Tidak ada layar kosong saat loading di Devvit |
 | B-20 | D7 | [ ] QA layout 360×640, 390×844, desktop; teks ID tidak terpotong | B-14 | Checklist §4 lulus |
 | B-21 | D7 | [ ] Bugfix dari playtest, export build final | A-24 | **S5** RC dikunci |
-| B-22 | D8 | [ ] Video demo 60–90 detik (EN) | S5 | Submit |
+| B-22 | D8 | [ ] Video demo opsional 45–55 detik (EN) | S5 | Tampilkan gameplay nyata dan sertakan tautan publik jika disertakan dalam submission |
 
 ---
 
