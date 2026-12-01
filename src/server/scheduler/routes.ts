@@ -4,7 +4,7 @@ import {
   reddit,
   type TaskResponse,
 } from '@devvit/web/server';
-import type { TriggerResponse } from '@devvit/web/shared';
+import type { TriggerResponse, UiResponse } from '@devvit/web/shared';
 import { createCaseStore, type CaseStore } from '../storage/caseStore';
 import { systemClock, todayUtc, type Clock } from '../storage/clock';
 import {
@@ -26,6 +26,7 @@ import {
 export const DAILY_POST_SCHEDULER_PATH = '/internal/scheduler/daily-post';
 export const DAILY_RECAP_SCHEDULER_PATH = '/internal/scheduler/daily-recap';
 export const ON_APP_INSTALL_TRIGGER_PATH = '/internal/on-app-install';
+export const CREATE_DAILY_POST_MENU_PATH = '/internal/menu/create-daily-post';
 
 export interface SubredditContext {
   subredditId: string;
@@ -77,6 +78,11 @@ function extractInstallErrorCode(err: unknown): string {
     }
   }
   return 'DAILY_POST_FAILED';
+}
+
+function buildRedditPostUrl(subredditName: string, postId: string): string {
+  const bareId = postId.replace(/^t3_/, '');
+  return `https://www.reddit.com/r/${encodeURIComponent(subredditName)}/comments/${encodeURIComponent(bareId)}/`;
 }
 
 /**
@@ -211,6 +217,73 @@ export function createSchedulerApp(deps: SchedulerAppDeps): Hono {
         date,
         postId: null,
         skippedReason: code,
+      };
+      return c.json(response, 200);
+    }
+  });
+
+  app.post(CREATE_DAILY_POST_MENU_PATH, async (c) => {
+    const date = todayUtc(clock);
+    try {
+      const sub = await getSubredditContext();
+      const result = await createDailyPost({
+        redis: deps.redis,
+        caseStore,
+        reddit: redditClient,
+        subredditId: sub.subredditId,
+        subredditName: sub.subredditName,
+        clock,
+      });
+
+      if (result.created) {
+        const label =
+          result.caseNo !== undefined
+            ? `Case #${result.caseNo} posted`
+            : "Today's case posted";
+        const navigateTo =
+          result.postUrl ??
+          (result.postId
+            ? buildRedditPostUrl(sub.subredditName, result.postId)
+            : undefined);
+        const response: UiResponse = {
+          showToast: { text: label, appearance: 'success' },
+          ...(navigateTo ? { navigateTo } : {}),
+        };
+        return c.json(response, 200);
+      }
+
+      if (result.postId) {
+        const response: UiResponse = {
+          showToast: {
+            text: "Today's case is already posted",
+            appearance: 'neutral',
+          },
+          navigateTo: buildRedditPostUrl(sub.subredditName, result.postId),
+        };
+        return c.json(response, 200);
+      }
+
+      const response: UiResponse = {
+        showToast: {
+          text: "Today's case is already being created",
+          appearance: 'neutral',
+        },
+      };
+      return c.json(response, 200);
+    } catch (err) {
+      const code = extractInstallErrorCode(err);
+      const message =
+        err instanceof Error && err.message ? err.message : String(err);
+      console.error(
+        `[menu/create-daily-post] Failed to create daily post for ${date} (${code}): ${message}`,
+      );
+
+      const toastText =
+        code === 'MISSING_SERVER_SECRET'
+          ? "Failed to create today's case: SERVER_SECRET is not configured."
+          : `Failed to create today's case: ${message}`;
+      const response: UiResponse = {
+        showToast: { text: toastText, appearance: 'neutral' },
       };
       return c.json(response, 200);
     }
