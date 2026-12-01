@@ -29,6 +29,13 @@ if (!canvas || !loading || !status || !progress || !retry) {
   throw new Error('CaseClosed WebGL host markup is incomplete.');
 }
 
+const isIndonesian = navigator.language.startsWith('id');
+const loadingText = isIndonesian ? 'Memuat' : 'Loading';
+status.textContent = loadingText + '\u2026';
+loading.setAttribute('aria-label', loadingText + ' CaseClosed');
+progress.setAttribute('aria-label', loadingText + ' CaseClosed');
+retry.textContent = isIndonesian ? 'Coba lagi' : 'Try again';
+
 mountPlayerMenu(document.querySelector<HTMLElement>('#player-slot')!, 'game');
 
 const buildUrl = './Build';
@@ -36,7 +43,8 @@ let failed = false;
 
 const showLoadError = () => {
   failed = true;
-  status.textContent = 'Could not open the case file.';
+  loading.dataset.failed = '';
+  status.textContent = isIndonesian ? 'Game gagal dimuat.' : 'Could not load the game.';
   progress.hidden = true;
   retry.hidden = false;
 };

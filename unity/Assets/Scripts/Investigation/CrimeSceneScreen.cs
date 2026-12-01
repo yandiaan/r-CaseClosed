@@ -68,7 +68,10 @@ namespace CaseClosed.Investigation
             header = Box("Station sign", panel, Ink);
             location = Label(header, display, 28, Paper, "CaseClosed");
             caseNo = Label(header, body, 13, Brass);
-            tally = Label(header, display, 19, Brass, "", TextAlignmentOptions.Right);
+            var headerEdge = Box("Station trim", header, Rule);
+            headerEdge.anchorMax = Vector2.one;
+            headerEdge.anchorMin = new Vector2(0, 1);
+            headerEdge.sizeDelta = new Vector2(0, 1);
             viewport = Box("Studio window", panel, Ink, true);
             viewport.gameObject.AddComponent<RectMask2D>();
             room = Art("Studio", viewport).rectTransform;
@@ -85,6 +88,7 @@ namespace CaseClosed.Investigation
             frame.gameObject.SetActive(false);
             status = Box("Observation", panel, ConsoleGreen);
             report = Label(status, body, 15, Paper, "Opening case…");
+            Place(Box("Note marker", status, Brass), 10, 12, 2, 18);
             panRail = Box("Pan track", viewport, ConsoleGreen);
             panThumb = Box("Visible area", panRail, Brass);
             desk = Box("Field notes", panel, Paper);
@@ -317,9 +321,8 @@ namespace CaseClosed.Investigation
             Place(root, 0, 0, width, height);
             Place(panel, (width - layout.PanelWidth) / 2, 0, layout.PanelWidth, height);
             Place(header, 0, 0, layout.PanelWidth, CrimeSceneLayout.Header);
-            Place(caseNo.rectTransform, 14, 2, layout.PanelWidth - 124, 19);
-            Place(location.rectTransform, 13, 16, layout.PanelWidth - 129, 36);
-            Place(tally.rectTransform, layout.PanelWidth - 182, 1, 56, 22);
+            Place(caseNo.rectTransform, 15, 3, layout.PanelWidth - 156, 19);
+            Place(location.rectTransform, 14, 17, layout.PanelWidth - 156, 34);
             Place((RectTransform)retry.transform, layout.PanelWidth - 102, 6, 94, 44);
             Place(viewport, layout.View);
             Place(room, layout.Room);
@@ -335,11 +338,11 @@ namespace CaseClosed.Investigation
             }
             pan.horizontal = layout.Room.width > layout.View.width + 1;
             pan.horizontalNormalizedPosition = offset;
-            Place(panRail, layout.View.width / 2 - 45, layout.View.height - 8, 90, 3);
+            Place(panRail, layout.View.width / 2 - 50, layout.View.height - 9, 100, 3);
             panRail.gameObject.SetActive(pan.horizontal);
             MoveThumb();
             Place(status, 0, layout.View.yMax, layout.View.width, CrimeSceneLayout.Status);
-            Place(report.rectTransform, 14, 1, layout.View.width - 28, CrimeSceneLayout.Status - 2);
+            Place(report.rectTransform, 21, 1, layout.View.width - 33, CrimeSceneLayout.Status - 2);
             Place(desk, layout.Desk);
             LayoutDesk();
             LayoutInterview();

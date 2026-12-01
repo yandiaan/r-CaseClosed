@@ -82,6 +82,10 @@
 .hub-accuse select { width: 100%; min-width: 0; min-height: 44px; border: 1px solid #a97c50; padding: 4px; border-radius: 2px; background: #fff0d3; color: #302820; font-size: 14px; }
 .game-host { display: grid; grid-template-rows: 50px minmax(0,1fr); }
 .game-host .player-slot { grid-row: 1; }
+.game-host .player-rail { background: #243530; color: #f7ddad; }
+.game-host .player-rail .player-rail-button { color: #f7ddad; }
+.game-host .player-rail .player-rail-button:hover,
+.game-host .player-rail .player-rail-button:focus-visible { background: #374c42; outline-color: #e8ba79; }
 .game-host .play-surface { grid-row: 2; position: relative; min-height: 0; }
 @media (max-width: 370px) {
   .player-rail { padding-inline: 2px; gap: 1px; }
@@ -206,10 +210,12 @@
 .player-dialog .mixer-channel input:focus-visible { outline-color: #ffd797; }
 .player-dialog .mixer-test { justify-self: start; }
 @media (min-width: 500px) { .hub-calendar { grid-template-columns: repeat(7,minmax(0,1fr)); } }
-@media (max-width: 480px) {
+@media (max-width: 520px) {
   .game-host .rail-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .game-host .player-rail { justify-content: center; gap: 7px; }
   .game-host .player-rail-button { padding-inline: 7px; }
+}
+@media (max-width: 480px) {
   .hub-identity { grid-template-columns: 54px minmax(0,1fr) auto; }
   .hub-identity img { width: 54px; height: 54px; }
 }

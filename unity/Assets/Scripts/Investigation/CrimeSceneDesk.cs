@@ -10,26 +10,34 @@ namespace CaseClosed.Investigation
     public sealed partial class CrimeSceneScreen
     {
         private Button searchTab, bookTab, hintButton;
-        private TMP_Text searchText, bookText, hintText, empty;
-        private RectTransform entries, underline, lens;
+        private TMP_Text searchText, bookText, bookCount, hintText, empty;
+        private RectTransform entries, underline, lens, track, fill;
         private readonly List<Button> entryButtons = new();
         private readonly List<Button> order = new();
         private bool keyboard;
 
+        private static readonly Color TilePaper = new Color32(255, 239, 209, 255);
+        private static readonly Color TileSelected = new Color32(250, 211, 150, 255);
+        private const float TabHeight = 46;
+
         private void BuildDesk()
         {
             searchTab = Control("Search list", desk, ConsoleGreen, () => SwitchSheet(false));
-            searchText = Label(searchTab.transform, display, 18, Paper);
+            searchText = Label(searchTab.transform, display, 17, Paper);
             bookTab = Control("Evidence log", desk, ConsoleGreen, () => SwitchSheet(true));
-            bookText = Label(bookTab.transform, display, 18, Paper);
+            bookText = Label(bookTab.transform, display, 17, Paper);
+            tally = Label(searchTab.transform, display, 14, Brass);
+            bookCount = Label(bookTab.transform, display, 14, Brass);
+            track = Box("Search progress", searchTab.transform, Rule);
+            fill = Box("Objects inspected", track, Brass);
             for (int i = 0; i < 3; i++)
             {
-                Place(Box("Check box", searchTab.transform, Brass), 8, 15 + 6 * i, 3, 3);
-                Place(Box("List line", searchTab.transform, Paper), 13, 16 + 6 * i, 8, 1);
+                Place(Box("Check box", searchTab.transform, Brass), 9, 12 + 5 * i, 3, 3);
+                Place(Box("List line", searchTab.transform, Paper), 14, 13 + 5 * i, 8, 1);
             }
-            Place(Box("Notebook cover", bookTab.transform, Brass), 8, 14, 12, 16);
-            Place(Box("Notebook spine", bookTab.transform, ConsoleGreen), 10, 14, 2, 16);
-            Place(Box("Notebook label", bookTab.transform, Ink), 14, 18, 4, 2);
+            Place(Box("Notebook cover", bookTab.transform, Brass), 10, 10, 12, 16);
+            Place(Box("Notebook spine", bookTab.transform, ConsoleGreen), 12, 10, 2, 16);
+            Place(Box("Notebook label", bookTab.transform, Ink), 16, 14, 4, 2);
             hintButton = Control("Hint", desk, Brass, () => ShowHint(selectedSearch ?? props.Find(p => !Seen(p))));
             lens = Art("lens", hintButton.transform).rectTransform;
             hintText = Label(hintButton.transform, display, 16, Ink);
@@ -42,15 +50,19 @@ namespace CaseClosed.Investigation
         private void LayoutDesk()
         {
             float width = layout.Desk.width;
-            float tab = (width - 82) / 2;
-            Place((RectTransform)searchTab.transform, 0, 0, tab, 44);
-            Place((RectTransform)bookTab.transform, tab, 0, tab, 44);
-            Place(searchText.rectTransform, 26, 0, tab - 28, 42);
-            Place(bookText.rectTransform, 26, 0, tab - 28, 42);
-            Place((RectTransform)hintButton.transform, 2 * tab, 0, 82, 44);
-            Place(lens, 5, 9, 24, 27);
-            Place(hintText.rectTransform, 32, 0, 47, 44);
-            Place(entries, 0, 44, width, layout.Desk.height - 44);
+            const float hintWidth = 72;
+            float tab = (width - hintWidth) / 2;
+            Place((RectTransform)searchTab.transform, 0, 0, tab, TabHeight);
+            Place((RectTransform)bookTab.transform, tab, 0, tab, TabHeight);
+            Place(searchText.rectTransform, 27, 3, tab - 30, 24);
+            Place(bookText.rectTransform, 27, 3, tab - 30, 24);
+            Place(tally.rectTransform, 27, 25, 35, 16);
+            Place(bookCount.rectTransform, 27, 25, 35, 16);
+            Place(track, 62, 32, Mathf.Max(12, Mathf.Min(80, tab - 69)), 3);
+            Place((RectTransform)hintButton.transform, 2 * tab, 0, hintWidth, TabHeight);
+            Place(lens, 5, 11, 21, 24);
+            Place(hintText.rectTransform, 28, 0, hintWidth - 30, TabHeight);
+            Place(entries, 0, TabHeight, width, layout.Desk.height - TabHeight);
             Place(empty.rectTransform, 15, 4, width - 30, 60);
         }
 
@@ -73,11 +85,14 @@ namespace CaseClosed.Investigation
             int left = Remaining();
             tally.text = (props.Count - left) + " / " + props.Count;
             searchText.text = T("search");
-            bookText.text = T("book") + "  " + progress.Evidence.Count;
+            bookText.text = T("book");
+            bookCount.text = progress.Evidence.Count.ToString();
+            float fraction = props.Count == 0 ? 0 : (float)(props.Count - left) / props.Count;
+            Place(fill, 0, 0, track.rect.width * fraction, 3);
             hintText.text = T("lens");
             hintButton.interactable = left != 0 && !closed;
             float tab = ((RectTransform)searchTab.transform).rect.width;
-            Place(underline, journal ? tab : 0, 41, tab, 3);
+            Place(underline, journal ? tab : 0, TabHeight - 3, tab, 3);
             searchTab.image.color = journal ? Ink : ConsoleGreen;
             bookTab.image.color = journal ? ConsoleGreen : Ink;
             bool noEntries = journal ? progress.Evidence.Count == 0 : left == 0;
@@ -101,9 +116,9 @@ namespace CaseClosed.Investigation
                     {
                         selectedSearch = prop;
                         report.text = T("look." + prop.Item.ObjectId);
-                        foreach (var entry in entryButtons) entry.image.color = entry.name == prop.Name ? Brass : Paper;
+                        foreach (var entry in entryButtons) entry.image.color = entry.name == prop.Name ? TileSelected : TilePaper;
                     });
-                    if (selectedSearch == prop) entryButtons[entryButtons.Count - 1].image.color = Brass;
+                    if (selectedSearch == prop) entryButtons[entryButtons.Count - 1].image.color = TileSelected;
                     if (entryButtons.Count == limit) break;
                 }
             }
@@ -120,19 +135,22 @@ namespace CaseClosed.Investigation
         private void AddEntry(string name, string sprite, System.Action action)
         {
             int i = entryButtons.Count;
-            var entry = Control(name, entries, Paper, action);
+            var entry = Control(name, entries, TilePaper, action);
             entryButtons.Add(entry);
             bool side = layout.SideDesk;
             int columns = side ? 1 : journal ? 2 : 3;
             float w = layout.Desk.width / columns;
-            float h = side ? Mathf.Min(78, Mathf.Max(44, entries.rect.height / (journal ? 4 : 7)))
-                : journal ? 47 : 96;
-            Place((RectTransform)entry.transform, (i % columns) * w, (i / columns) * h, w, h);
-            Place(Box("Ledger rule", entry.transform, Rule), side ? 12 : 4, h - 1, w - (side ? 24 : 8), 1);
+            float h = side ? Mathf.Min(78, Mathf.Max(48, entries.rect.height / (journal ? 4 : 7)))
+                : journal ? 48 : 96;
+            float gutter = side ? 9 : 4;
+            float cardWidth = w - 2 * gutter;
+            float cardHeight = h - 4;
+            Place((RectTransform)entry.transform, (i % columns) * w + gutter, (i / columns) * h + 3, cardWidth, cardHeight);
+            Place(Box("Ledger edge", entry.transform, Rule), 0, cardHeight - 2, cardWidth, 2);
             bool inline = side || journal;
-            float size = inline ? Mathf.Min(h - 12, 50) : 45;
-            float x = inline ? 9 : (w - size) / 2;
-            float y = inline ? (h - size) / 2 : 8;
+            float size = inline ? Mathf.Min(cardHeight - 10, 46) : 43;
+            float x = inline ? 7 : (cardWidth - size) / 2;
+            float y = inline ? (cardHeight - size) / 2 : 7;
             if (sprite != null)
             {
                 var icon = Art(sprite, entry.transform);
@@ -141,10 +159,10 @@ namespace CaseClosed.Investigation
                 float iw = size * Mathf.Min(1, ratio), ih = size / Mathf.Max(1, ratio);
                 Place(icon.rectTransform, x + (size - iw) / 2, y + (size - ih) / 2, iw, ih);
             }
-            var caption = Label(entry.transform, side ? display : body, side ? 20 : 15, journal ? Stamp : Ink, name,
+            var caption = Label(entry.transform, display, inline ? 17 : 16, journal ? Stamp : Ink, name,
                 inline ? TextAlignmentOptions.MidlineLeft : TextAlignmentOptions.Center);
-            if (inline) Place(caption.rectTransform, size + 17, 0, w - size - 23, h);
-            else Place(caption.rectTransform, 4, 52, w - 8, 36);
+            if (inline) Place(caption.rectTransform, size + 14, 0, cardWidth - size - 20, cardHeight);
+            else Place(caption.rectTransform, 4, 51, cardWidth - 8, cardHeight - 54);
         }
 
         private void Update()

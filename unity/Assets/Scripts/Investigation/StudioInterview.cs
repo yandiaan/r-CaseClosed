@@ -27,14 +27,19 @@ namespace CaseClosed.Investigation
 
         private void BuildInterview()
         {
-            enterBooth = Control("Interviews", header, Brass, () =>
+            enterBooth = Control("Interviews", header, ConsoleGreen, () =>
             {
                 audioCues.Play(StudioAudio.Cue.Dial);
                 booth.gameObject.SetActive(true);
                 DrawInterview();
                 EventSystem.current.SetSelectedGameObject(leaveBooth.gameObject);
             });
-            enterText = Label(enterBooth.transform, display, 17, Ink, "", TextAlignmentOptions.Center);
+            enterText = Label(enterBooth.transform, display, 17, Paper);
+            Place(Box("Mic head", enterBooth.transform, Brass), 13, 11, 6, 11);
+            Place(Box("Mic yoke", enterBooth.transform, Brass), 11, 23, 10, 2);
+            Place(Box("Mic stem", enterBooth.transform, Brass), 15, 24, 2, 6);
+            Place(Box("Mic base", enterBooth.transform, Brass), 12, 30, 8, 2);
+            Place(Box("Interview key edge", enterBooth.transform, Brass), 0, 41, 126, 2);
             enterBooth.gameObject.SetActive(false);
             booth = Box("Interview room", panel, Ink, true);
             booth.gameObject.SetActive(false);
@@ -62,9 +67,9 @@ namespace CaseClosed.Investigation
 
         private void LayoutInterview()
         {
-            float x = layout.PanelWidth - 124;
-            Place((RectTransform)enterBooth.transform, x, 6, 112, 44);
-            Place(enterText.rectTransform, 3, 0, 106, 44);
+            float x = layout.PanelWidth - 138;
+            Place((RectTransform)enterBooth.transform, x, 6, 126, 44);
+            Place(enterText.rectTransform, 29, 0, 91, 43);
             Place(booth, 0, 0, layout.PanelWidth, Screen.height);
             if (booth.gameObject.activeSelf && speaker != null) DrawInterview();
         }
