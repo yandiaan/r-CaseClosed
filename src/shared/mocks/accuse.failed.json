@@ -11,17 +11,17 @@
         },
         {
           "count": 16,
-          "percentage": 15,
+          "percentage": 14,
           "suspectId": "s1"
         },
         {
-          "count": 20,
-          "percentage": 18,
+          "count": 62,
+          "percentage": 54,
           "suspectId": "s2"
         },
         {
-          "count": 62,
-          "percentage": 56,
+          "count": 24,
+          "percentage": 21,
           "suspectId": "s3"
         }
       ],
@@ -38,7 +38,7 @@
     "rankInSub": null,
     "reveal": {
       "culpritIds": [
-        "s3"
+        "s2"
       ],
       "explanations": [
         {
@@ -46,15 +46,7 @@
           "params": {
             "evidence": "kopi",
             "statement": "st_0",
-            "suspect": "pixel_fox"
-          }
-        },
-        {
-          "key": "case.reveal.refuted_lie",
-          "params": {
-            "evidence": "keycard",
-            "statement": "st_2",
-            "suspect": "pixel_fox"
+            "suspect": "sate_padang"
           }
         },
         {
@@ -66,8 +58,8 @@
         {
           "key": "case.reveal.method",
           "params": {
-            "room": "studio_booth",
-            "slot": "02:00"
+            "room": "supply_closet",
+            "slot": "03:00"
           }
         }
       ],
@@ -75,12 +67,11 @@
         "ev_3"
       ],
       "keyEvidenceIds": [
-        "ev_1",
         "ev_2"
       ],
       "method": {
-        "room": "studio_booth",
-        "slot": "02:00"
+        "room": "supply_closet",
+        "slot": "03:00"
       }
     },
     "score": 0,

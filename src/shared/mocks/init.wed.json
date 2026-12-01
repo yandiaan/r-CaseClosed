@@ -4,9 +4,16 @@
     "date": "2026-12-02",
     "rooms": [
       {
-        "id": "studio_booth",
+        "id": "archive_desk",
         "name": {
-          "key": "case.room.studio_booth",
+          "key": "case.room.archive_desk",
+          "params": {}
+        }
+      },
+      {
+        "id": "server_room",
+        "name": {
+          "key": "case.room.server_room",
           "params": {}
         }
       },
@@ -18,41 +25,14 @@
         }
       },
       {
-        "id": "archive_desk",
+        "id": "studio_booth",
         "name": {
-          "key": "case.room.archive_desk",
-          "params": {}
-        }
-      },
-      {
-        "id": "mod_office",
-        "name": {
-          "key": "case.room.mod_office",
+          "key": "case.room.studio_booth",
           "params": {}
         }
       }
     ],
     "sceneObjects": [
-      {
-        "foundEvidenceId": null,
-        "id": "obj_cat",
-        "inspected": false,
-        "label": {
-          "key": "case.object.cat",
-          "params": {}
-        },
-        "objectId": "cat"
-      },
-      {
-        "foundEvidenceId": null,
-        "id": "obj_mod",
-        "inspected": false,
-        "label": {
-          "key": "case.object.mod",
-          "params": {}
-        },
-        "objectId": "mod"
-      },
       {
         "foundEvidenceId": null,
         "id": "obj_plant",
@@ -65,43 +45,63 @@
       },
       {
         "foundEvidenceId": null,
-        "id": "obj_poster",
+        "id": "obj_monitor",
         "inspected": false,
         "label": {
-          "key": "case.object.poster",
+          "key": "case.object.monitor",
           "params": {}
         },
-        "objectId": "poster"
+        "objectId": "monitor"
       },
       {
         "foundEvidenceId": null,
-        "id": "obj_kopi",
+        "id": "obj_trash",
         "inspected": false,
         "label": {
-          "key": "case.object.kopi",
+          "key": "case.object.trash",
           "params": {}
         },
-        "objectId": "kopi"
+        "objectId": "trash"
       },
       {
         "foundEvidenceId": null,
-        "id": "obj_night",
+        "id": "obj_laptop",
         "inspected": false,
         "label": {
-          "key": "case.object.night",
+          "key": "case.object.laptop",
           "params": {}
         },
-        "objectId": "night"
+        "objectId": "laptop"
       },
       {
         "foundEvidenceId": null,
-        "id": "obj_keycard",
+        "id": "obj_chair",
         "inspected": false,
         "label": {
-          "key": "case.object.keycard",
+          "key": "case.object.chair",
           "params": {}
         },
-        "objectId": "keycard"
+        "objectId": "chair"
+      },
+      {
+        "foundEvidenceId": null,
+        "id": "obj_mug",
+        "inspected": false,
+        "label": {
+          "key": "case.object.mug",
+          "params": {}
+        },
+        "objectId": "mug"
+      },
+      {
+        "foundEvidenceId": null,
+        "id": "obj_drawer",
+        "inspected": false,
+        "label": {
+          "key": "case.object.drawer",
+          "params": {}
+        },
+        "objectId": "drawer"
       }
     ],
     "slots": [
@@ -115,70 +115,70 @@
       {
         "id": "s0",
         "look": {
-          "acc": 2,
-          "hair": "#a0522d",
-          "shirt": "#2f5d8a",
-          "skin": "#8a5a3b",
-          "style": 0
+          "acc": 0,
+          "hair": "#7a7a7a",
+          "shirt": "#8a2f4f",
+          "skin": "#d9a27a",
+          "style": 2
         },
-        "name": "kopi_susu"
+        "name": "velvet_cactus"
       },
       {
         "id": "s1",
         "look": {
           "acc": 1,
-          "hair": "#d9b26a",
-          "shirt": "#2f5d8a",
-          "skin": "#d9a27a",
-          "style": 1
+          "hair": "#5a3a22",
+          "shirt": "#2f7a5d",
+          "skin": "#f2c7a5",
+          "style": 2
         },
-        "name": "neon_kettle"
+        "name": "teh_botol"
       },
       {
         "id": "s2",
         "look": {
-          "acc": 0,
-          "hair": "#5a3a22",
-          "shirt": "#6b6b6b",
-          "skin": "#8a5a3b",
-          "style": 3
+          "acc": 1,
+          "hair": "#1f1a16",
+          "shirt": "#2f7a5d",
+          "skin": "#f2c7a5",
+          "style": 2
         },
-        "name": "bakso_urat"
+        "name": "mie_ayam"
       },
       {
         "id": "s3",
         "look": {
-          "acc": 0,
-          "hair": "#d9b26a",
-          "shirt": "#8a2f4f",
+          "acc": 1,
+          "hair": "#7a7a7a",
+          "shirt": "#2f7a5d",
           "skin": "#f2c7a5",
-          "style": 1
+          "style": 2
         },
-        "name": "cobalt_mug"
+        "name": "nasgor99"
       }
     ],
     "theme": {
       "brief": {
-        "key": "case.theme.deleted_ama.brief",
+        "key": "case.theme.mass_downvote.brief",
         "params": {
           "sub": "CaseClosedTest"
         }
       },
-      "id": "deleted_ama",
+      "id": "mass_downvote",
       "placeLabel": {
-        "key": "case.theme.deleted_ama.place",
+        "key": "case.theme.mass_downvote.place",
         "params": {
           "sub": "CaseClosedTest"
         }
       },
       "title": {
-        "key": "case.theme.deleted_ama.title",
+        "key": "case.theme.mass_downvote.title",
         "params": {
           "sub": "CaseClosedTest"
         }
       },
       "verb": {
-        "key": "case.theme.deleted_ama.verb",
+        "key": "case.theme.mass_downvote.verb",
         "params": {
           "sub": "CaseClosedTest"
         }
