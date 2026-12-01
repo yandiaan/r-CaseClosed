@@ -10,7 +10,9 @@ type Page = RailPage | 'detectives';
 type Copy = typeof english;
 type Status = PlayerHubResponse['calendar'][number]['status'];
 const browserLanguage = navigator.language.startsWith('id') ? 'id' : 'en';
-const paths: Record<RailPage | 'streak', string> = {
+const paths: Record<RailPage | 'streak' | 'check' | 'back', string> = {
+  check: 'M5 12l4 4 10-10',
+  back: 'M10 5l-7 7 7 7M3 12h18',
   streak: 'M13 2c1 5 5 6 5 11a6 6 0 1 1-12 0c0-3 2-5 3-6 0 3 1 3 2 4 1-2 2-4 2-9ZM10 16c0 1 1 2 2 2s2-1 2-2-1-2-2-3c0 1-2 2-2 3Z',
   options: 'M4 5h16M4 12h16M4 19h16M8 3v4m8 3v4M10 17v4',
   profile: 'M20 21v-2a5 5 0 0 0-5-5H9a5 5 0 0 0-5 5v2M16 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0Z',
@@ -115,7 +117,7 @@ export function mountPlayerMenu(host: HTMLElement, mode: 'splash' | 'game') {
   if (mode === 'splash') host.append(streak);
   const tapTarget = host.closest('main') ?? host;
   tapTarget.addEventListener('click', event => {
-    if (event.target instanceof Element && event.target.closest('button:not(:disabled)')) audio.tap();
+    if (event.target instanceof Element && event.target.closest('button:not(:disabled):not([aria-disabled="true"])')) audio.tap();
   });
   dialog.addEventListener('close', () => { requestId++; opener?.focus(); });
   dialog.addEventListener('keydown', event => event.stopPropagation());
@@ -287,69 +289,110 @@ export function mountPlayerMenu(host: HTMLElement, mode: 'splash' | 'game') {
   }
 
   function showDetectives(me: PlayerHubResponse, ticket: number) {
-    const active = detectiveOrDefault(me.avatarId);
+    let active = detectiveOrDefault(me.avatarId);
     let selected = active;
     let saving = false;
+
     const form = node('form', undefined, 'detective-picker');
-    const grid = node('div', undefined, 'detective-roster');
+    const stage = node('section', undefined, 'detective-stage');
+    const frame = node('div', undefined, 'detective-frame');
+    const details = node('div', undefined, 'detective-details');
+    const name = node('h3');
+    const status = node('p', undefined, 'detective-status');
+    status.setAttribute('aria-live', 'polite');
+    const statusLabel = node('span');
+    const check = drawIcon('check');
+    status.append(check, statusLabel);
+    details.append(name, status);
+    stage.append(frame, details);
+
+    const roster = node('fieldset', undefined, 'detective-roster');
+    roster.setAttribute('aria-label', copy.detectives);
+    const back = button(copy.profile, () => open('profile'));
+    back.prepend(drawIcon('back'));
+    const submit = node('button', undefined, 'hub-button hub-primary');
+    const submitLabel = node('span');
+    submit.append(drawIcon('check'), submitLabel);
+    submit.type = 'submit';
+    const actions = node('div', undefined, 'detective-actions');
+    actions.append(back, submit);
     const feedback = node('p', undefined, 'hub-error');
     feedback.setAttribute('role', 'status');
-    const actions = node('div', undefined, 'detective-actions');
-    const back = button(copy.profile, () => open('profile'));
-    const submit = node('button', copy.useDetective, 'hub-button hub-primary');
-    submit.type = 'submit';
-    submit.disabled = true;
-    const cards = new Map<DetectiveId, HTMLButtonElement>();
+
+    const choices = new Map<DetectiveId, { input: HTMLInputElement; badge: HTMLSpanElement }>();
     for (const id of detectiveIds) {
-      const card = button('', () => {
+      const card = node('label', undefined, 'detective-card');
+      const input = node('input');
+      input.type = 'radio';
+      input.name = 'detective';
+      input.value = id;
+      input.checked = id === active;
+      const tile = node('span', undefined, 'detective-tile');
+      const badge = node('span', undefined, 'roster-active');
+      badge.append(drawIcon('check'));
+      const badgeLabel = node('span', copy.activeDetective, 'detective-visually-hidden');
+      badge.append(badgeLabel);
+      tile.append(portrait(id), node('strong', detectives[id].name), badge);
+      card.append(input, tile);
+      choices.set(id, { input, badge });
+      roster.append(card);
+      input.addEventListener('change', () => {
         selected = id;
         feedback.textContent = '';
-        for (const [option, choice] of cards) choice.setAttribute('aria-pressed', String(option === selected));
-        submit.disabled = selected === active;
-      }, 'detective-card');
-      card.setAttribute('aria-pressed', String(id === active));
-      card.append(portrait(id), node('strong', detectives[id].name));
-      if (id === active) card.append(node('span', copy.activeDetective, 'roster-active'));
-      cards.set(id, card);
-      grid.append(card);
+        audio.tap();
+        updatePreview();
+        updateControls();
+      });
     }
-    actions.append(back, submit);
-    form.append(grid, actions, feedback);
+
+    function updatePreview() {
+      if (frame.firstElementChild?.getAttribute('data-detective') !== selected) {
+        frame.replaceChildren(portrait(selected));
+        name.textContent = detectives[selected].name;
+      }
+      status.dataset.active = String(selected === active);
+      statusLabel.textContent = selected === active ? copy.activeDetective : copy.avatarPlacement;
+    }
+
+    function updateControls() {
+      const isActive = selected === active;
+      submit.setAttribute('aria-disabled', String(saving || isActive));
+      submitLabel.textContent = saving ? copy.savingDetective : copy.useDetective + ' ' + detectives[selected].name;
+      back.disabled = saving;
+      for (const [id, { input, badge }] of choices) {
+        input.disabled = saving;
+        badge.hidden = id !== active;
+      }
+    }
+
+    updatePreview();
+    updateControls();
+    form.append(stage, roster, actions, feedback);
     body.replaceChildren(form);
-    cards.get(active)?.focus();
+    choices.get(active)?.input.focus({ preventScroll: true });
     form.addEventListener('submit', async event => {
       event.preventDefault();
       if (selected === active || saving) return;
       saving = true;
-      submit.disabled = true;
-      back.disabled = true;
-      for (const card of cards.values()) card.disabled = true;
       feedback.textContent = '';
+      updateControls();
       try {
         const saved = await api<{ avatarId: DetectiveId }>('player/avatar', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ avatarId: selected }),
         });
-        showRailPortrait(saved.avatarId);
-        if (profile) profile.avatarId = saved.avatarId;
-        if (ticket === requestId && dialog.open) {
-          page = 'profile';
-          dialog.dataset.page = page;
-          title.textContent = copy.profile;
-          showProfile({ ...me, avatarId: saved.avatarId });
-          body.querySelector('button')?.focus();
-        }
+        active = saved.avatarId;
+        showRailPortrait(active);
+        if (profile) profile.avatarId = active;
       } catch {
-        if (ticket === requestId && dialog.open) {
-          feedback.textContent = copy.saveError;
-        }
+        if (ticket === requestId && dialog.open) feedback.textContent = copy.saveError;
       } finally {
         saving = false;
-        submit.disabled = false;
-        back.disabled = false;
-        for (const card of cards.values()) card.disabled = false;
-        if (feedback.textContent && ticket === requestId && dialog.open) submit.focus();
+        if (ticket === requestId && dialog.open) {
+          updatePreview();
+          updateControls();
+        }
       }
     });
   }

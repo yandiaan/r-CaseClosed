@@ -1,5 +1,6 @@
 export const english = {
-  detectives: 'Choose a detective', activeDetective: 'On duty', useDetective: 'Use this detective',
+  detectives: 'Choose a detective', activeDetective: 'On duty', useDetective: 'Use',
+  savingDetective: 'Saving…', avatarPlacement: 'Profile and leaderboard',
   saveError: 'Could not save your detective. Try again.',
   options: 'Options', music: 'Music', effects: 'Menu effects', soundTest: 'Test sound', weeklyLog: 'Case log', levelMap: 'Level map',
   daily: 'Daily case', yourRank: 'Your rank', unranked: 'Unranked',
@@ -20,7 +21,8 @@ export const english = {
   start: 'Investigate today’s case', continue: 'Resume investigation', viewResult: 'View case result',
 };
 export const indonesian: typeof english = {
-  detectives: 'Pilih detektif', activeDetective: 'Sedang bertugas', useDetective: 'Pakai detektif ini',
+  detectives: 'Pilih detektif', activeDetective: 'Sedang bertugas', useDetective: 'Pakai',
+  savingDetective: 'Menyimpan…', avatarPlacement: 'Profil dan peringkat',
   saveError: 'Detektif gagal disimpan. Coba lagi.',
   options: 'Opsi', music: 'Musik', effects: 'Efek menu', soundTest: 'Tes suara', weeklyLog: 'Riwayat kasus', levelMap: 'Peta level',
   daily: 'Kasus hari ini', yourRank: 'Peringkatmu', unranked: 'Belum berperingkat',

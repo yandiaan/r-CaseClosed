@@ -218,23 +218,56 @@
 .player-rail-button .detective-portrait { width: 24px; height: 24px; border: 1px solid #785843; }
 .player-dialog .profile-change { justify-self: start; }
 .detective-picker { display: grid; gap: 12px; }
-.detective-roster { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 9px; }
-.detective-card {
-  position: relative; display: grid; width: 100%; padding: 4px;
-  border: 1px solid #75553c; border-bottom: 4px solid #182b25;
-  background: #2b3e36; color: #ffe2b0; font: 600 19px CaseDisplay,sans-serif; cursor: pointer;
+.detective-stage {
+  display: grid; grid-template-columns: minmax(0,1.15fr) minmax(0,1fr); align-items: center; gap: 18px;
+  padding: 9px; border: 1px solid #aa845e; border-bottom: 4px solid #1a2e27;
+  background: #2b4037; color: #ffe1b3;
 }
-.detective-card .detective-portrait { width: 100%; height: auto; aspect-ratio: 1; }
-.detective-card strong { padding: 5px 0 3px; }
-.detective-card[aria-pressed="true"] { color: #2a211c; background: #ecc083; border-color: #8e4937; }
-.detective-card:hover { box-shadow: 0 0 0 2px #ac6843; }
-.detective-card:disabled { cursor: wait; }
+.detective-frame {
+  min-width: 0; border: 2px solid #deb076; background: #192e28;
+  box-shadow: 3px 4px #192e28;
+}
+.detective-frame .detective-portrait { width: 100%; height: auto; aspect-ratio: 1; animation: dossier-portrait 160ms ease-out; }
+@keyframes dossier-portrait { from { opacity: .56; transform: translateY(3px); } }
+.player-dialog .detective-details h3 { font-size: clamp(30px, 6vw, 50px); line-height: 1; color: #ffe4b6; }
+.detective-status { min-height: 24px; display: flex; align-items: center; gap: 5px; color: #e6c69b; font-size: 13px; }
+.detective-status[data-active="true"] { color: #ffdc99; }
+.detective-status[data-active="false"] svg { display: none; }
+.detective-roster {
+  margin: 0; padding: 0; border: 0; min-width: 0;
+  display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 6px;
+}
+.detective-card { position: relative; min-width: 0; cursor: pointer; }
+.detective-card input, .detective-visually-hidden { position: absolute; width: 1px; height: 1px; margin: 0; clip-path: inset(50%); overflow: hidden; }
+.detective-tile {
+  position: relative; display: grid; padding: 3px; text-align: center;
+  border: 1px solid #9b7856; border-bottom: 4px solid #74583e;
+  color: #ffe2b0; background: #384a3e; font: 600 16px/1.25 CaseDisplay,sans-serif;
+}
+.detective-tile .detective-portrait { width: 100%; height: auto; aspect-ratio: 1; }
+.detective-tile strong { padding-top: 4px; font-weight: 600; }
+.detective-card input:checked + .detective-tile { color: #2a211c; background: #ecc083; border-color: #8e4937; }
+.detective-card input:focus-visible + .detective-tile { outline: 2px solid #603224; outline-offset: 2px; }
+@media (hover: hover) { .detective-card:hover .detective-tile { border-color: #e8af6c; } }
+.detective-card:has(input:disabled) { cursor: wait; }
 .roster-active {
-  position: absolute; inset: 8px auto auto 8px; padding: 3px 6px;
-  color: #fff1d3; background: #243c32; border: 1px solid #e8b77a; font-size: 12px;
+  position: absolute; inset: 4px 4px auto auto; display: grid; place-items: center;
+  width: 22px; height: 22px; color: #fff1d3; background: #243c32; border: 1px solid #e8b77a;
 }
+.roster-active[hidden] { display: none; }
 .detective-actions { display: flex; gap: 8px; justify-content: space-between; }
-.detective-actions .hub-button:disabled { cursor: default; }
+.detective-actions .hub-button { display: inline-flex; align-items: center; gap: 6px; }
+.detective-actions .hub-button[aria-disabled="true"] { cursor: default; background: #e9cfaa; color: #644e3b; border-color: #ad8963; }
+.detective-status svg, .detective-actions svg, .roster-active svg {
+  width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round;
+}
+@media (max-width: 420px) {
+  .detective-stage { grid-template-columns: 1fr; justify-items: center; gap: 7px; }
+  .detective-frame { width: min(100%, 202px); }
+  .detective-details { display: flex; align-items: baseline; gap: 10px; }
+  .detective-status { line-height: 1.2; }
+}
+@media (prefers-reduced-motion: reduce) { .detective-frame .detective-portrait { animation: none; } }
 .scoreboard-heading { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
 .hub-podium {
   isolation: isolate; padding: 14px 9px 0; border: 1px solid #574535; border-bottom: 5px solid #151f1a;
