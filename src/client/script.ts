@@ -41,7 +41,7 @@ const config: UnityConfig = {
   dataUrl: `${buildUrl}/CaseClosed.data.unityweb`,
   frameworkUrl: `${buildUrl}/CaseClosed.framework.js`,
   codeUrl: `${buildUrl}/CaseClosed.wasm.unityweb`,
-  streamingAssetsUrl: './StreamingAssets',
+  streamingAssetsUrl: buildUrl,
   companyName: 'CaseClosed',
   productName: 'CaseClosed',
   productVersion: '0.1.0',

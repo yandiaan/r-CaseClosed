@@ -1,0 +1,12 @@
+{
+  "name": "CaseClosed.Tests",
+  "references": [
+    "CaseClosed.Runtime"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ],
+  "optionalUnityReferences": [
+    "TestAssemblies"
+  ]
+}

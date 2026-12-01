@@ -1,0 +1,5 @@
+<linker>
+  <assembly fullname="CaseClosed.Runtime">
+    <type fullname="CaseClosed.Api.*" preserve="all" />
+  </assembly>
+</linker>

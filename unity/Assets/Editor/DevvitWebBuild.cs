@@ -50,11 +50,31 @@ namespace CaseClosed.Editor
                     }
                 }
 
-                // Devvit's starter loader remains in place. Only its three payload files are replaced.
+                // Keep the patched Reddit loader and refresh its three payload files.
                 Directory.CreateDirectory(published);
                 foreach (string file in exports)
                 {
                     File.Copy(file, Path.Combine(published, Path.GetFileName(file)), overwrite: true);
+                }
+
+                var streaming = Path.Combine(Directory.GetParent(gzip).FullName, "StreamingAssets");
+                foreach (var language in new[] { "en", "id" })
+                {
+                    foreach (var table in new[] { "case.json", "ui.json" })
+                    {
+                        var relative = Path.Combine("i18n", language, table);
+                        var source = Path.Combine(streaming, relative);
+                        var destination = Path.Combine(published, relative);
+                        if (File.Exists(source))
+                        {
+                            Directory.CreateDirectory(Path.GetDirectoryName(destination));
+                            File.Copy(source, destination, overwrite: true);
+                        }
+                        else if (File.Exists(destination))
+                        {
+                            File.Delete(destination);
+                        }
+                    }
                 }
 
                 long bytes = exports.Sum(file => new FileInfo(file).Length);
