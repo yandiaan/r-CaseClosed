@@ -23,7 +23,8 @@ namespace CaseClosed
 #else
             using var request = UnityWebRequest.Get(root + "/" + relativePath);
             request.timeout = 15;
-            await request.SendWebRequest();
+            try { await request.SendWebRequest(); }
+            catch (System.Exception) when (request.responseCode == 404) { return null; }
             if (request.responseCode == 404)
                 return null;
             if (request.result != UnityWebRequest.Result.Success)

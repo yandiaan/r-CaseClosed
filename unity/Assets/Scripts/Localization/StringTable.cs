@@ -35,6 +35,9 @@ namespace CaseClosed.Localization
                 AddEntries(JObject.Parse(json), language == "id" ? indonesian : english, "");
         }
 
+        public bool HasCurrentTranslation(string key) =>
+            key != null && (Language == "id" ? indonesian : english).ContainsKey(key);
+
         public string T(LocText text) => T(text?.Key, text?.Params);
 
         public string T(string key, IReadOnlyDictionary<string, object> parameters = null)

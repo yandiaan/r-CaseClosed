@@ -25,10 +25,12 @@ namespace CaseClosed.Tests
 
         [TestCase(360, 640)]
         [TestCase(390, 844)]
+        [TestCase(667, 375)]
         [TestCase(1280, 600)]
         public void HotspotTargetsFitAndRemainDistinct(int width, int height)
         {
             var layout = new CrimeSceneLayout(width, height);
+            Assert.That(layout.Room.height, Is.LessThanOrEqualTo(layout.View.height + 1));
             Assert.That(layout.PanelWidth, Is.LessThanOrEqualTo(width));
             Assert.That(layout.ContentHeight, Is.LessThanOrEqualTo(height));
             var targets = new[] { "drawer", "plant", "laptop", "trash", "mug", "monitor", "chair" };

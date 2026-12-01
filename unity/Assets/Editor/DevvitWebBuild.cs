@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.IO.Compression;
 using System.Linq;
 using UnityEditor;
 using UnityEditor.Build;
@@ -34,13 +35,19 @@ namespace CaseClosed.Editor
             {
                 PlayerSettings.WebGL.decompressionFallback = true;
                 string gzip = Build(scenes, Path.Combine(output, "gzip", BuildName), WebGLCompressionFormat.Gzip);
-                string plain = Build(scenes, Path.Combine(output, "plain", BuildName), WebGLCompressionFormat.Disabled);
+                string framework = Path.Combine(gzip, BuildName + ".framework.js");
+                // Reddit loads JavaScript directly. Unwrap the framework from the same
+                // export as the Wasm module so their imports always match.
+                using (var archive = File.OpenRead(framework + ".unityweb"))
+                using (var stream = new GZipStream(archive, CompressionMode.Decompress))
+                using (var script = File.Create(framework))
+                    stream.CopyTo(script);
 
                 string[] exports =
                 {
                     Path.Combine(gzip, BuildName + ".data.unityweb"),
                     Path.Combine(gzip, BuildName + ".wasm.unityweb"),
-                    Path.Combine(plain, BuildName + ".framework.js")
+                    framework
                 };
                 foreach (string file in exports)
                 {
@@ -69,6 +76,11 @@ namespace CaseClosed.Editor
                         {
                             Directory.CreateDirectory(Path.GetDirectoryName(destination));
                             File.Copy(source, destination, overwrite: true);
+                        }
+                        else if (table == "case.json")
+                        {
+                            Directory.CreateDirectory(Path.GetDirectoryName(destination));
+                            File.WriteAllText(destination, "{}");
                         }
                         else if (File.Exists(destination))
                         {

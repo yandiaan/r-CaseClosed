@@ -146,7 +146,11 @@ namespace CaseClosed.Api
                 request.SetRequestHeader("Content-Type", "application/json");
             }
 
-            await request.SendWebRequest();
+            try { await request.SendWebRequest(); }
+            catch (Exception) when (request.result == UnityWebRequest.Result.ProtocolError)
+            {
+                // Decode the API error body below, including expired and closed cases.
+            }
             if (request.result is UnityWebRequest.Result.ConnectionError or UnityWebRequest.Result.DataProcessingError)
                 throw new ApiRequestException("NETWORK_ERROR", request.responseCode, request.error);
 
