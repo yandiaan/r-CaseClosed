@@ -1,0 +1,43 @@
+{
+  "me": {
+    "elapsedSec": 70,
+    "isCurrentUser": true,
+    "playerRank": "detective",
+    "rank": 3,
+    "score": 1560,
+    "streak": 4,
+    "username": "detective_mock"
+  },
+  "periodKey": "2026-12-01",
+  "scope": "day",
+  "top": [
+    {
+      "elapsedSec": 30,
+      "isCurrentUser": false,
+      "playerRank": "chief_detective",
+      "rank": 1,
+      "score": 1640,
+      "streak": 14,
+      "username": "sherlock_snoo"
+    },
+    {
+      "elapsedSec": 55,
+      "isCurrentUser": false,
+      "playerRank": "inspector",
+      "rank": 2,
+      "score": 1590,
+      "streak": 9,
+      "username": "noir_mod"
+    },
+    {
+      "elapsedSec": 70,
+      "isCurrentUser": true,
+      "playerRank": "detective",
+      "rank": 3,
+      "score": 1560,
+      "streak": 4,
+      "username": "detective_mock"
+    }
+  ],
+  "v": 1
+}

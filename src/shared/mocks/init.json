@@ -1,0 +1,234 @@
+{
+  "case": {
+    "caseNo": 1,
+    "date": "2026-12-01",
+    "rooms": [
+      {
+        "id": "studio_booth",
+        "name": {
+          "key": "case.room.studio_booth",
+          "params": {}
+        }
+      },
+      {
+        "id": "archive_desk",
+        "name": {
+          "key": "case.room.archive_desk",
+          "params": {}
+        }
+      },
+      {
+        "id": "mod_office",
+        "name": {
+          "key": "case.room.mod_office",
+          "params": {}
+        }
+      },
+      {
+        "id": "supply_closet",
+        "name": {
+          "key": "case.room.supply_closet",
+          "params": {}
+        }
+      }
+    ],
+    "sceneObjects": [
+      {
+        "foundEvidenceId": null,
+        "id": "obj_trash",
+        "inspected": false,
+        "label": {
+          "key": "case.object.trash",
+          "params": {}
+        },
+        "objectId": "trash"
+      },
+      {
+        "foundEvidenceId": null,
+        "id": "obj_mug_empty",
+        "inspected": false,
+        "label": {
+          "key": "case.object.mug_empty",
+          "params": {}
+        },
+        "objectId": "mug_empty"
+      },
+      {
+        "foundEvidenceId": null,
+        "id": "obj_sticky_note",
+        "inspected": false,
+        "label": {
+          "key": "case.object.sticky_note",
+          "params": {}
+        },
+        "objectId": "sticky_note"
+      },
+      {
+        "foundEvidenceId": null,
+        "id": "obj_mod",
+        "inspected": false,
+        "label": {
+          "key": "case.object.mod",
+          "params": {}
+        },
+        "objectId": "mod"
+      },
+      {
+        "foundEvidenceId": null,
+        "id": "obj_keycard",
+        "inspected": false,
+        "label": {
+          "key": "case.object.keycard",
+          "params": {}
+        },
+        "objectId": "keycard"
+      },
+      {
+        "foundEvidenceId": null,
+        "id": "obj_kopi",
+        "inspected": false,
+        "label": {
+          "key": "case.object.kopi",
+          "params": {}
+        },
+        "objectId": "kopi"
+      },
+      {
+        "foundEvidenceId": null,
+        "id": "obj_night",
+        "inspected": false,
+        "label": {
+          "key": "case.object.night",
+          "params": {}
+        },
+        "objectId": "night"
+      }
+    ],
+    "slots": [
+      "01:00",
+      "02:00",
+      "03:00",
+      "04:00"
+    ],
+    "subredditName": "CaseClosedTest",
+    "suspects": [
+      {
+        "id": "s0",
+        "look": {
+          "acc": 0,
+          "hair": "#d9b26a",
+          "shirt": "#6b6b6b",
+          "skin": "#d9a27a",
+          "style": 3
+        },
+        "name": "mie_ayam"
+      },
+      {
+        "id": "s1",
+        "look": {
+          "acc": 2,
+          "hair": "#7a7a7a",
+          "shirt": "#2f7a5d",
+          "skin": "#8a5a3b",
+          "style": 0
+        },
+        "name": "kopi_susu"
+      },
+      {
+        "id": "s2",
+        "look": {
+          "acc": 1,
+          "hair": "#7a7a7a",
+          "shirt": "#6b6b6b",
+          "skin": "#d9a27a",
+          "style": 0
+        },
+        "name": "teh_botol"
+      },
+      {
+        "id": "s3",
+        "look": {
+          "acc": 0,
+          "hair": "#5a3a22",
+          "shirt": "#2f5d8a",
+          "skin": "#8a5a3b",
+          "style": 3
+        },
+        "name": "pixel_fox"
+      }
+    ],
+    "theme": {
+      "brief": {
+        "key": "case.theme.deleted_ama.brief",
+        "params": {
+          "sub": "CaseClosedTest"
+        }
+      },
+      "id": "deleted_ama",
+      "placeLabel": {
+        "key": "case.theme.deleted_ama.place",
+        "params": {
+          "sub": "CaseClosedTest"
+        }
+      },
+      "title": {
+        "key": "case.theme.deleted_ama.title",
+        "params": {
+          "sub": "CaseClosedTest"
+        }
+      },
+      "verb": {
+        "key": "case.theme.deleted_ama.verb",
+        "params": {
+          "sub": "CaseClosedTest"
+        }
+      }
+    },
+    "twist": {
+      "culpritCount": 1,
+      "description": {
+        "key": "case.twist.tue_fake_evidence.desc",
+        "params": {}
+      },
+      "id": "tue_fake_evidence",
+      "name": {
+        "key": "case.twist.tue_fake_evidence.name",
+        "params": {}
+      },
+      "scoreMultiplier": 1,
+      "suspectCount": 4,
+      "timeAttack": false,
+      "timeLimitSec": null
+    }
+  },
+  "session": {
+    "askedSuspectIds": [],
+    "credibility": 3,
+    "done": false,
+    "elapsedSec": 0,
+    "evidence": [],
+    "inspectedObjectIds": [],
+    "maxCredibility": 3,
+    "maxTries": 3,
+    "refutedStatementIds": [],
+    "result": null,
+    "shared": false,
+    "startedAt": 1796112000000,
+    "statements": [],
+    "triesLeft": 3,
+    "wrongAccusations": []
+  },
+  "user": {
+    "bestStreak": 7,
+    "flairOptIn": true,
+    "hasPlayedBefore": true,
+    "lang": "en",
+    "name": "detective_mock",
+    "perfectCount": 4,
+    "rank": "detective",
+    "snoovatarUrl": null,
+    "solvedCount": 12,
+    "streak": 3
+  },
+  "v": 1
+}

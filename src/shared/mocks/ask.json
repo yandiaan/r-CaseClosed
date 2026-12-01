@@ -1,0 +1,33 @@
+{
+  "statements": [
+    {
+      "claim": "trait",
+      "id": "st_0",
+      "isBonus": false,
+      "refuted": false,
+      "subjectId": "s3",
+      "suspectId": "s3",
+      "text": {
+        "key": "case.stmt.kopi.self.false",
+        "params": {}
+      }
+    },
+    {
+      "claim": "location",
+      "id": "st_2",
+      "isBonus": false,
+      "refuted": false,
+      "subjectId": "s3",
+      "suspectId": "s3",
+      "text": {
+        "key": "case.stmt.location.self.true",
+        "params": {
+          "room": "archive_desk",
+          "slot": "02:00"
+        }
+      }
+    }
+  ],
+  "suspectId": "s3",
+  "v": 1
+}

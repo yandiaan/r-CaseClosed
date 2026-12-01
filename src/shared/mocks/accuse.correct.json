@@ -1,0 +1,103 @@
+{
+  "correct": true,
+  "perfect": false,
+  "result": {
+    "communityStats": {
+      "accuseDistribution": [
+        {
+          "count": 12,
+          "percentage": 11,
+          "suspectId": "s0"
+        },
+        {
+          "count": 16,
+          "percentage": 15,
+          "suspectId": "s1"
+        },
+        {
+          "count": 20,
+          "percentage": 18,
+          "suspectId": "s2"
+        },
+        {
+          "count": 62,
+          "percentage": 56,
+          "suspectId": "s3"
+        }
+      ],
+      "finished": 96,
+      "perfectCount": 24,
+      "played": 120,
+      "solvedRate": 78
+    },
+    "elapsedSec": 95,
+    "flaggedFast": false,
+    "outcome": "CASE_CLOSED",
+    "phantomClue": null,
+    "rank": "detective",
+    "rankInSub": 14,
+    "reveal": {
+      "culpritIds": [
+        "s3"
+      ],
+      "explanations": [
+        {
+          "key": "case.reveal.refuted_lie",
+          "params": {
+            "evidence": "kopi",
+            "statement": "st_0",
+            "suspect": "pixel_fox"
+          }
+        },
+        {
+          "key": "case.reveal.refuted_lie",
+          "params": {
+            "evidence": "keycard",
+            "statement": "st_2",
+            "suspect": "pixel_fox"
+          }
+        },
+        {
+          "key": "case.reveal.fake_evidence",
+          "params": {
+            "evidence": "night"
+          }
+        },
+        {
+          "key": "case.reveal.method",
+          "params": {
+            "room": "studio_booth",
+            "slot": "02:00"
+          }
+        }
+      ],
+      "fakeEvidenceIds": [
+        "ev_3"
+      ],
+      "keyEvidenceIds": [
+        "ev_1",
+        "ev_2"
+      ],
+      "method": {
+        "room": "studio_booth",
+        "slot": "02:00"
+      }
+    },
+    "score": 960,
+    "scoreBreakdown": {
+      "base": 1000,
+      "correctRefuteBonus": 100,
+      "correctRefutes": 1,
+      "multiplier": 1,
+      "perfectBonus": 0,
+      "timeBonus": 110,
+      "wrongAccusationPenalty": -250,
+      "wrongAccusations": 1,
+      "wrongRefutePenalty": 0,
+      "wrongRefutes": 0
+    },
+    "streak": 4
+  },
+  "triesLeft": 2,
+  "v": 1
+}
