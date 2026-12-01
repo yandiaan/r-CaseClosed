@@ -17,6 +17,19 @@
     "dir": "dist/server",
     "entry": "index.cjs"
   },
+  "permissions": {
+    "redis": true
+  },
+  "settings": {
+    "global": {
+      "SERVER_SECRET": {
+        "type": "string",
+        "label": "Server Secret",
+        "helpText": "Secret seed used for deterministic daily case generation. Must be set via Devvit app settings.",
+        "isSecret": true
+      }
+    }
+  },
   "scripts": {
     "build": "vite build",
     "dev": "vite build --watch"
