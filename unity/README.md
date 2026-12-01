@@ -18,10 +18,16 @@ The [B-02 art direction and interactive mockup](DESIGN.md) are ready for review.
 
 ## API bridge and localization
 
-Attach `DevvitBridge` to the scene when wiring gameplay. Editor and Development builds expose `USE_MOCK` and selectors for Wednesday, refutation, and accusation outcomes. Mock calls read the canonical JSON from `src/shared/mocks`. These fixtures represent individual endpoint outcomes. A playthrough that needs evolving session state should use the live API. Set `USE_MOCK` off and provide a Devvit HTTP origin to make live calls from the Editor. Web builds use the current page's origin.
+Attach `DevvitBridge` to the scene when wiring gameplay. Editor and Development builds expose `USE_MOCK` and selectors for Wednesday, refutation, and accusation outcomes. Mock calls read the canonical JSON from `src/shared/mocks`. The crime scene mock keeps inspected objects and discovered evidence for the current Editor session. Other mock endpoints return individual outcomes. Set `USE_MOCK` off and provide a Devvit HTTP origin to make live calls from the Editor. Web builds use the current page's origin.
 
 Handle `ApiRequestException.Code` in gameplay code. Use `ui.error.<code>` for known server error codes and a localized generic fallback when a code is unknown. Refresh the session via `Init()` after an uncertain mutation before presenting a retry.
 
 Call `await StringTable.Load("en")` (or `"id"`) before rendering case text, then `table.T(locText)`. The table reads the shared EN and ID `case.json` and `ui.json` files when available. Indonesian entries fall back to English and then `[key]`. Web exports include available language files in `Build/i18n`. Official mock outcomes appear only in Editor and Development builds.
 
 In Unity Test Runner, run `CaseClosed.Tests.ApiContractTests` in EditMode. The test suite reads all 15 official fixture files directly.
+
+## Crime scene preview
+
+Open `Assets/Scenes/CrimeScene.unity` and enter Play Mode. Inspect the seven marked props to collect evidence and see the report. Click an already inspected object to read its report again without adding another card. Use Tab and Shift+Tab to move between objects and Enter to inspect. In the bridge Inspector, enable **Mock Indonesian** or **Mock Wednesday** before starting Play Mode to preview those variants.
+
+Run `npx tsx unity/Tools/generate-scene-mocks.ts` after Dev A regenerates the canonical fixtures. The script uses the same generator and inspection engine and verifies that it reproduces the official public cases. The generated inspection responses are included only in Development builds. The checked-in WebGL payload still contains the foundation sample.

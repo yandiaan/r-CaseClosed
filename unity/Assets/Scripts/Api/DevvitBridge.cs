@@ -1,5 +1,7 @@
 using System;
 using System.Text;
+using System.Collections.Generic;
+using Newtonsoft.Json;
 using UnityEngine;
 using UnityEngine.Networking;
 
@@ -12,17 +14,92 @@ namespace CaseClosed.Api
 
         [SerializeField] private bool USE_MOCK = true;
         [SerializeField] private bool mockWednesday;
+        [SerializeField] private bool mockIndonesian;
         [SerializeField] private bool mockCorrectRefute = true;
         [SerializeField] private bool mockNoCredibility;
         [SerializeField] private MockAccusation mockAccusation;
         [SerializeField] private string apiOrigin;
+        private string mockDate;
+        private readonly List<string> mockInspected = new();
+        private InspectResponse[] mockScene;
 #endif
 
-        public Awaitable<InitResponse> Init() =>
-            Send<InitResponse>("init", null, InitMock);
+        public async Awaitable<InitResponse> Init()
+        {
+            var response = await Send<InitResponse>("init", null, InitMock);
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+            if (USE_MOCK && mockDate != response.Case.Date)
+            {
+                mockDate = response.Case.Date;
+                mockInspected.Clear();
+                mockScene = null;
+            }
+            if (USE_MOCK)
+            {
+                if (mockIndonesian)
+                    response.User.Lang = "id";
+                var evidence = new List<PublicEvidence>();
+                if (mockScene != null)
+                {
+                    foreach (var id in mockInspected)
+                    {
+                        var result = Array.Find(mockScene, entry => entry.ObjectId == id);
+                        foreach (var hotspot in response.Case.SceneObjects)
+                        {
+                            if (hotspot.Id != result.ObjectId)
+                                continue;
+                            hotspot.Inspected = true;
+                            hotspot.FoundEvidenceId = result.Evidence?.Id;
+                            break;
+                        }
+                        if (result.Evidence != null)
+                            evidence.Add(result.Evidence);
+                    }
+                }
+                response.Session.Evidence = evidence.ToArray();
+                response.Session.InspectedObjectIds = mockInspected.ToArray();
+            }
+#endif
+            return response;
+        }
 
-        public Awaitable<InspectResponse> Inspect(InspectRequest body) =>
-            Send<InspectResponse>("inspect", body, InspectMock(body.ObjectId));
+        public async Awaitable<InspectResponse> Inspect(InspectRequest body)
+        {
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+            if (USE_MOCK)
+            {
+                if (mockDate == null)
+                    throw new ApiRequestException("INVALID_ACTION_ORDER", 409, "Open the mock case before inspecting it.");
+                if (mockScene == null)
+                {
+                    var json = await SharedJson.Read("scene-mocks/" + mockDate + ".json");
+                    mockScene = json == null ? null : JsonConvert.DeserializeObject<InspectResponse[]>(json);
+                    if (mockScene == null)
+                        throw new ApiRequestException("MOCK_NOT_FOUND", 0, "Missing generated scene inspections.");
+                }
+                foreach (var response in mockScene)
+                {
+                    if (response.ObjectId != body.ObjectId)
+                        continue;
+                    if (!mockInspected.Contains(body.ObjectId))
+                    {
+                        mockInspected.Add(body.ObjectId);
+                        return response;
+                    }
+                    return new InspectResponse
+                    {
+                        V = response.V,
+                        ObjectId = response.ObjectId,
+                        Evidence = response.Evidence,
+                        Text = response.Text,
+                        AlreadyInspected = true
+                    };
+                }
+                throw new ApiRequestException("NOT_FOUND", 404, "Unknown mock hotspot.");
+            }
+#endif
+            return await Send<InspectResponse>("inspect", body, null);
+        }
 
         public Awaitable<AskResponse> Ask(AskRequest body) =>
             Send<AskResponse>("ask", body, "ask");
@@ -97,13 +174,10 @@ namespace CaseClosed.Api
         private string RefuteMock => mockNoCredibility ? "error" : mockCorrectRefute ? "refute.correct" : "refute.wrong";
         private string AccuseMock => "accuse." + mockAccusation.ToString().ToLowerInvariant();
 
-        private static string InspectMock(string objectId) =>
-            objectId is "obj_trash" or "obj_mug_empty" or "obj_sticky_note" ? "inspect.decoy" : "inspect.evidence";
 #else
         private const string InitMock = null;
         private const string RefuteMock = null;
         private const string AccuseMock = null;
-        private static string InspectMock(string objectId) => null;
 #endif
     }
 }

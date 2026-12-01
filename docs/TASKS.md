@@ -121,7 +121,7 @@ Di luar itu: stand-up 15 menit tiap pagi (kemarin, hari ini, blocker).
 | B-04 | D2 | [x] `ApiTypes.cs` (cermin `api.ts` v1) + `DevvitBridge.cs` dengan flag `USE_MOCK` | B-03 | Bisa parse semua file mock |
 | B-05 | D2 | [x] `StringTable.cs`: load `en/id` (`case.json` + `ui.json`), `T(key, params)`, fallback ke EN | B-03 | Key hilang tampil sebagai `[key]`, bukan crash |
 | B-06 | D2 | [ ] Sprite modular tersangka (kepala, rambut ×4, aksesori ×3, baju) + `SuspectAvatar` dari data `look` | B-02 | 4 tersangka mock tampil benar |
-| B-07 | D2 | [ ] Scene **TKP**: 7 hotspot (≥ 44 px), tray bukti, animasi kartu ≤ 500 ms, toast | B-04 | Jalan dengan mock |
+| B-07 | D2 | [x] Scene **TKP**: 7 hotspot (≥ 44 px), tray bukti, animasi kartu ≤ 500 ms, toast | B-04 | Jalan dengan mock |
 | B-08 | D3 | [ ] Layar **Interogasi**: lineup, potret, efek mesin ketik (tap untuk skip) | B-06 | |
 | B-09 | D3 | [ ] **Bantah!**: pilih pernyataan → pilih bukti, efek benar (zoom + shake), efek salah, HUD Kredibilitas | B-08 | |
 | B-10 | D3 | [ ] Matikan `USE_MOCK`, sambungkan ke API asli | A-08, A-09 | **S2** lulus |

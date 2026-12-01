@@ -9,7 +9,9 @@ namespace CaseClosed
         public static async Awaitable<string> Read(string relativePath)
         {
 #if UNITY_EDITOR
-            var file = Path.Combine(Application.dataPath, "..", "..", "src", "shared", relativePath);
+            var file = relativePath.StartsWith("scene-mocks/", System.StringComparison.Ordinal)
+                ? Path.Combine(Application.dataPath, "..", "MockData", relativePath.Substring("scene-mocks/".Length))
+                : Path.Combine(Application.dataPath, "..", "..", "src", "shared", relativePath);
             await Awaitable.MainThreadAsync();
             return File.Exists(file) ? File.ReadAllText(file) : null;
 #else

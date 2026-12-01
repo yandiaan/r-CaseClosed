@@ -28,6 +28,10 @@ namespace CaseClosed.Editor
             {
                 foreach (var fixture in Directory.GetFiles(Path.Combine(shared, "mocks"), "*.json"))
                     context.AddAdditionalPathToStreamingAssets(fixture, "mocks/" + Path.GetFileName(fixture));
+
+                var sceneMocks = Path.GetFullPath(Path.Combine(Application.dataPath, "..", "MockData"));
+                foreach (var fixture in Directory.GetFiles(sceneMocks, "*.json"))
+                    context.AddAdditionalPathToStreamingAssets(fixture, "scene-mocks/" + Path.GetFileName(fixture));
             }
         }
     }

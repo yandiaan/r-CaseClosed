@@ -1,0 +1,36 @@
+import { strict as assert } from 'node:assert';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { generateCase } from '../../src/server/core/caseGenerator';
+import { createSession, inspect } from '../../src/server/core/engine';
+import { toPublicCase } from '../../src/server/core/toPublicCase';
+import type { InitResponse } from '../../src/shared/types/api';
+
+const output = new URL('../MockData/', import.meta.url);
+mkdirSync(output, { recursive: true });
+
+for (const name of ['init', 'init.wed']) {
+  const fixture = new URL(`../../src/shared/mocks/${name}.json`, import.meta.url);
+  const init = JSON.parse(readFileSync(fixture, 'utf8')) as InitResponse;
+  const dailyCase = generateCase({
+    secret: 'mock-secret',
+    subredditId: 't5_mock',
+    subredditName: init.case.subredditName,
+    date: init.case.date,
+  });
+
+  assert.deepEqual(toPublicCase(dailyCase, {}), init.case);
+  const session = createSession(dailyCase, init.session.startedAt);
+  const results = init.case.sceneObjects.map(({ id }) => {
+    const result = inspect(dailyCase, session, id, init.session.startedAt);
+    if (!result.ok) throw new Error(`Fixture inspection failed for ${id}`);
+    return result.response;
+  });
+  if (name === 'init') {
+    for (const scenario of ['inspect.evidence', 'inspect.decoy']) {
+      const known = JSON.parse(readFileSync(new URL(`../../src/shared/mocks/${scenario}.json`, import.meta.url), 'utf8'));
+      assert.deepEqual(results.find(result => result.objectId === known.objectId), known);
+    }
+  }
+
+  writeFileSync(new URL(`${init.case.date}.json`, output), JSON.stringify(results, null, 2) + '\n');
+}

@@ -83,7 +83,7 @@ namespace CaseClosed.Tests
             {
                 var bridge = host.AddComponent<DevvitBridge>();
                 var init = bridge.Init().GetAwaiter().GetResult();
-                var decoy = bridge.Inspect(new InspectRequest { ObjectId = "obj_trash" }).GetAwaiter().GetResult();
+                var decoy = bridge.Inspect(new InspectRequest { ObjectId = "obj_drawer" }).GetAwaiter().GetResult();
                 Assert.That(init.Case.SceneObjects, Has.Length.EqualTo(7));
                 Assert.That(decoy.Evidence, Is.Null);
                 Assert.That(bridge.Ask(new AskRequest { SuspectId = "s3" }).GetAwaiter().GetResult().Statements,
