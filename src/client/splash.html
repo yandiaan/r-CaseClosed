@@ -7,13 +7,16 @@
     <link rel="stylesheet" href="./splash.css">
   </head>
   <body>
-    <main>
-      <div class="studio" aria-hidden="true"></div>
-      <section>
-        <p>Daily investigation</p>
-        <h1>CaseClosed</h1>
-        <button id="start-button" type="button">Investigate the studio</button>
-        <span id="status" role="status"></span>
+    <main class="splash">
+      <div id="player-slot"></div>
+      <section class="case-intro" aria-label="CaseClosed">
+        <img class="case-portrait" src="../../unity/Design/identity/caseclosed-detective-pixel-icon-512.png" alt="">
+        <div class="case-title">
+          <img class="case-logo" src="../../unity/Design/identity/wordmarks/caseclosed-pixel.svg" alt="CaseClosed">
+          <p id="daily-meta"></p>
+          <button class="start-button" id="start-button" type="button">Investigate today’s case</button>
+          <p id="status" role="status"></p>
+        </div>
       </section>
     </main>
     <script type="module" src="./splash.ts"></script>

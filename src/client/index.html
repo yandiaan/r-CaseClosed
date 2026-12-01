@@ -20,7 +20,9 @@
     </style>
   </head>
   <body>
-    <main>
+    <main class="game-host">
+      <div id="player-slot" class="player-slot"></div>
+      <div class="play-surface">
       <canvas id="game" aria-label="CaseClosed game" tabindex="0" inert></canvas>
       <section id="loading" aria-label="CaseClosed loading status">
         <h1>CaseClosed</h1>
@@ -28,6 +30,7 @@
         <progress id="progress" aria-label="Loading CaseClosed" max="1"></progress>
         <button id="retry" type="button" hidden>Try again</button>
       </section>
+      </div>
     </main>
     <script type="module" src="./script.ts"></script>
   </body>

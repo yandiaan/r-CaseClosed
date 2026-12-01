@@ -27,6 +27,9 @@ export function registerAccuseRoute(app: Hono, services: RouteServices): void {
     const { ctx } = auth;
     const nowMs = services.clock.now();
     const date = utcDate(nowMs);
+    const expectedDate = c.req.header('x-case-date');
+    if (expectedDate && expectedDate !== date)
+      return apiError(c, 'CASE_EXPIRED', 'The case has changed. Open today’s case.');
 
     const session = await services.sessionStore.get(date, ctx.userId);
     if (!session) {

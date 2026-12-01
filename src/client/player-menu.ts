@@ -1,0 +1,341 @@
+import type { AccuseRequest, AccuseResponse, CaseResult, InitResponse, LeaderboardResponse, PlayerHubResponse } from '../shared/types/api';
+import { english, indonesian } from './player-copy';
+import './player-menu.css';
+
+type Page = 'profile' | 'ranks' | 'calendar' | 'accuse';
+type Copy = typeof english;
+type Status = PlayerHubResponse['calendar'][number]['status'];
+const browserLanguage = navigator.language.startsWith('id') ? 'id' : 'en';
+const paths: Record<Page, string> = {
+  profile: 'M20 21v-2a5 5 0 0 0-5-5H9a5 5 0 0 0-5 5v2M16 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0Z',
+  ranks: 'M8 3h8v8a4 4 0 0 1-8 0V3Zm0 2H4v3a4 4 0 0 0 4 4m8-7h4v3a4 4 0 0 1-4 4m-4 3v5m-4 1h8',
+  calendar: 'M5 5h14v16H5V5Zm0 5h14M8 3v4m8-4v4m-7 7h2m2 0h2m-6 3h2m2 0h2',
+  accuse: 'M5 21h14M7 17h10M8 4h8l2 5-6 4-6-4 2-5Zm4 9v4',
+};
+
+function node<K extends keyof HTMLElementTagNameMap>(tag: K, text?: string, className?: string): HTMLElementTagNameMap[K] {
+  const el = document.createElement(tag);
+  if (text) el.textContent = text;
+  if (className) el.className = className;
+  return el;
+}
+
+function button(text: string, action: () => void, className = 'hub-button') {
+  const el = node('button', text, className);
+  el.type = 'button';
+  el.addEventListener('click', action);
+  return el;
+}
+
+class ApiError extends Error {
+  constructor(readonly status: number, readonly code?: string) { super(code || String(status)); }
+}
+
+async function api<T>(route: string, init?: RequestInit): Promise<T> {
+  const response = await fetch('/api/' + route, { cache: 'no-store', ...init });
+  if (!response.ok) {
+    const error = await response.json().catch(() => null);
+    throw new ApiError(response.status, error?.error?.code);
+  }
+  const data = await response.json();
+  if (data?.v !== 1) throw new Error('Unsupported API response');
+  return data as T;
+}
+
+const completed = (status: Status) => status !== 'UNPLAYED' && status !== 'IN_PROGRESS';
+
+export function mountPlayerMenu(host: HTMLElement, mode: 'splash' | 'game') {
+  let lang = browserLanguage;
+  let copy: Copy = lang === 'id' ? indonesian : english;
+  let profile: PlayerHubResponse | undefined;
+  let page: Page = 'calendar';
+  let scope: 'day' | 'week' = 'day';
+  let requestId = 0;
+  let opener: HTMLButtonElement | undefined;
+  let busy = false;
+  let levelError = false;
+  let playingDate: string | undefined;
+  let resultShown = false;
+
+  const rail = node('nav', undefined, 'player-rail');
+  rail.setAttribute('aria-label', 'CaseClosed');
+  const menuButtons = new Map<Page, HTMLButtonElement>();
+  for (const item of (mode === 'game' ? ['profile', 'ranks', 'calendar', 'accuse'] : ['profile', 'ranks', 'calendar']) as Page[]) {
+    const itemButton = button('', () => open(item, itemButton), 'player-rail-button');
+    itemButton.append(node('span', copy[item], 'rail-label'));
+    const icon = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    icon.setAttribute('viewBox', '0 0 24 24');
+    icon.setAttribute('aria-hidden', 'true');
+    const path = document.createElementNS(icon.namespaceURI, 'path');
+    path.setAttribute('d', paths[item]);
+    icon.append(path);
+    itemButton.prepend(icon);
+    itemButton.setAttribute('aria-haspopup', 'dialog');
+    menuButtons.set(item, itemButton);
+    rail.append(itemButton);
+  }
+  const dialog = node('dialog', undefined, 'player-dialog');
+  dialog.setAttribute('aria-labelledby', 'player-dialog-title');
+  const header = node('header');
+  const title = node('h2');
+  title.id = 'player-dialog-title';
+  const close = button(copy.close, () => dialog.close(), 'hub-close');
+  header.append(title, close);
+  const body = node('div', undefined, 'player-dialog-body');
+  dialog.append(header, body);
+  host.append(rail, dialog);
+  dialog.addEventListener('close', () => { requestId++; opener?.focus(); });
+  dialog.addEventListener('keydown', event => event.stopPropagation());
+  if (mode === 'splash') {
+    document.querySelector<HTMLButtonElement>('#start-button')?.addEventListener('click', event => {
+      const today = profile?.calendar.at(-1)?.status;
+      if (!today || !completed(today)) return;
+      event.preventDefault();
+      open('accuse', event.currentTarget as HTMLButtonElement);
+    }, { capture: true });
+  }
+
+  function syncCopy() {
+    copy = lang === 'id' ? indonesian : english;
+    close.textContent = copy.close;
+    for (const [key, el] of menuButtons) {
+      const label = el.lastChild;
+      if (label) label.textContent = copy[key];
+    }
+  }
+
+  async function player() {
+    profile = await api<PlayerHubResponse>('player');
+    lang = profile.lang;
+    syncCopy();
+    const start = document.querySelector<HTMLButtonElement>('#start-button');
+    const today = profile.calendar.at(-1)?.status;
+    if (start) start.textContent = today && completed(today) ? copy.viewResult : today === 'IN_PROGRESS' ? copy.continue : copy.start;
+    const meta = document.querySelector<HTMLElement>('#daily-meta');
+    if (meta) meta.textContent = copy.level + ' ' + profile.level + ' / ' + profile.levelCount;
+    return profile;
+  }
+
+  function simple(label: string, action?: () => void) {
+    const message = node('p', label, 'hub-message');
+    message.setAttribute('role', 'status');
+    body.replaceChildren(message);
+    if (action) body.append(button(copy.retry, action));
+  }
+
+  function open(next: Page, from?: HTMLButtonElement) {
+    page = next;
+    opener = from ?? opener;
+    if (!dialog.open) dialog.showModal();
+    void render();
+  }
+
+  async function render() {
+    const ticket = ++requestId;
+    title.textContent = copy[page];
+    simple(copy.loading);
+    try {
+      const me = await player();
+      if (ticket !== requestId) return;
+      title.textContent = copy[page];
+      if (page === 'profile') showProfile(me);
+      else if (page === 'calendar') showCalendar(me);
+      else if (page === 'ranks') {
+        const ranks = await api<LeaderboardResponse>('leaderboard?scope=' + scope);
+        if (ticket === requestId) showRanks(ranks);
+      } else {
+        const session = await api<InitResponse>('init');
+        if (ticket !== requestId) return;
+        if (playingDate && playingDate !== session.case.date) return simple(copy.expired);
+        if (session.session.result) showResult(session.session.result, me);
+        else await showAccusation(session, ticket);
+      }
+    } catch (error) {
+      if (ticket === requestId) simple(error instanceof ApiError && error.status === 401 ? copy.signin : copy.unavailable,
+        error instanceof ApiError && error.status === 401 ? undefined : () => void render());
+    }
+  }
+
+  const nextDate = (value: number) => new Intl.DateTimeFormat(lang, {
+    weekday: 'short', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit',
+  }).format(value);
+
+  function stats(pairs: [string, string | number][]) {
+    const dl = node('dl', undefined, 'hub-stats');
+    for (const [label, number] of pairs) {
+      const pair = node('div');
+      pair.append(node('dt', label), node('dd', String(number)));
+      dl.append(pair);
+    }
+    return dl;
+  }
+
+  function showProfile(me: PlayerHubResponse) {
+    const user = node('div', undefined, 'hub-identity');
+    const name = node('div');
+    name.append(node('h3', me.name ? 'u/' + me.name : copy.profile), node('p', copy[me.rank]));
+    user.append(name, node('strong', copy.level + ' ' + me.level + ' / ' + me.levelCount));
+    const latest = me.calendar.at(-1)?.status ?? 'UNPLAYED';
+    body.replaceChildren(user,
+      stats([[copy.solved, me.solved], [copy.streak, me.streak], [copy.best, me.bestStreak], [copy.perfect, me.perfect]]),
+      node('p', latest === 'UNPLAYED' ? copy.ready : latest === 'IN_PROGRESS' ? copy.progress : copy.finished, 'hub-note'));
+  }
+
+  function showCalendar(me: PlayerHubResponse) {
+    const dates = node('ol', undefined, 'hub-calendar');
+    for (const entry of me.calendar) {
+      const date = new Date(entry.date + 'T00:00:00Z');
+      const day = new Intl.DateTimeFormat(lang, { weekday: 'short', timeZone: 'UTC' }).format(date);
+      const tile = node('li', undefined, 'date-tile');
+      tile.dataset.state = entry.status;
+      const dateDisplay = node('time', day);
+      dateDisplay.dateTime = entry.date;
+      tile.append(dateDisplay, node('strong', String(date.getUTCDate())), node('small', copy[entry.status]));
+      if (entry.date === me.today) tile.setAttribute('aria-current', 'date');
+      dates.append(tile);
+    }
+    const levels = node('ol', undefined, 'hub-levels');
+    for (let n = 1; n <= me.levelCount; n++) {
+      const item = node('li', String(n));
+      const state = n <= me.solved ? 'levelDone' : n === me.level ? 'levelNow' : 'levelLocked';
+      item.dataset.state = state;
+      item.setAttribute('aria-label', copy.level + ' ' + n + ' · ' + copy[state]);
+      if (state === 'levelNow') item.setAttribute('aria-current', 'step');
+      levels.append(item);
+    }
+    body.replaceChildren(dates, node('p', copy.next + ' · ' + nextDate(me.nextCaseAt), 'hub-note'),
+      node('h3', copy.level + ' ' + me.level + ' / ' + me.levelCount, 'hub-level-heading'), levels);
+  }
+
+  function showRanks(value: LeaderboardResponse) {
+    const tabs = node('div', undefined, 'hub-tabs');
+    for (const period of ['day', 'week'] as const) {
+      const el = button(copy[period], () => { scope = period; void render(); });
+      el.setAttribute('aria-pressed', String(scope === period));
+      tabs.append(el);
+    }
+    const list = node('ol', undefined, 'hub-ranks');
+    const entries = [...value.top];
+    if (value.me && !entries.some(entry => entry.isCurrentUser)) entries.push(value.me);
+    for (const entry of entries) {
+      const row = node('li');
+      row.classList.toggle('my-rank', entry.isCurrentUser);
+      row.append(node('span', '#' + entry.rank), node('span', 'u/' + entry.username), node('strong', entry.score.toLocaleString(lang)));
+      list.append(row);
+    }
+    body.replaceChildren(tabs, node('p', value.periodKey, 'hub-note'));
+    body.append(entries.length ? list : node('p', copy.noScores, 'hub-message'));
+    if (!value.me) body.append(node('p', copy.outside, 'hub-note'));
+  }
+
+  function showResult(result: CaseResult, me: PlayerHubResponse) {
+    title.textContent = copy.result;
+    const outcome = node('strong', copy[result.outcome], 'hub-verdict');
+    outcome.dataset.outcome = result.outcome;
+    body.replaceChildren(outcome,
+      stats([[copy.points, result.score], [copy.level, me.level + ' / ' + me.levelCount], [copy.streak, me.streak]]),
+      node('p', copy.next + ' · ' + nextDate(me.nextCaseAt), 'hub-note'));
+    const links = node('div', undefined, 'hub-tabs');
+    links.append(button(copy.calendar, () => open('calendar')), button(copy.ranks, () => open('ranks')));
+    body.append(links);
+  }
+
+  async function showAccusation(data: InitResponse, ticket: number) {
+    const table = await fetch('./Build/i18n/' + lang + '/case.json').then(r => r.ok ? r.json() : {}).catch(() => ({})) as Record<string, string>;
+    if (ticket !== requestId) return;
+    const local = (key: string, fallback: string) => table[key] ?? fallback;
+    const form = node('form', undefined, 'hub-accuse');
+    const suspects = node('fieldset', undefined, 'hub-suspects');
+    suspects.append(node('legend', copy.chooseSuspects + ' · ' + data.case.twist.culpritCount));
+    for (const suspect of data.case.suspects) {
+      const item = node('label');
+      const checkbox = node('input');
+      checkbox.type = 'checkbox';
+      checkbox.name = 'suspect';
+      checkbox.value = suspect.id;
+      item.append(checkbox, node('span', suspect.name));
+      suspects.append(item);
+    }
+    const method = node('fieldset', undefined, 'hub-method');
+    method.append(node('legend', copy.method));
+    const options = (titleText: string, values: { id: string; name: string }[]) => {
+      const label = node('label', titleText);
+      const select = node('select');
+      const blank = node('option', copy.optional);
+      blank.value = '';
+      select.append(blank);
+      for (const value of values) {
+        const option = node('option', value.name);
+        option.value = value.id;
+        select.append(option);
+      }
+      label.append(select);
+      return { label, select };
+    };
+    const room = options(copy.room, data.case.rooms.map(item => ({ id: item.id, name: local(item.name.key, item.id) })));
+    const time = options(copy.time, data.case.slots.map(slot => ({ id: slot, name: slot })));
+    const evidence = options(copy.evidence, data.session.evidence.map(item => ({ id: item.id, name: local(item.name.key, item.kind) })));
+    method.append(room.label, time.label);
+    const submit = node('button', copy.submit, 'hub-button hub-primary');
+    submit.type = 'submit';
+    const message = node('p', copy.tries + ' · ' + data.session.triesLeft, 'hub-note');
+    const feedback = node('p', levelError ? copy.wrong : '', 'hub-error');
+    feedback.setAttribute('role', 'status');
+    levelError = false;
+    form.append(message, suspects, method);
+    if (data.session.evidence.length) form.append(evidence.label);
+    else form.append(node('p', copy.noEvidence, 'hub-note'));
+    form.append(submit, feedback);
+    body.replaceChildren(form);
+    form.addEventListener('submit', async event => {
+      event.preventDefault();
+      if (busy) return;
+      const culpritIds = new FormData(form).getAll('suspect') as string[];
+      if (culpritIds.length !== data.case.twist.culpritCount) { feedback.textContent = copy.count; return; }
+      if (Boolean(room.select.value) !== Boolean(time.select.value)) { feedback.textContent = copy.incomplete; return; }
+      const payload: AccuseRequest = {
+        culpritIds,
+        method: room.select.value && time.select.value ? { room: room.select.value, slot: time.select.value } as AccuseRequest['method'] : null,
+        keyEvidenceId: evidence.select.value || null,
+      };
+      busy = true;
+      submit.disabled = true;
+      feedback.textContent = '';
+      try {
+        const result = await api<AccuseResponse>('accuse', {
+          method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Case-Date': data.case.date },
+          body: JSON.stringify(payload),
+        });
+        if (ticket !== requestId) return;
+        levelError = !result.correct && result.result === null;
+        await render();
+      } catch (error) {
+        if (ticket !== requestId) return;
+        const code = error instanceof ApiError ? error.code : '';
+        if (code === 'CASE_ALREADY_FINISHED') return void render();
+        feedback.textContent = code === 'DUPLICATE_ACCUSATION' ? copy.duplicate : code === 'CASE_EXPIRED' ? copy.expired : copy.unavailable;
+      } finally {
+        busy = false;
+        submit.disabled = false;
+      }
+    });
+  }
+
+  let lastStatusRequest = 0;
+  async function sync() {
+    const ticket = ++lastStatusRequest;
+    const me = await player();
+    if (ticket !== lastStatusRequest) return;
+    if (mode === 'game') playingDate ??= me.today;
+    const latest = me.calendar.at(-1)?.status;
+    if (mode === 'game' && !resultShown && latest && completed(latest) && !dialog.open) {
+      resultShown = true;
+      open('accuse', menuButtons.get('accuse'));
+    }
+  }
+
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden && !dialog.open) void sync().catch(() => {});
+  });
+  void sync().catch(() => {});
+}

@@ -14,6 +14,12 @@ The opening strip shows the silhouettes and names of three objects. Select a str
 
 Portrait keeps the search strip beneath the room. A wide desktop puts the list beside the panorama to give the counter and floor more screen space. The on-air lamp belongs to the studio window and its meter moves independently of the notebook.
 
+## Daily player menu
+
+The entry screen shows the pixel wordmark and detective portrait beside a rail for the Reddit profile, scores and the case calendar. The expanded game also exposes the accusation form and result. The menu reads progress without starting a session. Cases rotate at 00:00 UTC and the menu shows the next case time in the browser’s time zone.
+
+Solving a daily case completes one level in a 20-level progression track. The track uses the shared daily cases and their server-selected twists. Finishing a case keeps the daily streak, including a cold case. Ranked scores and level progression are calculated on the server. Local preview runs with a fixed demo date and in-memory storage.
+
 ## Game references
 
 - The object strip, search, and evidence review draw on the investigation loop shown by [Pretty Simple in Criminal Case](https://play.google.com/store/apps/details?id=com.prettysimple.criminalcaseandroid).

@@ -11,7 +11,8 @@ import { createMemoryRedis } from '../src/server/storage/memoryRedis';
 await stat('dist/client/index.html');
 
 // Keep the demo repeatable while running the same routes and engine as the Reddit build.
-const clock = { now: () => Date.UTC(2026, 11, 1, 8) };
+const startedAt = Date.now();
+const clock = { now: () => Date.UTC(2026, 11, 1, 8) + Date.now() - startedAt };
 const player = new AsyncLocalStorage<string>();
 const api = createApiApp({
   clock,
@@ -33,10 +34,11 @@ app.all('/api/*', async (c) => {
     setCookie(c, 'studio', id, { httpOnly: true, sameSite: 'Strict', path: '/' });
   }
   const response = await player.run(id, () => api.fetch(c.req.raw));
-  // The production profile currently defaults to English. Exercise the ID client locally.
-  if (c.req.path === '/api/init' && response.ok && c.req.header('accept-language')?.startsWith('id')) {
+  // Use browser locale for the demo while exercising the production routes.
+  if (['/api/init', '/api/player'].includes(c.req.path) && response.ok && c.req.header('accept-language')?.startsWith('id')) {
     const result = await response.json();
-    result.user.lang = 'id';
+    if (result.user) result.user.lang = 'id';
+    else result.lang = 'id';
     return c.json(result);
   }
   return c.newResponse(response.body, response);

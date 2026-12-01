@@ -19,6 +19,7 @@ import type {
   ApiErrorResponse,
   InitResponse,
   LeaderboardResponse,
+  PlayerHubResponse,
   SettingsResponse,
   ShareResponse,
 } from '../../src/shared/types/api';
@@ -594,5 +595,41 @@ describe('API routes A-18..A-21 (share, leaderboard, settings, finish wiring)', 
       isCurrentUser: false,
     });
     expect(weekLb.me).toEqual(weekLb.top[0]);
+  });
+});
+
+describe('Player menu and daily campaign', () => {
+  it('reads only the authenticated player without starting a case', async () => {
+    const { app, redis, setUser } = createHarness();
+    const response = await app.request('/api/player?userId=t2_other');
+    expect(response.headers.get('Cache-Control')).toBe('private, no-store');
+    expect(await response.json()).toMatchObject({ name: 'detective_one', level: 1, levelCount: 20 });
+    expect(await redis.hGet(statsKey('2026-12-01'), 'played')).toBeUndefined();
+    setUser('t2_other', 'detective_two');
+    expect(await (await app.request('/api/player')).json()).toMatchObject({ name: 'detective_two', solved: 0 });
+    const anonymous = createApiApp({ redis, getContext: () => { throw new UnauthenticatedError(); } });
+    expect((await anonymous.request('/api/player')).status).toBe(401);
+  });
+
+  it('advances through 20 different days and refuses a stale accusation', async () => {
+    const { app, clock, getTruthCase } = createHarness();
+    for (let day = 0; day < 20; day++) {
+      const hub = async () => await (await app.request('/api/player')).json() as PlayerHubResponse;
+      const before = await hub();
+      expect(before.level).toBe(day + 1);
+      expect(before.calendar.at(-1)?.status).toBe('UNPLAYED');
+      await app.request('/api/init');
+      clock.advanceSec(25);
+      const truth = getTruthCase(before.today);
+      const body = { culpritIds: truth.culprits, method: null, keyEvidenceId: null };
+      const incorrectDate = postJson('/api/accuse', body);
+      incorrectDate.headers.set('X-Case-Date', '2026-11-30');
+      expect((await app.request(incorrectDate)).status).toBe(409);
+      expect((await app.request(postJson('/api/accuse', body))).status).toBe(200);
+      const done = await hub();
+      expect(done).toMatchObject({ solved: day + 1, streak: day + 1, level: Math.min(day + 2, 20) });
+      expect(done.calendar.at(-1)?.status).toBe('CASE_CLOSED');
+      clock.advanceSec(86_400 - 25);
+    }
   });
 });

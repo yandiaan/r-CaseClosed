@@ -1,42 +1,41 @@
-@font-face {
-  font-family: Oswald;
-  src: url('../../unity/Design/fonts/Oswald-latin.woff2') format('woff2');
-  font-weight: 600;
-}
 * { box-sizing: border-box; }
-html, body, main { height: 100%; margin: 0; }
-body { background: #222828; color: #f7e6c2; font: 16px system-ui, sans-serif; }
-main { position: relative; overflow: hidden; display: flex; align-items: end; }
-.studio {
-  position: absolute;
-  inset: 0;
-  background: url('../../unity/Assets/Resources/CrimeScene/Studio.jpg') center 46% / cover;
+html, body { height: 100%; margin: 0; }
+body { background: #263431; color: #f7e6c2; font: 16px system-ui, sans-serif; }
+.splash { min-height: 100%; display: grid; grid-template-rows: auto 1fr; }
+.case-intro {
+  display: grid; position: relative; isolation: isolate; overflow: hidden;
+  grid-template-columns: minmax(0, 55fr) minmax(0,45fr);
+  align-items: stretch; min-height: 210px; max-height: 510px;
 }
-section {
-  position: relative;
-  background: #222828;
-  border-top: 4px solid #ffbd66;
-  padding: 12px clamp(16px, 4vw, 38px) 16px;
-  display: grid;
-  width: 100%;
-  grid-template-columns: 1fr auto;
-  align-items: center;
-  column-gap: 16px;
+.case-title {
+  grid-column: 1; grid-row: 1; align-self: center; padding: 10px clamp(8px,3vw,32px) 16px;
+  display: grid; align-content: center; justify-items: start; gap: 6px;
 }
-p, h1 { margin: 0; }
-p { font-size: .8rem; color: #ffbd66; }
-h1 { font: 600 clamp(28px, 7vw, 54px)/1.15 Oswald, sans-serif; }
-button {
-  grid-area: 1 / 2 / 3 / 3;
-  font: 600 clamp(14px, 3vw, 19px) Oswald, sans-serif;
-  color: #222828;
-  background: #ffbd66;
-  border: 0;
-  border-bottom: 3px solid #b27e42;
-  min-height: 44px;
-  padding: 0 14px;
-  cursor: pointer;
+.case-logo { display: block; width: min(100%, 420px); margin-inline-start: -4%; }
+.case-portrait { grid-column: 2; grid-row: 1; width: 100%; height: 100%; min-height: 0; object-fit: cover; object-position: 57% 31%; }
+#daily-meta, #status { margin: 0; color: #ffe0ae; font-size: 13px; }
+#daily-meta:empty, #status:empty { display: none; }
+.start-button {
+  background: #ffbd66; color: #222828; border: 0; border-bottom: 3px solid #b27e42;
+  min-height: 44px; padding: 4px 12px; font: 600 16px/1.15 CaseDisplay, sans-serif; cursor: pointer;
 }
-button:active { transform: translateY(2px); }
-button:focus-visible { outline: 3px solid white; outline-offset: 2px; }
-#status:not(:empty) { grid-column: 1 / -1; padding-top: 8px; }
+.start-button:active { transform: translateY(2px); }
+.start-button:focus-visible { outline: 3px solid white; outline-offset: 2px; }
+
+.splash { grid-template: minmax(0,1fr) / minmax(0,1fr) 56px; }
+.splash > #player-slot { grid-column: 2; grid-row: 1; background: #f0d8ad; }
+.splash .player-rail { flex-direction: column; padding: 14px 4px; gap: 5px; }
+.splash .player-rail .player-rail-button { min-width: 44px; padding: 0; border-radius: 50%; background: #dfbf94; }
+.splash .player-rail .player-rail-button:hover { background: #cdab80; }
+.splash .rail-label { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.case-intro {
+  grid-column: 1; grid-row: 1; max-height: none;
+  grid-template-columns: minmax(0,56fr) minmax(0,44fr);
+  align-items: center; gap: clamp(3px,1vw,20px); padding-inline-end: clamp(8px,2.5vw,28px);
+}
+.case-portrait { height: auto; aspect-ratio: 1; object-fit: cover; image-rendering: pixelated; }
+.case-logo { image-rendering: pixelated; }
+@media (max-width: 430px) {
+  .case-title { padding-inline-start: 10px; padding-inline-end: 0; }
+  .start-button { padding-inline: 6px; }
+}

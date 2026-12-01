@@ -549,3 +549,21 @@ export interface LeaderboardResponse {
   /** Current player's entry, or null if not yet ranked in this period. */
   me: LeaderboardEntry | null;
 }
+
+/** Private read-only data for the player menu. Opening it does not start a case. */
+export interface PlayerHubResponse {
+  v: ApiVersion;
+  name: string | null;
+  lang: LanguageCode;
+  rank: PlayerRank;
+  streak: number;
+  bestStreak: number;
+  solved: number;
+  perfect: number;
+  level: number;
+  levelCount: number;
+  today: string;
+  nextCaseAt: number;
+  todayScore: number | null;
+  calendar: { date: string; status: CaseOutcome | 'IN_PROGRESS' | 'UNPLAYED' }[];
+}

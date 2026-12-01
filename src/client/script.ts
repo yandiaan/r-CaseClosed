@@ -1,3 +1,5 @@
+import { mountPlayerMenu } from './player-menu';
+
 type UnityConfig = {
   arguments: string[];
   dataUrl: string;
@@ -26,6 +28,8 @@ const retry = document.querySelector<HTMLButtonElement>('#retry');
 if (!canvas || !loading || !status || !progress || !retry) {
   throw new Error('CaseClosed WebGL host markup is incomplete.');
 }
+
+mountPlayerMenu(document.querySelector<HTMLElement>('#player-slot')!, 'game');
 
 const buildUrl = './Build';
 let failed = false;

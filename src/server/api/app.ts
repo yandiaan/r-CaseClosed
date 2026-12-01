@@ -16,6 +16,7 @@ import { registerAskRoute } from './routes/ask';
 import { registerInitRoute } from './routes/init';
 import { registerInspectRoute } from './routes/inspect';
 import { registerLeaderboardRoute } from './routes/leaderboard';
+import { registerPlayerRoute } from './routes/player';
 import { registerRefuteRoute } from './routes/refute';
 import { registerSettingsRoute } from './routes/settings';
 import { registerShareRoute } from './routes/share';
@@ -74,6 +75,7 @@ export function createApiApp(deps: ApiAppDeps): Hono {
   });
 
   registerInitRoute(app, services);
+  registerPlayerRoute(app, services);
   registerSettingsRoute(app, services);
   registerInspectRoute(app, services);
   registerAskRoute(app, services);
