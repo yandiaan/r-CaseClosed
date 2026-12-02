@@ -15,6 +15,7 @@ import {
   leaderboardDayKey,
   leaderboardWeekKey,
   statsKey,
+  suspiciousKey,
 } from '../../src/server/storage/keys';
 import { createLeaderboardStore } from '../../src/server/storage/leaderboardStore';
 import { createMemoryRedis } from '../../src/server/storage/memoryRedis';
@@ -305,6 +306,15 @@ describe('storage/finishCase', () => {
     expect(fastRes.rankInSub).toBeNull();
     expect(fastRes.profile.streak).toBe(1);
     expect(fastRes.profile.solved).toBe(1);
+    expect(await redis.zScore(leaderboardDayKey(date), 'u_fast')).toBeUndefined();
+    expect(await redis.zScore(leaderboardWeekKey('2026-W49'), 'u_fast')).toBeUndefined();
+    const fastSusp = await redis.hGet(suspiciousKey(date), 'u_fast');
+    expect(fastSusp).toBeDefined();
+    expect(JSON.parse(fastSusp!)).toMatchObject({
+      username: 'fast_user',
+      elapsedSec: 10,
+      outcome: 'PERFECT',
+    });
 
     const coldSession = playColdCaseSession(c, startedAt);
     expect(coldSession.result?.outcome).toBe('COLD_CASE');

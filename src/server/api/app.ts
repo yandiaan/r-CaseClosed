@@ -10,6 +10,7 @@ import type { RedisLike } from '../storage/redis';
 import { createSessionStore } from '../storage/sessionStore';
 import { createStatsStore } from '../storage/statsStore';
 import { apiError } from './errors';
+import { createRateLimitMiddleware } from './rateLimit';
 import { createDevvitRedditAdapter, type RedditLike } from './reddit';
 import { registerAccuseRoute } from './routes/accuse';
 import { registerAskRoute } from './routes/ask';
@@ -73,6 +74,12 @@ export function createApiApp(deps: ApiAppDeps): Hono {
         : 'Internal server error.';
     return apiError(c, 'INTERNAL_ERROR', message, 500);
   });
+
+  app.get('/api/health', (c) => {
+    return c.json({ ok: true, service: 'case-closed' });
+  });
+
+  app.use('/api/*', createRateLimitMiddleware(services));
 
   registerInitRoute(app, services);
   registerPlayerRoute(app, services);

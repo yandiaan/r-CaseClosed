@@ -38,7 +38,7 @@ Ringkasan status implementasi server saat ini (branch `yandiaan/a-A18-A21-routes
 | `GET /api/leaderboard` | **Implemented** | Papan skor harian (`day`) dan mingguan (`week` ISO week) beserta entri `me` (**A-19**). |
 | `POST /api/settings` | **Implemented** | Simpan preferensi `lang` / `flairOptIn` (`null` = tidak diubah) dan sinkron flair detektif secara best-effort (**A-20**). |
 | Community stats (`stats:{date}`) | **Implemented** | `played`, `finished`, `solvedRate`, `perfectCount`, `shares`, dan `accuseDistribution` (**A-21**). |
-| Rate limiting (`429 RATE_LIMITED`) | **Pending** | Dijadwalkan di **A-22** (belum aktif di middleware). |
+| Rate limiting (`429 RATE_LIMITED`) | **Implemented** | Maksimal `10` request/detik per `userId` lewat middleware `/api/*` (kecuali `/api/health`); mengembalikan `429 RATE_LIMITED` + header `Retry-After: 1` (**A-22**). |
 
 **Field yang masih memakai nilai default (di luar MVP / stretch):**
 
@@ -1066,8 +1066,13 @@ Unity memetakan `error.code` ke tabel string UI memakai key `ui.error.<code>` (h
 | `ALREADY_SHARED` | `409` | Aktif (`share`) | Memanggil `/api/share` lebih dari 1× pada kasus yang sama (`session.shared === true` atau marker `SET NX`). | `ui.error.ALREADY_SHARED` |
 | `NO_CREDIBILITY` | `423` | Aktif (`refute`) | Memanggil `/api/refute` saat `credibility <= 0`. | `ui.error.NO_CREDIBILITY` |
 | `NO_TRIES_LEFT` | `423` | Guard defensif (`accuse`) | Guard di `engine.accuse` bila `triesLeft <= 0` sementara `done === false`. Dalam alur normal, `triesLeft === 0` langsung mengeset `done = true` sehingga aksi berikutnya terkena `409 CASE_ALREADY_FINISHED` (lihat §9). | `ui.error.NO_TRIES_LEFT` |
-| `RATE_LIMITED` | `429` | Terdaftar di `errors.ts` *(Pending A-22)* | Pemain melebihi batas rate limit (10 request/detik per user, PRD §4.6). | `ui.error.RATE_LIMITED` |
+| `RATE_LIMITED` | `429` | Aktif (semua `/api/*` kecuali `/api/health`) | Pemain melebihi batas rate limit (`10` request/detik per `userId`, PRD §4.6). Respons menyertakan header `Retry-After: 1`. | `ui.error.RATE_LIMITED` |
 | `INTERNAL_ERROR` | `500` | Aktif (semua route) | Kesalahan tak terduga di server, termasuk `SERVER_SECRET` belum diset (`MissingServerSecretError`), konteks subreddit hilang, atau kegagalan Redis/Reddit API. | `ui.error.INTERNAL_ERROR` |
+
+### Rate Limit & Aturan Anti-Cheat (A-22)
+
+- **Rate limit (`429 RATE_LIMITED`):** middleware Hono di `/api/*` membatasi maksimal **10 request per detik per `userId`** (jendela 1 detik setelah autentikasi). `/api/health` dikecualikan. Jika terlampaui, server mengembalikan `429` dengan amplop `ApiErrorResponse` (`code: "RATE_LIMITED"`) dan header `Retry-After: 1` (detik).
+- **Penyelesaian mencurigakan (`< 15 detik`):** jika `POST /api/accuse` menyelesaikan kasus dalam `< 15` detik sejak `session.startedAt`, `result.flaggedFast` diset `true`, entri tetap tidak dimasukkan ke leaderboard harian/mingguan (`result.rankInSub: null`), dan server mencatat marker per-tanggal di Redis hash `susp:{date}` (key `userId`) untuk kebutuhan moderasi dan rekap.
 
 ---
 

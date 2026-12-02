@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { createApiApp } from '../../src/server/api/app';
 import { generateCase } from '../../src/server/core/caseGenerator';
 import type { RequestContext } from '../../src/server/devvit/context';
-import { createFixedClock, type Clock } from '../../src/server/storage/clock';
+import { type Clock } from '../../src/server/storage/clock';
 import { createMemoryRedis } from '../../src/server/storage/memoryRedis';
 
 const MOCKS_DIR = resolve(process.cwd(), 'src/shared/mocks');
@@ -113,7 +113,8 @@ function postJson(path: string, body: unknown): Request {
 
 describe('API response security & mock contract conformance (A-07..A-10)', () => {
   it('never leaks secret Case keys in any pre-reveal API response', async () => {
-    const clock = createFixedClock(TUESDAY_START_MS);
+    let nowMs = TUESDAY_START_MS;
+    const clock: Clock = { now: () => nowMs };
     const redis = createMemoryRedis({ clock });
     const app = createApiApp({
       redis,
@@ -129,68 +130,69 @@ describe('API response security & mock contract conformance (A-07..A-10)', () =>
     });
 
     // 1. Fresh /api/init
-    const initBody: unknown = await (await app.request('/api/init')).json();
-    assertNoSecretKeys(initBody);
+    const initRes = await app.request('/api/init');
+    expect(initRes.status).toBe(200);
+    assertNoSecretKeys(await initRes.json());
 
     // 2. Inspect all 7 hotspots (both evidence and decoys)
     for (const obj of truth.sceneObjects) {
-      const inspectBody: unknown = await (
-        await app.request(postJson('/api/inspect', { objectId: obj.id }))
-      ).json();
-      assertNoSecretKeys(inspectBody);
+      const res = await app.request(postJson('/api/inspect', { objectId: obj.id }));
+      expect(res.status).toBe(200);
+      assertNoSecretKeys(await res.json());
     }
+
+    nowMs += 1000;
 
     // 3. Ask all suspects
     for (const suspect of truth.suspects) {
-      const askBody: unknown = await (
-        await app.request(postJson('/api/ask', { suspectId: suspect.id }))
-      ).json();
-      assertNoSecretKeys(askBody);
+      const res = await app.request(postJson('/api/ask', { suspectId: suspect.id }));
+      expect(res.status).toBe(200);
+      assertNoSecretKeys(await res.json());
     }
 
     // 4. Correct refute + wrong refute
     const keyEv = truth.evidence.find((e) => e.id === truth.keyEvidenceIds[0])!;
-    const correctRefuteBody: unknown = await (
-      await app.request(
-        postJson('/api/refute', {
-          statementId: keyEv.refutes!,
-          evidenceId: keyEv.id,
-        }),
-      )
-    ).json();
-    assertNoSecretKeys(correctRefuteBody);
+    const correctRefuteRes = await app.request(
+      postJson('/api/refute', {
+        statementId: keyEv.refutes!,
+        evidenceId: keyEv.id,
+      }),
+    );
+    expect(correctRefuteRes.status).toBe(200);
+    assertNoSecretKeys(await correctRefuteRes.json());
 
     const otherStmt = truth.statements.find(
       (s) => !s.isBonus && s.id !== keyEv.refutes,
     )!;
-    const wrongRefuteBody: unknown = await (
-      await app.request(
-        postJson('/api/refute', {
-          statementId: otherStmt.id,
-          evidenceId: keyEv.id,
-        }),
-      )
-    ).json();
-    assertNoSecretKeys(wrongRefuteBody);
+    const wrongRefuteRes = await app.request(
+      postJson('/api/refute', {
+        statementId: otherStmt.id,
+        evidenceId: keyEv.id,
+      }),
+    );
+    expect(wrongRefuteRes.status).toBe(200);
+    assertNoSecretKeys(await wrongRefuteRes.json());
+
+    nowMs += 1000;
 
     // 5. Resumed /api/init (still unfinished, 0 wrong accusations)
-    const resumedInitBody: unknown = await (await app.request('/api/init')).json();
-    assertNoSecretKeys(resumedInitBody);
+    const resumedInitRes = await app.request('/api/init');
+    expect(resumedInitRes.status).toBe(200);
+    assertNoSecretKeys(await resumedInitRes.json());
 
     // 6. Wrong accusation (not yet final -> result is null, no secret keys)
     const innocentId = truth.suspects.find(
       (s) => !truth.culprits.includes(s.id),
     )!.id;
-    const wrongAccuseBody: unknown = await (
-      await app.request(
-        postJson('/api/accuse', {
-          culpritIds: [innocentId],
-          method: null,
-          keyEvidenceId: null,
-        }),
-      )
-    ).json();
-    assertNoSecretKeys(wrongAccuseBody);
+    const wrongAccuseRes = await app.request(
+      postJson('/api/accuse', {
+        culpritIds: [innocentId],
+        method: null,
+        keyEvidenceId: null,
+      }),
+    );
+    expect(wrongAccuseRes.status).toBe(200);
+    assertNoSecretKeys(await wrongAccuseRes.json());
   });
 
   it('matches the key structure of all committed mock files in src/shared/mocks/', async () => {
@@ -313,6 +315,7 @@ describe('API response security & mock contract conformance (A-07..A-10)', () =>
     );
 
     // Exhaust remaining credibility -> NO_CREDIBILITY error shape
+    flow1.advanceSec(1);
     await flow1.app.request(
       postJson('/api/refute', {
         statementId: otherStmt.id,
@@ -348,7 +351,7 @@ describe('API response security & mock contract conformance (A-07..A-10)', () =>
       extractShape(loadMock('accuse.wrong.json')),
     );
 
-    flow1.advanceSec(95);
+    flow1.advanceSec(94);
     const accuseCorrect = await (
       await flow1.app.request(
         postJson('/api/accuse', {

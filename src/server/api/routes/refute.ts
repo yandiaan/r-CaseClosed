@@ -26,33 +26,43 @@ export function registerRefuteRoute(app: Hono, services: RouteServices): void {
     const nowMs = services.clock.now();
     const date = utcDate(nowMs);
 
-    const session = await services.sessionStore.get(date, ctx.userId);
-    if (!session) {
-      return apiError(
-        c,
-        'INVALID_ACTION_ORDER',
-        'Session not initialized. Call GET /api/init first.',
+    return services.sessionStore.update(date, ctx.userId, async (session) => {
+      if (!session) {
+        return {
+          save: false,
+          result: apiError(
+            c,
+            'INVALID_ACTION_ORDER',
+            'Session not initialized. Call GET /api/init first.',
+          ),
+        };
+      }
+
+      const todayCase = await services.caseStore.getCaseFor({
+        subredditId: ctx.subredditId,
+        subredditName: ctx.subredditName,
+        date,
+      });
+
+      const outcome = refute(
+        todayCase,
+        session,
+        validated.data.statementId,
+        validated.data.evidenceId,
+        nowMs,
       );
-    }
+      if (!outcome.ok) {
+        return {
+          save: false,
+          result: apiError(c, outcome.code, outcome.message),
+        };
+      }
 
-    const todayCase = await services.caseStore.getCaseFor({
-      subredditId: ctx.subredditId,
-      subredditName: ctx.subredditName,
-      date,
+      return {
+        save: true,
+        next: outcome.session,
+        result: c.json(outcome.response, 200),
+      };
     });
-
-    const outcome = refute(
-      todayCase,
-      session,
-      validated.data.statementId,
-      validated.data.evidenceId,
-      nowMs,
-    );
-    if (!outcome.ok) {
-      return apiError(c, outcome.code, outcome.message);
-    }
-
-    await services.sessionStore.save(date, ctx.userId, outcome.session);
-    return c.json(outcome.response, 200);
   });
 }

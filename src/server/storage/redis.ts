@@ -21,6 +21,7 @@ export interface RedisLike {
   del(...keys: string[]): Promise<void>;
   exists(...keys: string[]): Promise<number>;
   incrBy(key: string, value: number): Promise<number>;
+  expire(key: string, seconds: number): Promise<void>;
   hGet(key: string, field: string): Promise<string | undefined>;
   hMGet(key: string, fields: string[]): Promise<(string | null)[]>;
   hSet(key: string, fieldValues: { [field: string]: string }): Promise<number>;
@@ -48,6 +49,7 @@ export function createDevvitRedisAdapter(
     del: (...keys) => client.del(...keys),
     exists: (...keys) => client.exists(...keys),
     incrBy: (key, value) => client.incrBy(key, value),
+    expire: (key, seconds) => client.expire(key, seconds),
     hGet: (key, field) => client.hGet(key, field),
     hMGet: (key, fields) => client.hMGet(key, fields),
     hSet: (key, fieldValues) => client.hSet(key, fieldValues),
