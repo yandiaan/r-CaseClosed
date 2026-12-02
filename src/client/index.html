@@ -5,29 +5,54 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>CaseClosed</title>
     <style>
-      :root { color-scheme: light; background: #24201c; color: #28221e; font: 16px system-ui, sans-serif; }
+      :root { color-scheme: light; background: #222828; color: #28221e; font: 16px system-ui, sans-serif; }
       * { box-sizing: border-box; }
       body { margin: 0; min-height: 100svh; display: grid; place-items: center; }
-      main { position: relative; width: min(100vw, 500px); height: 100svh; background: #f3ecde; }
+      main { position: relative; width: 100vw; height: 100svh; background: #f7e6c2; }
       canvas { display: block; width: 100%; height: 100%; }
       canvas:focus-visible, button:focus-visible { outline: 3px solid #15558a; outline-offset: -4px; }
-      #loading { position: absolute; inset: 0; display: grid; place-content: center; justify-items: start; gap: 12px; padding: 24px; background: #f3ecde; }
-      h1, p { margin: 0; }
-      h1 { font-size: 1.7rem; }
-      progress { width: min(220px, 100%); accent-color: #982f29; }
-      button { border: 0; border-radius: 4px; padding: 0 14px; min-height: 44px; background: #982f29; color: #fff; font: inherit; cursor: pointer; }
+      #loading {
+        position: absolute; inset: 0; display: grid; place-content: center; justify-items: center;
+        gap: 14px; padding: 24px; background: #263a32; color: #ffe1b3; text-align: center;
+      }
+      .loader-portrait {
+        width: 108px; height: 108px; margin-bottom: 5px; overflow: hidden; background: #182d26;
+        border: 3px solid #e5ac69; box-shadow: 5px 5px #182622;
+      }
+      .loader-portrait img {
+        display: block; width: 100%; height: 100%; object-fit: cover; image-rendering: pixelated;
+        animation: loader-inspect 1.4s steps(1, end) infinite;
+      }
+      @keyframes loader-inspect {
+        0%, 100% { transform: translateY(0) scale(1.04); }
+        38%, 75% { transform: translateY(-2px) scale(1.04); }
+        55% { transform: translateY(1px) scale(1.04); }
+      }
+      #loading[data-failed] .loader-portrait img { animation: none; }
+      #loading p { margin: 0; font: 600 20px CaseDisplay, system-ui, sans-serif; }
+      #loading progress {
+        width: 108px; height: 7px; appearance: none; border: 0; background: #142721; color: #ecad68;
+      }
+      #loading progress::-webkit-progress-bar { background: #142721; }
+      #loading progress::-webkit-progress-value { background: currentColor; }
+      #loading progress::-moz-progress-bar { background: currentColor; }
+      @media (prefers-reduced-motion: reduce) { .loader-portrait img { animation: none; } }
+      button { border: 0; border-radius: 4px; padding: 0 14px; min-height: 44px; background: #87392b; color: #fff; font: inherit; cursor: pointer; }
       [hidden] { display: none !important; }
     </style>
   </head>
   <body>
-    <main>
+    <main class="game-host">
+      <div id="player-slot" class="player-slot"></div>
+      <div class="play-surface">
       <canvas id="game" aria-label="CaseClosed game" tabindex="0" inert></canvas>
       <section id="loading" aria-label="CaseClosed loading status">
-        <h1>CaseClosed</h1>
-        <p id="status" role="status">Opening the case file…</p>
-        <progress id="progress" aria-label="Loading CaseClosed" max="1"></progress>
+        <div class="loader-portrait"><img src="../../unity/Design/identity/caseclosed-detective-pixel-coarse.png" alt="" width="108" height="108"></div>
+        <p id="status" role="status">Loading…</p>
+        <progress id="progress" aria-label="Loading CaseClosed" max="1" value="0"></progress>
         <button id="retry" type="button" hidden>Try again</button>
       </section>
+      </div>
     </main>
     <script type="module" src="./script.ts"></script>
   </body>

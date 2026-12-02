@@ -1,23 +1,39 @@
 <!doctype html>
 <html lang="en">
   <head>
-    <meta charset="UTF-8" />
-    <meta
-      name="viewport"
-      content="initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0, width=device-width, height=device-height, user-scalable=0"
-    />
-    <title>r/CaseClosed</title>
-    <link rel="stylesheet" type="text/css" href="splash.css" />
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>CaseClosed</title>
+    <link rel="stylesheet" href="./splash.css">
   </head>
-  <body class="app">
-    <div class="content">
-      <p class="eyebrow">DAILY DETECTIVE CASE</p>
-      <h1 class="title" id="title">r/CaseClosed</h1>
-      <p class="description">Inspect the scene, cross-examine suspects, and crack today's case.</p>
-    </div>
-    <div>
-      <button class="start-button" id="start-button" type="button">Open Case File</button>
-    </div>
-    <script type="module" src="splash.ts" defer></script>
+  <body>
+    <main class="splash">
+      <div class="splash-backdrop" aria-hidden="true"></div>
+      <div id="player-slot"></div>
+      <section class="case-intro" aria-label="CaseClosed">
+        <h1 class="case-masthead">
+          <img class="case-portrait" src="../../unity/Design/identity/caseclosed-detective-pixel-coarse.png" alt="">
+          <span class="wordmark-frame">
+            <img class="case-logo" src="../../unity/Design/identity/wordmarks/caseclosed-pixel.svg" alt="CaseClosed">
+          </span>
+        </h1>
+        <div class="mission-file">
+          <div class="mission-line">
+            <span id="daily-label">Daily case</span>
+            <time id="daily-date"></time>
+          </div>
+          <p id="mission-status"></p>
+          <button class="start-button" id="start-button" type="button">
+            <span class="start-icon" aria-hidden="true"></span>
+            <span id="start-label">Investigate today’s case</span>
+          </button>
+          <p id="status" role="status"></p>
+          <div class="mission-footer">
+            <p id="daily-meta"></p>
+          </div>
+        </div>
+      </section>
+    </main>
+    <script type="module" src="./splash.ts"></script>
   </body>
 </html>

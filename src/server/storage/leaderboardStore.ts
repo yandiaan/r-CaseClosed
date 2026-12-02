@@ -3,6 +3,7 @@ import type {
   LeaderboardScope,
   PlayerRank,
 } from '../../shared/types/api';
+import { isDetectiveId, type DetectiveId } from '../../shared/types/detective';
 import { isoWeek, parseUtcDateMs, rankFromSolved } from '../core/progression';
 import { systemClock, todayUtc, type Clock } from './clock';
 import {
@@ -81,12 +82,14 @@ function parseMeta(raw: string | null | undefined, fallbackUserId: string): Stor
 }
 
 function parseProfileSummary(raw: Record<string, string>): {
+  avatarId?: DetectiveId;
   playerRank: PlayerRank;
   streak: number;
 } {
   const solved = Number(raw.solved ?? '0');
   const streak = Number(raw.streak ?? '0');
   return {
+    ...(isDetectiveId(raw.avatarId) && { avatarId: raw.avatarId }),
     playerRank: rankFromSolved(Number.isSafeInteger(solved) && solved > 0 ? solved : 0),
     streak: Number.isSafeInteger(streak) && streak > 0 ? streak : 0,
   };
@@ -258,8 +261,7 @@ export function createLeaderboardStore(
           username: entry.meta.username,
           score: entry.score,
           elapsedSec: scope === 'day' ? entry.meta.elapsedSec : null,
-          playerRank: summary.playerRank,
-          streak: summary.streak,
+          ...summary,
           isCurrentUser: currentUserId !== undefined && entry.member === currentUserId,
         };
       });
@@ -328,8 +330,7 @@ export function createLeaderboardStore(
         username: myMeta.username,
         score: myScore,
         elapsedSec: scope === 'day' ? myMeta.elapsedSec : null,
-        playerRank: summary.playerRank,
-        streak: summary.streak,
+        ...summary,
         isCurrentUser: true,
       };
     },

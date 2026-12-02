@@ -19,6 +19,7 @@ import type {
   ApiErrorResponse,
   InitResponse,
   LeaderboardResponse,
+  PlayerHubResponse,
   SettingsResponse,
   ShareResponse,
 } from '../../src/shared/types/api';
@@ -594,5 +595,82 @@ describe('API routes A-18..A-21 (share, leaderboard, settings, finish wiring)', 
       isCurrentUser: false,
     });
     expect(weekLb.me).toEqual(weekLb.top[0]);
+  });
+});
+
+describe('Player menu and daily campaign', () => {
+  it('reads only the authenticated player without starting a case', async () => {
+    const { app, redis, setUser } = createHarness();
+    const response = await app.request('/api/player?userId=t2_other');
+    expect(response.headers.get('Cache-Control')).toBe('private, no-store');
+    expect(await response.json()).toMatchObject({ name: 'detective_one', level: 1, levelCount: 20 });
+    expect(await redis.hGet(statsKey('2026-12-01'), 'played')).toBeUndefined();
+    setUser('t2_other', 'detective_two');
+    expect(await (await app.request('/api/player')).json()).toMatchObject({ name: 'detective_two', solved: 0 });
+    const anonymous = createApiApp({ redis, getContext: () => { throw new UnauthenticatedError(); } });
+    expect((await anonymous.request('/api/player')).status).toBe(401);
+  });
+
+  it('advances through 20 different days and refuses a stale accusation', async () => {
+    const { app, clock, getTruthCase } = createHarness();
+    for (let day = 0; day < 20; day++) {
+      const hub = async () => await (await app.request('/api/player')).json() as PlayerHubResponse;
+      const before = await hub();
+      expect(before.level).toBe(day + 1);
+      expect(before.calendar.at(-1)?.status).toBe('UNPLAYED');
+      await app.request('/api/init');
+      clock.advanceSec(25);
+      const truth = getTruthCase(before.today);
+      const body = { culpritIds: truth.culprits, method: null, keyEvidenceId: null };
+      const incorrectDate = postJson('/api/accuse', body);
+      incorrectDate.headers.set('X-Case-Date', '2026-11-30');
+      expect((await app.request(incorrectDate)).status).toBe(409);
+      expect((await app.request(postJson('/api/accuse', body))).status).toBe(200);
+      const done = await hub();
+      expect(done).toMatchObject({ solved: day + 1, streak: day + 1, level: Math.min(day + 2, 20) });
+      expect(done.calendar.at(-1)?.status).toBe('CASE_CLOSED');
+      clock.advanceSec(86_400 - 25);
+    }
+  });
+});
+describe('detective avatars', () => {
+  it('stores the chosen avatar and updates existing daily and weekly standings', async () => {
+    const { app, clock, setUser, getTruthCase } = createHarness();
+    const choose = (data: unknown) => app.request(postJson('/api/player/avatar', data));
+    const player = async () => await (await app.request('/api/player')).json() as PlayerHubResponse;
+
+    expect((await player()).avatarId).toBe('arga');
+    expect((await choose({ avatarId: 'unknown' })).status).toBe(400);
+    expect((await choose({ avatarId: 'nara', userId: 't2_other' })).status).toBe(400);
+    expect(await (await choose({ avatarId: 'nara' })).json()).toEqual({ v: 1, avatarId: 'nara' });
+    const me = await player();
+    expect(me.avatarId).toBe('nara');
+
+    await app.request('/api/init');
+    clock.advanceSec(25);
+    const solve = await app.request(postJson('/api/accuse', {
+      culpritIds: getTruthCase(me.today).culprits, method: null, keyEvidenceId: null,
+    }));
+    expect(solve.status).toBe(200);
+    expect((await player()).avatarId).toBe('nara');
+    const dayBefore = await (await app.request('/api/leaderboard?scope=day')).json() as LeaderboardResponse;
+    expect(dayBefore.me).toMatchObject({ rank: 1, avatarId: 'nara' });
+    expect((await choose({ avatarId: 'amara' })).status).toBe(200);
+
+    setUser('t2_other', 'other_detective');
+    expect((await player()).avatarId).toBe('arga');
+    for (const scope of ['day', 'week']) {
+      const ranks = await (await app.request('/api/leaderboard?scope=' + scope)).json() as LeaderboardResponse;
+      expect(ranks.top[0]).toMatchObject({
+        rank: 1, username: 'detective_one', avatarId: 'amara', score: dayBefore.me?.score, isCurrentUser: false,
+      });
+      expect(ranks.me).toBeNull();
+    }
+  });
+
+  it('requires an authenticated player to change avatars', async () => {
+    const app = createApiApp({ redis: createMemoryRedis(), getContext: () => { throw new UnauthenticatedError(); } });
+    const response = await app.request(postJson('/api/player/avatar', { avatarId: 'elias' }));
+    expect(response.status).toBe(401);
   });
 });

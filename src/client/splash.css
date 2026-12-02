@@ -1,56 +1,76 @@
-* {
-  box-sizing: border-box;
-  margin: 0;
-  padding: 0;
-  font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+* { box-sizing: border-box; }
+html, body { min-height: 100%; margin: 0; }
+body { background: #20302c; color: #f7e6c2; font: 16px system-ui, sans-serif; }
+.splash {
+  min-height: 100svh; position: relative; isolation: isolate;
+  display: grid; grid-template-columns: minmax(0,1fr) clamp(52px, 48px + 1vw, 56px);
+  grid-template-rows: minmax(0,1fr); align-items: center;
 }
-
-.app {
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  align-items: center;
-  height: 100vh;
-  gap: 20px;
-  padding: 24px;
-  background: #141210;
-  color: #f4efe6;
+.splash-backdrop {
+  position: absolute; z-index: -1; inset: 0;
+  background:
+    linear-gradient(90deg, #172521dc 0%, #17252199 45%, #17252119 100%),
+    url('../../unity/Design/locations/photo-darkroom.jpg') 29% 76% / cover;
 }
-
-.content {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 8px;
-  max-width: 360px;
-  text-align: center;
+.splash > #player-slot {
+  grid-column: 2; grid-row: 1; align-self: start;
+  border-block: 1px solid #ba966b; border-inline-start: 2px solid #ba966b;
+  background: #f0d8ad; margin-block-start: 14px;
 }
-
-.eyebrow {
-  font-size: 0.75rem;
-  letter-spacing: 0.14em;
-  color: #c83e2b;
-  font-weight: 700;
+.splash .player-rail { flex-direction: column; padding: 7px 4px; gap: 4px; }
+.splash .player-rail .player-rail-button {
+  min-width: 44px; padding: 0; border-radius: 50%; background: #dfbf94;
 }
-
-.title {
-  font-size: 1.5rem;
-  font-weight: 700;
+.splash .player-rail .player-rail-button:hover { background: #cdab80; }
+.splash .rail-label {
+  position: absolute; width: 1px; height: 1px; overflow: hidden;
+  clip-path: inset(50%); white-space: nowrap;
 }
-
-.description {
-  font-size: 0.95rem;
-  color: #c7bfb3;
-  line-height: 1.45;
+.case-intro {
+  grid-column: 1; grid-row: 1; width: min(100%, 644px);
+  padding: clamp(14px,4.2vw,56px); justify-self: start;
+  margin-inline-start: clamp(0px, (100% - 644px) / 2, 4vw);
 }
-
+.case-masthead {
+  margin: 0; display: grid; align-items: start;
+  grid-template-columns: minmax(0,27fr) minmax(0,71fr); gap: clamp(8px,2vw,20px);
+}
+.wordmark-frame { display: block; position: relative; aspect-ratio: 71 / 27; }
+.case-logo {
+  position: absolute; top: -18.518519%; left: -7.042254%; width: 118.309859%; height: auto;
+}
+.case-portrait {
+  display: block; width: 100%; aspect-ratio: 1; image-rendering: pixelated;
+  box-shadow: 0 0 0 2px #d6a775, 3px 5px 0 2px #14211e;
+}
+.mission-file {
+  margin-block-start: clamp(28px, 5vw, 60px);
+  background: #f0d8ad; color: #362820; padding: clamp(12px, 2.4vw, 22px);
+  border-left: 4px solid #a65443; box-shadow: 5px 6px 0 #14211e;
+}
+.mission-line { margin-bottom: 8px; display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+#daily-label { font: 600 clamp(19px,3vw,30px)/1.1 CaseDisplay, sans-serif; }
+#daily-date, #mission-status, .mission-footer { color: #5d4431; font-size: 13px; }
+#daily-date { text-align: right; }
+#mission-status { margin: 5px 0 12px; }
+.mission-footer {
+  border-top: 1px solid #ae885c; display: flex; justify-content: space-between;
+  gap: 8px; flex-wrap: wrap; margin-top: 12px; padding-top: 7px;
+  font-variant-numeric: tabular-nums;
+}
+#daily-meta, #status { margin: 0; }
+#daily-meta:empty, #daily-date:empty, #status:empty, #mission-status:empty,
+.mission-footer:has(#daily-meta:empty) { display: none; }
+#status:not(:empty) { margin-top: 8px; color: #812f22; font-size: 13px; }
 .start-button {
-  background: #c83e2b;
-  color: #ffffff;
-  border: none;
-  padding: 10px 20px;
-  font-size: 1rem;
-  font-weight: 600;
-  border-radius: 10px;
-  cursor: pointer;
+  width: 100%; display: flex; justify-content: center; gap: 10px; align-items: center;
+  background: #963e30; color: #fff2d8; border: 1px solid #773122; border-bottom: 4px solid #622c23;
+  min-height: 48px; padding: 4px 10px; font: 600 18px/1.15 CaseDisplay, sans-serif; cursor: pointer;
+}
+.start-icon { width: 17px; height: 14px; flex: 0 0 17px; background: currentColor; clip-path: polygon(0 12%,35% 12%,47% 27%,100% 27%,100% 100%,0 100%); }
+.start-button:hover { background: #a64b3a; }
+.start-button:active { transform: translateY(2px); }
+.start-button:focus-visible { outline: 2px solid #263431; outline-offset: 2px; }
+@media (max-width: 420px) {
+  .mission-line { flex-wrap: wrap; gap: 4px 8px; }
 }

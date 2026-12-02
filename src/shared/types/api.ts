@@ -526,6 +526,7 @@ export interface LeaderboardQuery {
 
 /** Single row in a daily or weekly leaderboard. */
 export interface LeaderboardEntry {
+  avatarId?: import('./detective').DetectiveId;
   /** 1-based rank. */
   rank: number;
   /** Reddit username (without `u/` prefix). */
@@ -548,4 +549,23 @@ export interface LeaderboardResponse {
   top: LeaderboardEntry[];
   /** Current player's entry, or null if not yet ranked in this period. */
   me: LeaderboardEntry | null;
+}
+
+/** Private read-only data for the player menu. Opening it does not start a case. */
+export interface PlayerHubResponse {
+  avatarId: import('./detective').DetectiveId;
+  v: ApiVersion;
+  name: string | null;
+  lang: LanguageCode;
+  rank: PlayerRank;
+  streak: number;
+  bestStreak: number;
+  solved: number;
+  perfect: number;
+  level: number;
+  levelCount: number;
+  today: string;
+  nextCaseAt: number;
+  todayScore: number | null;
+  calendar: { date: string; status: CaseOutcome | 'IN_PROGRESS' | 'UNPLAYED' }[];
 }

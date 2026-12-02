@@ -1,0 +1,124 @@
+[
+  {
+    "v": 1,
+    "objectId": "obj_drawer",
+    "alreadyInspected": false,
+    "evidence": null,
+    "text": {
+      "key": "case.decoy.drawer",
+      "params": {}
+    }
+  },
+  {
+    "v": 1,
+    "objectId": "obj_plant",
+    "alreadyInspected": false,
+    "evidence": null,
+    "text": {
+      "key": "case.decoy.plant",
+      "params": {}
+    }
+  },
+  {
+    "v": 1,
+    "objectId": "obj_laptop",
+    "alreadyInspected": false,
+    "evidence": {
+      "id": "ev_1",
+      "kind": "mod",
+      "objectId": "obj_laptop",
+      "name": {
+        "key": "case.ev.mod.name",
+        "params": {}
+      },
+      "foundText": {
+        "key": "case.ev.mod.found",
+        "params": {}
+      },
+      "location": null
+    },
+    "text": {
+      "key": "case.ev.mod.found",
+      "params": {}
+    }
+  },
+  {
+    "v": 1,
+    "objectId": "obj_trash",
+    "alreadyInspected": false,
+    "evidence": null,
+    "text": {
+      "key": "case.decoy.trash",
+      "params": {}
+    }
+  },
+  {
+    "v": 1,
+    "objectId": "obj_mug",
+    "alreadyInspected": false,
+    "evidence": {
+      "id": "ev_2",
+      "kind": "kopi",
+      "objectId": "obj_mug",
+      "name": {
+        "key": "case.ev.kopi.name",
+        "params": {}
+      },
+      "foundText": {
+        "key": "case.ev.kopi.found",
+        "params": {}
+      },
+      "location": null
+    },
+    "text": {
+      "key": "case.ev.kopi.found",
+      "params": {}
+    }
+  },
+  {
+    "v": 1,
+    "objectId": "obj_monitor",
+    "alreadyInspected": false,
+    "evidence": {
+      "id": "ev_3",
+      "kind": "night",
+      "objectId": "obj_monitor",
+      "name": {
+        "key": "case.ev.night.name",
+        "params": {}
+      },
+      "foundText": {
+        "key": "case.ev.night.found",
+        "params": {}
+      },
+      "location": null
+    },
+    "text": {
+      "key": "case.ev.night.found",
+      "params": {}
+    }
+  },
+  {
+    "v": 1,
+    "objectId": "obj_chair",
+    "alreadyInspected": false,
+    "evidence": {
+      "id": "ev_0",
+      "kind": "cat",
+      "objectId": "obj_chair",
+      "name": {
+        "key": "case.ev.cat.name",
+        "params": {}
+      },
+      "foundText": {
+        "key": "case.ev.cat.found",
+        "params": {}
+      },
+      "location": null
+    },
+    "text": {
+      "key": "case.ev.cat.found",
+      "params": {}
+    }
+  }
+]

@@ -1,16 +1,23 @@
-import { context, requestExpandedMode } from '@devvit/web/client';
+import { requestExpandedMode } from '@devvit/web/client';
+import { mountPlayerMenu } from './player-menu';
 
-const startButton = document.getElementById('start-button') as HTMLButtonElement | null;
-const titleElement = document.getElementById('title') as HTMLHeadingElement | null;
+const start = document.querySelector<HTMLButtonElement>('#start-button')!;
+const status = document.querySelector<HTMLElement>('#status')!;
+mountPlayerMenu(document.querySelector<HTMLElement>('#player-slot')!, 'splash');
 
-if (startButton) {
-  startButton.addEventListener('click', (event) => {
-    void requestExpandedMode(event, 'game');
-  });
-}
-
-if (titleElement) {
-  titleElement.textContent = context.username
-    ? `Case File for ${context.username}`
-    : 'r/CaseClosed';
-}
+start.addEventListener('click', async (event) => {
+  if (event.defaultPrevented) return;
+  if (location.hostname === 'localhost' || location.hostname === '127.0.0.1') {
+    location.assign('./index.html');
+    return;
+  }
+  start.disabled = true;
+  status.textContent = '';
+  try {
+    await requestExpandedMode(event, 'game');
+  } catch {
+    status.textContent = 'Could not open the studio. Try again.';
+  } finally {
+    start.disabled = false;
+  }
+});

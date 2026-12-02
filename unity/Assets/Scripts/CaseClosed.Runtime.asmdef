@@ -1,0 +1,4 @@
+{
+  "name": "CaseClosed.Runtime",
+  "references": ["UnityEngine.UI", "Unity.TextMeshPro"]
+}

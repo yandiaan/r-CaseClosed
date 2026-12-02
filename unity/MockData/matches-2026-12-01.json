@@ -1,0 +1,21 @@
+[
+  {
+    "StatementId": "st_0",
+    "EvidenceId": "ev_2",
+    "Bonus": {
+      "id": "st_1",
+      "suspectId": "s2",
+      "subjectId": "s2",
+      "claim": "location",
+      "text": {
+        "key": "case.stmt.location.self.false",
+        "params": {
+          "room": "supply_closet",
+          "slot": "03:00"
+        }
+      },
+      "isBonus": true,
+      "refuted": false
+    }
+  }
+]
