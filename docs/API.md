@@ -1273,6 +1273,18 @@ Contoh alur render di `StringTable.cs` untuk `case.reveal.refuted_lie` dengan `p
 
 Untuk menjaga konsistensi key dan placeholder antara bahasa EN dan ID pada `src/shared/i18n/{en,id}/{case,ui}.json`, jalankan `npm run i18n:check` (`scripts/i18nCheck.ts`) di lokal maupun CI.
 
+#### Teks onboarding (`case.howto.*`)
+
+Key berikut tersedia di `src/shared/i18n/{en,id}/case.json` khusus untuk layar onboarding / intro (**B-16**). Grup ini bersifat UI-only (tidak dikirim oleh server lewat `LocText` dan tidak memiliki placeholder):
+
+- `case.howto.title`: judul kartu cara bermain.
+- `case.howto.step1`: langkah mencari bukti pada objek TKP.
+- `case.howto.step2`: langkah menghubungkan bukti asli dengan ciri atau lokasi pelaku.
+- `case.howto.step3`: aturan dasar kejujuran tersangka jujur vs pelaku berbohong, serta cara membantah klaim dengan bukti.
+- `case.howto.step4`: langkah menuduh saat hanya satu tersangka cocok dengan seluruh bukti asli.
+
+**Catatan bukti (`case.ev.*.found`):** setiap string `case.ev.<kind>.found` kini memuat pengamatan di TKP sekaligus makna petunjuknya (termasuk bentuk hati-hati yang tetap benar pada hari bukti palsu), sehingga Unity tidak perlu menulis penjelasan terpisah untuk arti tiap bukti.
+
 **`CaseMethod`:**
 
 | Field | Tipe | Null? | Arti |

@@ -272,6 +272,7 @@ describe('i18nKeys & en/case.json coverage', () => {
       'result',
       'share',
       'recap',
+      'howto',
     ]);
     const expectedGeneratorKeyCount = specs.filter(
       (s) => !nonGeneratorGroups.has(s.group),
