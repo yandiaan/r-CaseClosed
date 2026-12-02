@@ -19,8 +19,9 @@ import {
   DAILY_RECAP_SCHEDULER_PATH,
 } from '../../src/server/scheduler/routes';
 import type { Clock } from '../../src/server/storage/clock';
-import { postKey, sessionKey } from '../../src/server/storage/keys';
+import { postKey } from '../../src/server/storage/keys';
 import { createMemoryRedis } from '../../src/server/storage/memoryRedis';
+import { createSessionStore } from '../../src/server/storage/sessionStore';
 import type {
   AccuseResponse,
   ApiErrorResponse,
@@ -128,6 +129,7 @@ function createFakeSchedulerReddit(): {
 function createMultiDayHarness(initialMs: number) {
   const clock = createMutableClock(initialMs);
   const redis = createMemoryRedis({ clock });
+  const sessionStore = createSessionStore<SessionRecord>(redis, { clock });
   const schedulerReddit = createFakeSchedulerReddit();
 
   const apiApp = createApiApp({
@@ -157,7 +159,15 @@ function createMultiDayHarness(initialMs: number) {
       date,
     });
 
-  return { apiApp, schedulerApp, redis, clock, schedulerReddit, getTruthCase };
+  return {
+    apiApp,
+    schedulerApp,
+    redis,
+    sessionStore,
+    clock,
+    schedulerReddit,
+    getTruthCase,
+  };
 }
 
 /**
@@ -573,7 +583,7 @@ describe('A-23 multi-day progression, weekly leaderboard, scheduler & UTC rollov
   it('handles UTC midnight rollover mid-game (23:59:50Z -> 00:00:05Z) without corrupting either date', async () => {
     const day1 = '2026-12-31';
     const day2 = '2027-01-01';
-    const { apiApp, redis, clock, getTruthCase } = createMultiDayHarness(
+    const { apiApp, sessionStore, clock, getTruthCase } = createMultiDayHarness(
       Date.UTC(2026, 11, 31, 23, 59, 50), // 2026-12-31T23:59:50Z
     );
 
@@ -612,10 +622,11 @@ describe('A-23 multi-day progression, weekly leaderboard, scheduler & UTC rollov
       ).status,
     ).toBe(200);
 
-    const day1SessionBeforeRollover = await redis.get(
-      sessionKey(day1, TEST_CTX.userId),
+    const day1SessionBeforeRollover = await sessionStore.get(
+      day1,
+      TEST_CTX.userId,
     );
-    expect(day1SessionBeforeRollover).toBeDefined();
+    expect(day1SessionBeforeRollover).not.toBeNull();
 
     // Advance across UTC midnight to 2027-01-01T00:00:05Z
     clock.set(Date.UTC(2027, 0, 1, 0, 0, 5));
@@ -681,10 +692,10 @@ describe('A-23 multi-day progression, weekly leaderboard, scheduler & UTC rollov
     ).toBe('CASE_EXPIRED');
 
     // Verify no session corruption on either date
-    expect(await redis.get(sessionKey(day1, TEST_CTX.userId))).toBe(
+    expect(await sessionStore.get(day1, TEST_CTX.userId)).toEqual(
       day1SessionBeforeRollover,
     );
-    expect(await redis.get(sessionKey(day2, TEST_CTX.userId))).toBeUndefined();
+    expect(await sessionStore.get(day2, TEST_CTX.userId)).toBeNull();
 
     // GET /api/player shows day1 IN_PROGRESS and day2 UNPLAYED
     const playerBeforeDay2Init = (await (
@@ -746,13 +757,12 @@ describe('A-23 multi-day progression, weekly leaderboard, scheduler & UTC rollov
     expect(validDay2Body.result?.outcome).toBe('CASE_CLOSED');
 
     // Verify day1 session is still completely uncorrupted and day2 is finished
-    const day1Stored = JSON.parse(
-      (await redis.get(sessionKey(day1, TEST_CTX.userId)))!,
-    ) as SessionRecord;
-    expect(day1Stored.done).toBe(false);
-    expect(day1Stored.inspectedObjectIds).toEqual([keyEvObj.id]);
-    expect(day1Stored.askedSuspectIds).toEqual([targetStmt.by]);
-    expect(day1Stored.triesLeft).toBe(3);
+    const day1Stored = await sessionStore.get(day1, TEST_CTX.userId);
+    expect(day1Stored).not.toBeNull();
+    expect(day1Stored!.done).toBe(false);
+    expect(day1Stored!.inspectedObjectIds).toEqual([keyEvObj.id]);
+    expect(day1Stored!.askedSuspectIds).toEqual([targetStmt.by]);
+    expect(day1Stored!.triesLeft).toBe(3);
 
     const playerAfterDay2 = (await (
       await apiApp.request('/api/player')
