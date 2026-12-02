@@ -19,7 +19,8 @@ export type CaseI18nGroup =
   | 'reveal'
   | 'result'
   | 'share'
-  | 'recap';
+  | 'recap'
+  | 'howto';
 
 export interface CaseI18nKeySpec {
   key: string;
@@ -312,6 +313,35 @@ export function getCaseI18nKeys(): CaseI18nKeySpec[] {
     {
       key: 'case.recap.no_top_detective',
       group: 'recap',
+      requiredParams: [],
+    },
+  );
+
+  // 13. Onboarding how-to card (UI-only, B-16)
+  specs.push(
+    {
+      key: 'case.howto.title',
+      group: 'howto',
+      requiredParams: [],
+    },
+    {
+      key: 'case.howto.step1',
+      group: 'howto',
+      requiredParams: [],
+    },
+    {
+      key: 'case.howto.step2',
+      group: 'howto',
+      requiredParams: [],
+    },
+    {
+      key: 'case.howto.step3',
+      group: 'howto',
+      requiredParams: [],
+    },
+    {
+      key: 'case.howto.step4',
+      group: 'howto',
       requiredParams: [],
     },
   );
