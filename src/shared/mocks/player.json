@@ -1,0 +1,46 @@
+{
+  "avatarId": "arga",
+  "bestStreak": 7,
+  "calendar": [
+    {
+      "date": "2026-11-25",
+      "status": "UNPLAYED"
+    },
+    {
+      "date": "2026-11-26",
+      "status": "UNPLAYED"
+    },
+    {
+      "date": "2026-11-27",
+      "status": "UNPLAYED"
+    },
+    {
+      "date": "2026-11-28",
+      "status": "CASE_CLOSED"
+    },
+    {
+      "date": "2026-11-29",
+      "status": "PERFECT"
+    },
+    {
+      "date": "2026-11-30",
+      "status": "CASE_CLOSED"
+    },
+    {
+      "date": "2026-12-01",
+      "status": "UNPLAYED"
+    }
+  ],
+  "lang": "en",
+  "level": 13,
+  "levelCount": 20,
+  "name": "detective_mock",
+  "nextCaseAt": 1796169600000,
+  "perfect": 4,
+  "rank": "detective",
+  "solved": 12,
+  "streak": 3,
+  "today": "2026-12-01",
+  "todayScore": null,
+  "v": 1
+}

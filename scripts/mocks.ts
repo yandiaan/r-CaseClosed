@@ -21,6 +21,7 @@ import type {
   InspectResponse,
   LeaderboardEntry,
   LeaderboardResponse,
+  PlayerHubResponse,
   RefuteResponse,
   ScoreBreakdown,
   SessionState,
@@ -53,6 +54,7 @@ export interface MockFileMap {
   'accuse.failed.json': AccuseResponse;
   'error.json': ApiErrorResponse;
   'leaderboard.json': LeaderboardResponse;
+  'player.json': PlayerHubResponse;
   'settings.json': SettingsResponse;
   'share.json': ShareResponse;
 }
@@ -73,6 +75,7 @@ export const MOCK_FILE_NAMES: readonly MockFileName[] = [
   'accuse.failed.json',
   'error.json',
   'leaderboard.json',
+  'player.json',
   'settings.json',
   'share.json',
 ] as const;
@@ -454,6 +457,33 @@ export function buildAllMocks(): MockFileMap {
     me: meEntry,
   };
 
+  // Player hub (read-only menu before opening Tuesday's case)
+  const player: PlayerHubResponse = {
+    v: 1,
+    name: user.name,
+    lang: user.lang,
+    avatarId: 'arga',
+    rank: user.rank,
+    streak: user.streak,
+    bestStreak: user.bestStreak,
+    solved: user.solvedCount,
+    perfect: user.perfectCount,
+    level: Math.min(user.solvedCount + 1, 20),
+    levelCount: 20,
+    today: TUESDAY_DATE,
+    nextCaseAt: Date.UTC(2026, 11, 2, 0, 0, 0),
+    todayScore: null,
+    calendar: [
+      { date: '2026-11-25', status: 'UNPLAYED' },
+      { date: '2026-11-26', status: 'UNPLAYED' },
+      { date: '2026-11-27', status: 'UNPLAYED' },
+      { date: '2026-11-28', status: 'CASE_CLOSED' },
+      { date: '2026-11-29', status: 'PERFECT' },
+      { date: '2026-11-30', status: 'CASE_CLOSED' },
+      { date: '2026-12-01', status: 'UNPLAYED' },
+    ],
+  };
+
   // Settings
   const settings: SettingsResponse = {
     v: 1,
@@ -483,6 +513,7 @@ export function buildAllMocks(): MockFileMap {
     'accuse.failed.json': accuseFailed,
     'error.json': errorResp,
     'leaderboard.json': leaderboard,
+    'player.json': player,
     'settings.json': settings,
     'share.json': share,
   };
