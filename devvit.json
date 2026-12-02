@@ -62,6 +62,6 @@
     "dev": "vite build --watch"
   },
   "dev": {
-    "subreddit": "CaseClosedTest"
+    "subreddit": "caseclosedgame_dev"
   }
 }
