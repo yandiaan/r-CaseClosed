@@ -24,18 +24,20 @@
 
 ### Status implementasi
 
-Ringkasan status implementasi server saat ini (branch `yandiaan/a-A18-A21-routes`):
+Ringkasan status implementasi server saat ini:
 
 | Endpoint / Fitur | Status | Catatan / Task ID |
 |---|---|---|
 | `GET /api/health` | **Implemented** | Healthcheck utilitas tanpa auth (`{ "ok": true, "service": "case-closed" }`, di luar kontrak v1). |
 | `GET /api/init` | **Implemented** | Sesi, kasus harian, profil tersimpan (`user:{userId}`), Snoovatar (best-effort), `stats:{date}.played`, serta `communityStats`/`rankInSub` saat selesai (**A-19 / A-20 / A-21**). |
+| `GET /api/player` | **Implemented** | Data hub/menu pemain read-only (`PlayerHubResponse`, `Cache-Control: private, no-store`, kalender 7 hari, avatar detektif); tidak memulai sesi atau menaikkan `stats:{date}.played`. |
+| `POST /api/player/avatar` | **Implemented** | Simpan avatar detektif (`arga` \| `nara` \| `elias` \| `amara`) ke profil pemain (`user:{userId}`), otomatis tercermin pada `LeaderboardEntry.avatarId`. |
 | `POST /api/inspect` | **Implemented** | Validasi ketat, simpan progres sesi, idempoten (`alreadyInspected`). |
 | `POST /api/ask` | **Implemented** | Validasi ketat, kembalikan 2 pernyataan awal + bonus yang terbuka. |
 | `POST /api/refute` | **Implemented** | Validasi ketat, cek urutan aksi, kredibilitas, bukti palsu, & pernyataan bonus. |
-| `POST /api/accuse` | **Implemented** | Validasi ketat, skor 100% server-side; mencatat `accuse:{suspectId}`, memperbarui profil/leaderboard/stats via `onCaseFinished`, serta re-apply flair jika opt-in (**A-19 / A-20 / A-21**). |
+| `POST /api/accuse` | **Implemented** | Validasi ketat, cek header opsional `x-case-date` (`409 CASE_EXPIRED`), skor 100% server-side; mencatat `accuse:{suspectId}`, memperbarui profil/leaderboard/stats via `onCaseFinished`, serta re-apply flair jika opt-in (**A-19 / A-20 / A-21**). |
 | `POST /api/share` | **Implemented** | Validasi `{}` ketat, 1× per kasus per user (`SET NX`), posting comment hasil tanpa spoiler sesuai bahasa pemain, dan increment `stats:{date}.shares` (**A-18**). |
-| `GET /api/leaderboard` | **Implemented** | Papan skor harian (`day`) dan mingguan (`week` ISO week) beserta entri `me` (**A-19**). |
+| `GET /api/leaderboard` | **Implemented** | Papan skor harian (`day`) dan mingguan (`week` ISO week) beserta entri `me` dan field opsional `avatarId` (**A-19**). |
 | `POST /api/settings` | **Implemented** | Simpan preferensi `lang` / `flairOptIn` (`null` = tidak diubah) dan sinkron flair detektif secara best-effort (**A-20**). |
 | Community stats (`stats:{date}`) | **Implemented** | `played`, `finished`, `solvedRate`, `perfectCount`, `shares`, dan `accuseDistribution` (**A-21**). |
 | Rate limiting (`429 RATE_LIMITED`) | **Pending** | Dijadwalkan di **A-22** (belum aktif di middleware). |
@@ -96,8 +98,10 @@ Ringkasan status implementasi server saat ini (branch `yandiaan/a-A18-A21-routes
 - Setiap request menghitung tanggal aktif dari jam server dalam UTC: `utcDate(clock.now())` (`YYYY-MM-DD`).
 - Begitu lewat `00:00:00 UTC`:
   - Memanggil `GET /api/init` langsung memuat/men-generate **kasus hari baru** dan membuat **sesi baru** (`sess:{tanggalBaru}:{userId}`) dengan `done: false`, `startedAt` baru, dan progres kosong. Sesi kemarin tetap tersimpan di Redis hingga TTL 8 hari berakhir, tetapi tidak lagi aktif.
-  - Jika client masih membuka tab dari hari kemarin lalu mengirim `POST /api/inspect`, `/api/ask`, `/api/refute`, atau `/api/accuse` **tanpa** memanggil `GET /api/init` lebih dulu, server mencari `sess:{tanggalBaru}:{userId}` yang belum ada dan mengembalikan **`409 INVALID_ACTION_ORDER`** (`"Session not initialized. Call GET /api/init first."`) — **bukan `CASE_EXPIRED`** (lihat §9).
-- **Saran untuk Unity:** jika menerima `409 INVALID_ACTION_ORDER` (atau `409 CASE_EXPIRED` untuk kesiapan ke depan) di tengah permainan, panggil ulang `GET /api/init` untuk sinkronisasi ke kasus hari UTC terbaru.
+  - Pada `POST /api/accuse`, jika client mengirim header opsional `x-case-date` (berisi `case.date` dari `GET /api/init` sebelumnya) dan nilainya tidak cocok dengan tanggal UTC hari ini, server langsung mengembalikan **`409 CASE_EXPIRED`** (`"The case has changed. Open today’s case."`) sebelum memuat sesi.
+  - Jika client mengirim `POST /api/inspect`, `/api/ask`, `/api/refute` (yang tidak mengecek `x-case-date`), atau `POST /api/accuse` **tanpa** header `x-case-date` sebelum memanggil `GET /api/init` hari baru, server mencari `sess:{tanggalBaru}:{userId}` yang belum ada dan mengembalikan **`409 INVALID_ACTION_ORDER`** (`"Session not initialized. Call GET /api/init first."`).
+  - `GET /api/player` menampilkan kalender 7 hari yang berakhir di `today` (tanggal UTC baru): tanggal kemarin tetap mempertahankan statusnya (mis. `IN_PROGRESS`), sedangkan hari baru bernilai `UNPLAYED` hingga `GET /api/init` dipanggil.
+- **Saran untuk Unity:** kirim header `x-case-date: <case.date>` pada `POST /api/accuse`, dan jika menerima `409 CASE_EXPIRED` atau `409 INVALID_ACTION_ORDER` di tengah permainan, panggil ulang `GET /api/init` untuk sinkronisasi ke kasus hari UTC terbaru.
 
 ### Keamanan skor (anti-cheat server-side)
 
@@ -108,7 +112,7 @@ Ringkasan status implementasi server saat ini (branch `yandiaan/a-A18-A21-routes
 
 ## 3. Daftar Endpoint
 
-Ringkasan 8 endpoint pada kontrak v1 (plus status implementasi):
+Ringkasan 10 endpoint pada kontrak v1 (plus status implementasi):
 
 | Method | Path | Request Type | Response Type | Status |
 |---|---|---|---|---|
@@ -117,9 +121,11 @@ Ringkasan 8 endpoint pada kontrak v1 (plus status implementasi):
 | `POST` | `/api/inspect` | `InspectRequest` | `InspectResponse` | **Implemented** |
 | `POST` | `/api/ask` | `AskRequest` | `AskResponse` | **Implemented** |
 | `POST` | `/api/refute` | `RefuteRequest` | `RefuteResponse` | **Implemented** |
-| `POST` | `/api/accuse` | `AccuseRequest` | `AccuseResponse` | **Implemented** |
+| `POST` | `/api/accuse` | `AccuseRequest` (+ header opsional `x-case-date`) | `AccuseResponse` | **Implemented** |
 | `POST` | `/api/share` | `ShareRequest` | `ShareResponse` | **Implemented** |
 | `GET` | `/api/leaderboard` | `LeaderboardQuery` (query) | `LeaderboardResponse` | **Implemented** |
+| `GET` | `/api/player` | – | `PlayerHubResponse` | **Implemented** |
+| `POST` | `/api/player/avatar` | `{ avatarId: DetectiveId }` | `{ v: 1, avatarId: DetectiveId }` | **Implemented** |
 
 > **Aturan umum validasi body (`POST`):** semua endpoint `POST` yang sudah diimplementasikan mem-parsing body lewat `parseJsonBody()` lalu mengecek key secara eksak lewat `checkExactKeys()` (`src/server/api/validation.ts`):
 > - Body wajib berupa JSON valid berbentuk **object** (bukan `null`, array, atau primitif) → gagal: `400 BAD_REQUEST`.
@@ -726,6 +732,9 @@ Melakukan aksi **Bantah!** dengan memasangkan satu pernyataan yang sudah didenga
 
 Mengajukan tuduhan akhir (maksimal 3 kesempatan). Komponen `culpritIds` wajib; `method` dan `keyEvidenceId` opsional untuk mengejar status `PERFECT` (+300 skor), tetapi **key JSON-nya tetap wajib dikirim sebagai `null`** bila dikosongkan. Jumlah elemen `culpritIds` harus sesuai `case.twist.culpritCount` (1 pada hari normal, 2 pada hari Rabu `wed_accomplices`).
 
+**Header HTTP opsional:**
+- `x-case-date`: tanggal kasus (`YYYY-MM-DD` UTC, dari `PublicCase.date`) yang sedang dimainkan client. Jika header ini dikirim dan tidak sama dengan tanggal UTC aktif di server (`utcDate(clock.now())`), server langsung menolak dengan **`409 CASE_EXPIRED`** (`"The case has changed. Open today’s case."`) sebelum memuat sesi atau memproses tuduhan.
+
 **Request (`AccuseRequest`):**
 
 | Field | Tipe | Null? | Arti |
@@ -879,7 +888,8 @@ Mengajukan tuduhan akhir (maksimal 3 kesempatan). Komponen `culpritIds` wajib; `
 |---|---|---|
 | `401` | `UNAUTHORIZED` | Konteks Devvit tidak memiliki `userId`. |
 | `400` | `BAD_REQUEST` | Body bukan JSON object valid; key bukan tepat `["culpritIds", "method", "keyEvidenceId"]` (termasuk jika ada field tambahan seperti `score` atau key `method`/`keyEvidenceId` hilang); tipe/isi field tidak valid; `culpritIds` mengandung duplikat; `method.room` bukan ruangan kasus ini atau `method.slot` bukan `"01:00"`–`"04:00"`. |
-| `409` | `INVALID_ACTION_ORDER` | Sesi tanggal UTC hari ini belum ada di Redis (dipanggil sebelum `GET /api/init` atau setelah pergantian hari UTC). |
+| `409` | `CASE_EXPIRED` | Header `x-case-date` dikirim dan tidak sama dengan tanggal UTC aktif di server (terjadi saat kasus sudah berganti hari UTC). |
+| `409` | `INVALID_ACTION_ORDER` | Sesi tanggal UTC hari ini belum ada di Redis (dipanggil sebelum `GET /api/init`, atau setelah pergantian hari UTC tanpa header `x-case-date`). |
 | `409` | `CASE_ALREADY_FINISHED` | `session.done === true`. |
 | `423` | `NO_TRIES_LEFT` | Guard defensif bila `session.triesLeft <= 0` saat `session.done === false`. Dalam alur normal, tuduhan salah ke-3 langsung mengeset `done = true` sehingga panggilan berikutnya terkena `409 CASE_ALREADY_FINISHED` lebih dulu (lihat §9). |
 | `400` | `INVALID_CULPRIT_COUNT` | `culpritIds.length !== case.twist.culpritCount`. |
@@ -887,7 +897,7 @@ Mengajukan tuduhan akhir (maksimal 3 kesempatan). Komponen `culpritIds` wajib; `
 | `409` | `DUPLICATE_ACCUSATION` | Kombinasi persis sama (`culpritIds` tidak peduli urutan + `method` + `keyEvidenceId`) sudah pernah dicoba di `session.wrongAccusations`. |
 | `500` | `INTERNAL_ERROR` | Error tak terduga di server (`SERVER_SECRET` kosong, Redis, dll.). |
 
-*(Rate limit `429 RATE_LIMITED` pending **A-22**. Pergantian hari UTC saat ini mengembalikan `409 INVALID_ACTION_ORDER`, bukan `CASE_EXPIRED`.)*
+*(Rate limit `429 RATE_LIMITED` pending **A-22**. Dengan header `x-case-date`, rollover UTC mengembalikan `409 CASE_EXPIRED`; tanpa header tersebut sebelum `/api/init` hari baru, server mengembalikan `409 INVALID_ACTION_ORDER`.)*
 
 ---
 
@@ -1018,6 +1028,145 @@ GET /api/leaderboard?scope=day
 
 ---
 
+### 3.9 `GET /api/player`
+
+Mengambil data hub/menu pemain yang bersifat privat dan **read-only** (`Cache-Control: private, no-store`). Membuka endpoint ini **tidak** membuat sesi harian baru dan **tidak** menaikkan `stats:{date}.played`, sehingga aman dipanggil pada layar splash/menu sebelum pemain memulai kasus hari ini. Identitas pemain selalu diambil dari konteks autentikasi Devvit (query parameter seperti `?userId=...` diabaikan).
+
+**Request:** tidak ada body atau query parameter.
+
+**Response (`PlayerHubResponse`):**
+
+| Field | Tipe | Null? | Arti |
+|---|---|---|---|
+| `v` | `ApiVersion` (`1`) | Tidak | Versi kontrak API. |
+| `name` | `string \| null` | Ya | Username Reddit pemain (tanpa prefiks `u/`), atau `null` bila tidak tersedia di konteks Devvit. |
+| `lang` | `LanguageCode` | Tidak | Bahasa tersimpan (`"en"` default, atau `"id"`). |
+| `avatarId` | `DetectiveId` | Tidak | ID detektif pilihan pemain (`"arga"`, `"nara"`, `"elias"`, atau `"amara"`; default `"arga"` via `detectiveOrDefault`). |
+| `rank` | `PlayerRank` | Tidak | Pangkat detektif saat ini. |
+| `streak` | `number` | Tidak | Streak hari UTC berturut-turut saat ini. |
+| `bestStreak` | `number` | Tidak | Rekor streak tertinggi pemain. |
+| `solved` | `number` | Tidak | Total kasus yang berhasil dipecahkan (`CASE_CLOSED` / `PERFECT`). |
+| `perfect` | `number` | Tidak | Total kasus dengan hasil `PERFECT`. |
+| `level` | `number` | Tidak | Level kampanye saat ini: `Math.min(solved + 1, 20)` (`1`–`20`). |
+| `levelCount` | `number` | Tidak | Total level kampanye (`20`). |
+| `today` | `string` | Tidak | Tanggal UTC hari ini (`YYYY-MM-DD`). |
+| `nextCaseAt` | `number` | Tidak | Unix timestamp (ms) untuk pergantian kasus berikutnya (`00:00:00 UTC` besok). |
+| `todayScore` | `number \| null` | Ya | Skor akhir hari ini jika sesi `today` sudah selesai, selain itu `null`. |
+| `calendar` | `{ date: string; status: CaseOutcome \| "IN_PROGRESS" \| "UNPLAYED" }[]` | Tidak | Riwayat 7 hari UTC terakhir yang berakhir di `today` (urutan kronologis terlama → terbaru). |
+
+**Contoh request:**
+```http
+GET /api/player
+```
+
+**Contoh response** (disalin dari `src/shared/mocks/player.json`):
+```json
+{
+  "avatarId": "arga",
+  "bestStreak": 7,
+  "calendar": [
+    {
+      "date": "2026-11-25",
+      "status": "UNPLAYED"
+    },
+    {
+      "date": "2026-11-26",
+      "status": "UNPLAYED"
+    },
+    {
+      "date": "2026-11-27",
+      "status": "UNPLAYED"
+    },
+    {
+      "date": "2026-11-28",
+      "status": "CASE_CLOSED"
+    },
+    {
+      "date": "2026-11-29",
+      "status": "PERFECT"
+    },
+    {
+      "date": "2026-11-30",
+      "status": "CASE_CLOSED"
+    },
+    {
+      "date": "2026-12-01",
+      "status": "UNPLAYED"
+    }
+  ],
+  "lang": "en",
+  "level": 13,
+  "levelCount": 20,
+  "name": "detective_mock",
+  "nextCaseAt": 1796169600000,
+  "perfect": 4,
+  "rank": "detective",
+  "solved": 12,
+  "streak": 3,
+  "today": "2026-12-01",
+  "todayScore": null,
+  "v": 1
+}
+```
+
+**Error code yang benar-benar dapat dikembalikan:**
+
+| HTTP | `ApiErrorCode` | Kapan terjadi di kode |
+|---|---|---|
+| `401` | `UNAUTHORIZED` | Konteks Devvit tidak memiliki `userId`. |
+| `500` | `INTERNAL_ERROR` | Kegagalan Redis atau error server tak terduga. |
+
+*(Rate limit `429 RATE_LIMITED` pending **A-22**.)*
+
+---
+
+### 3.10 `POST /api/player/avatar`
+
+Menyimpan pilihan avatar detektif pemain ke profil (`user:{userId}`), dengan header respons `Cache-Control: private, no-store`. Nilai yang tersimpan otomatis ikut muncul di `GET /api/player` dan pada field opsional `avatarId` di `GET /api/leaderboard` (`day` dan `week`).
+
+**Request:**
+
+| Field | Tipe | Null? | Arti |
+|---|---|---|---|
+| `avatarId` | `DetectiveId` | Tidak | ID detektif yang diizinkan dari [`src/shared/types/detective.ts`](../src/shared/types/detective.ts): `"arga"`, `"nara"`, `"elias"`, atau `"amara"` (default `"arga"`). |
+
+**Validasi body (`src/server/api/routes/player.ts`):**
+- Body JSON wajib berupa object dengan **tepat 1 key**: `avatarId`. Field tambahan (mis. `userId`) atau nilai `avatarId` di luar daftar `detectiveIds` ditolak dengan **`400 BAD_REQUEST`**.
+
+**Response:**
+
+| Field | Tipe | Null? | Arti |
+|---|---|---|---|
+| `v` | `ApiVersion` (`1`) | Tidak | Versi kontrak API. |
+| `avatarId` | `DetectiveId` | Tidak | ID detektif yang berhasil disimpan. |
+
+**Contoh request:**
+```json
+{
+  "avatarId": "nara"
+}
+```
+
+**Contoh response:**
+```json
+{
+  "v": 1,
+  "avatarId": "nara"
+}
+```
+
+**Error code yang benar-benar dapat dikembalikan:**
+
+| HTTP | `ApiErrorCode` | Kapan terjadi di kode |
+|---|---|---|
+| `401` | `UNAUTHORIZED` | Konteks Devvit tidak memiliki `userId`. |
+| `400` | `BAD_REQUEST` | Body bukan JSON object valid, jumlah key bukan tepat 1 (`avatarId`), atau `avatarId` bukan salah satu dari `"arga"`, `"nara"`, `"elias"`, `"amara"`. |
+| `500` | `INTERNAL_ERROR` | Kegagalan Redis atau error server tak terduga. |
+
+*(Rate limit `429 RATE_LIMITED` pending **A-22**.)*
+
+---
+
 ## 4. Penanganan Error
 
 Setiap respons HTTP non-2xx mengembalikan amplop `ApiErrorResponse` dengan HTTP status yang dipetakan terpusat di [`src/server/api/errors.ts`](../src/server/api/errors.ts):
@@ -1054,11 +1203,11 @@ Unity memetakan `error.code` ke tabel string UI memakai key `ui.error.<code>` (h
 | `ApiErrorCode` | HTTP Status | Status di Server | Kapan terjadi | Saran key UI |
 |---|---|---|---|---|
 | `UNAUTHORIZED` | `401` | Aktif (semua route) | Sesi/identitas Reddit user (`userId`) tidak tersedia di konteks Devvit. | `ui.error.UNAUTHORIZED` |
-| `BAD_REQUEST` | `400` | Aktif (`settings`, `inspect`, `ask`, `refute`, `accuse`, `share`, `leaderboard`) | Body bukan JSON object valid, field wajib hilang (termasuk `method`/`keyEvidenceId`/`lang`/`flairOptIn` bernilai `null`), ada field asing (mis. `score`), string kosong, duplikat di `culpritIds`, `method.room`/`method.slot` tidak valid, atau query `scope` bukan `"day"`/`"week"`. | `ui.error.BAD_REQUEST` |
+| `BAD_REQUEST` | `400` | Aktif (`settings`, `inspect`, `ask`, `refute`, `accuse`, `share`, `leaderboard`, `player/avatar`) | Body bukan JSON object valid, field wajib hilang (termasuk `method`/`keyEvidenceId`/`lang`/`flairOptIn` bernilai `null`), ada field asing (mis. `score` atau `userId`), string kosong, duplikat di `culpritIds`, `method.room`/`method.slot` tidak valid, `avatarId` tidak didukung, atau query `scope` bukan `"day"`/`"week"`. | `ui.error.BAD_REQUEST` |
 | `INVALID_CULPRIT_COUNT` | `400` | Aktif (`accuse`) | Panjang `culpritIds` tidak sesuai `case.twist.culpritCount` (mis. kirim 1 pelaku di hari Rabu yang butuh 2 pelaku, atau 2 pelaku di hari biasa). | `ui.error.INVALID_CULPRIT_COUNT` |
 | `NOT_FOUND` | `404` | Aktif (`inspect`, `ask`, `refute`, `accuse`) | `objectId`, `suspectId`, `statementId`, atau `evidenceId` / `keyEvidenceId` tidak ditemukan pada kasus hari ini. | `ui.error.NOT_FOUND` |
 | `CASE_ALREADY_FINISHED` | `409` | Aktif (`inspect`, `ask`, `refute`, `accuse`) | Memanggil aksi investigasi/tuduhan padahal `session.done === true`. | `ui.error.CASE_ALREADY_FINISHED` |
-| `CASE_EXPIRED` | `409` | Terdaftar di `errors.ts` *(belum di-emit)* | Disiapkan untuk kasus kedaluwarsa saat rollover UTC; saat ini aksi setelah rollover UTC tanpa `/api/init` mengembalikan `409 INVALID_ACTION_ORDER` (lihat §2 & §9). | `ui.error.CASE_EXPIRED` |
+| `CASE_EXPIRED` | `409` | Aktif (`accuse` dengan header `x-case-date`) | Client mengirim header `x-case-date` pada `POST /api/accuse` dan tanggalnya berbeda dengan tanggal UTC aktif di server (rollover UTC). Tanpa header `x-case-date` (atau pada `inspect`/`ask`/`refute`), rollover sebelum `/api/init` mengembalikan `409 INVALID_ACTION_ORDER` (lihat §2 & §9). | `ui.error.CASE_EXPIRED` |
 | `INVALID_ACTION_ORDER` | `409` | Aktif (`inspect`, `ask`, `refute`, `accuse`, `share`) | Memanggil endpoint aksi/share sebelum `GET /api/init` (termasuk setelah pergantian hari UTC), atau memanggil `/api/refute` memakai bukti yang belum di-inspect / pernyataan yang belum didengar lewat `/api/ask` (atau bonus yang belum terbuka). | `ui.error.INVALID_ACTION_ORDER` |
 | `ALREADY_REFUTED` | `409` | Aktif (`refute`) | Memanggil `/api/refute` pada pernyataan yang sudah berhasil dibantah sebelumnya. | `ui.error.ALREADY_REFUTED` |
 | `DUPLICATE_ACCUSATION` | `409` | Aktif (`accuse`) | Mengirim kombinasi tuduhan (`culpritIds` tidak peduli urutan + `method` + `keyEvidenceId`) yang persis sama dengan percobaan gagal sebelumnya. | `ui.error.DUPLICATE_ACCUSATION` |
@@ -1088,6 +1237,7 @@ Unity memetakan `error.code` ke tabel string UI memakai key `ui.error.<code>` (h
 | `CaseOutcome` | `"CASE_CLOSED" \| "PERFECT" \| "COLD_CASE"` | Stempel hasil akhir kasus. |
 | `LeaderboardScope` | `"day" \| "week"` | Rentang waktu leaderboard. |
 | `StatementClaim` | `"trait" \| "location"` | Kategori klaim pada `PublicStatement`. |
+| `DetectiveId` | `"arga" \| "nara" \| "elias" \| "amara"` | Pilihan avatar detektif pemain (default `"arga"`, didefinisikan di [`src/shared/types/detective.ts`](../src/shared/types/detective.ts)). |
 
 **`LocText`:**
 
@@ -1346,6 +1496,7 @@ score = round(max(0,
 
 | Field | Tipe | Null? | Arti |
 |---|---|---|---|
+| `avatarId` *(opsional)* | `DetectiveId` | Boleh tidak ada | ID avatar detektif pilihan pemain (`"arga"`, `"nara"`, `"elias"`, atau `"amara"`); hanya disertakan jika tersimpan dan valid di `user:{userId}`. |
 | `rank` | `number` | Tidak | Peringkat berbasis 1 (`1`, `2`, `3`, ...). |
 | `username` | `string` | Tidak | Username Reddit pemain (tanpa prefiks `u/`). |
 | `score` | `number` | Tidak | Skor pada periode leaderboard. |
@@ -1353,6 +1504,26 @@ score = round(max(0,
 | `playerRank` | `PlayerRank` | Tidak | Pangkat detektif pemain. |
 | `streak` | `number` | Tidak | Streak pemain. |
 | `isCurrentUser` | `boolean` | Tidak | `true` jika baris ini milik pemain yang sedang login (untuk highlight baris). |
+
+**`PlayerHubResponse`** *(lihat §3.9 untuk rincian dan contoh lengkap)*:
+
+| Field | Tipe | Null? | Arti |
+|---|---|---|---|
+| `v` | `ApiVersion` (`1`) | Tidak | Versi kontrak API. |
+| `name` | `string \| null` | Ya | Username Reddit pemain, atau `null` jika tidak ada di konteks Devvit. |
+| `lang` | `LanguageCode` | Tidak | Bahasa tersimpan (`"en"` atau `"id"`). |
+| `avatarId` | `DetectiveId` | Tidak | Avatar detektif pemain (default `"arga"`). |
+| `rank` | `PlayerRank` | Tidak | Pangkat detektif saat ini. |
+| `streak` | `number` | Tidak | Streak hari UTC berturut-turut saat ini. |
+| `bestStreak` | `number` | Tidak | Rekor streak tertinggi. |
+| `solved` | `number` | Tidak | Total kasus terpecahkan. |
+| `perfect` | `number` | Tidak | Total kasus `PERFECT`. |
+| `level` | `number` | Tidak | Level kampanye (`1`–`20`). |
+| `levelCount` | `number` | Tidak | Total level kampanye (`20`). |
+| `today` | `string` | Tidak | Tanggal UTC hari ini (`YYYY-MM-DD`). |
+| `nextCaseAt` | `number` | Tidak | Unix timestamp (ms) pergantian kasus UTC berikutnya (`long` di C#). |
+| `todayScore` | `number \| null` | Ya | Skor akhir hari ini bila sudah selesai, selain itu `null`. |
+| `calendar` | `{ date: string; status: CaseOutcome \| "IN_PROGRESS" \| "UNPLAYED" }[]` | Tidak | Status 7 hari UTC terakhir yang berakhir di `today`. |
 
 ---
 
@@ -1436,6 +1607,7 @@ Semua file mock di-generate secara deterministik dari `caseGenerator`, `toPublic
 | `accuse.failed.json` | `POST /api/accuse` | Tuduhan salah ke-3 (`triesLeft: 0`, `COLD_CASE`, `score: 0`, `rankInSub: null`). |
 | `error.json` | Semua `/api/*` | Contoh amplop `ApiErrorResponse` (`NO_CREDIBILITY`). |
 | `leaderboard.json` | `GET /api/leaderboard?scope=day` | Papan skor harian (`top` + `me`). |
+| `player.json` | `GET /api/player` | Data hub pemain read-only (profil, kalender 7 hari, `avatarId`). |
 | `settings.json` | `POST /api/settings` | Konfirmasi perubahan bahasa & flair opt-in. |
 | `share.json` | `POST /api/share` | Konfirmasi posting comment hasil tanpa spoiler. |
 
@@ -1519,6 +1691,8 @@ Panduan bagi Dev B untuk menembak endpoint server asli saat integrasi playtest:
    - **`POST /api/settings`** *(A-20)*: `curl -X POST /api/settings -H "Content-Type: application/json" -d '{"lang":"id","flairOptIn":null}'`
    - **`POST /api/share`** *(A-18)*: `curl -X POST /api/share -H "Content-Type: application/json" -d '{}'`
    - **`GET /api/leaderboard`** *(A-19)*: `curl -X GET "/api/leaderboard?scope=day"`
+   - **`GET /api/player`**: `curl -X GET /api/player`
+   - **`POST /api/player/avatar`**: `curl -X POST /api/player/avatar -H "Content-Type: application/json" -d '{"avatarId":"nara"}'`
 
    *(Tips cepat dari DevTools browser di dalam frame playtest: gunakan `await fetch('/api/init').then(r => r.json())` atau `await fetch('/api/inspect', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ objectId: 'obj_laptop' }) }).then(r => r.json())` untuk menguji langsung dengan cookie/header Devvit aktif.)*
 
@@ -1547,7 +1721,7 @@ Beberapa perbedaan/temuan antara kode implementasi (`src/server/api/**`, `src/se
 2. **Penamaan `objectId` yang ganda maknanya:** pada `PublicSceneObject`, `id` bernilai `"obj_laptop"` dan `objectId` bernilai `"laptop"` (nama aset sprite), sedangkan pada `PublicEvidence`, `InspectRequest`, dan `InspectResponse`, field `objectId` bernilai `"obj_laptop"` (mengacu ke `PublicSceneObject.id`). Sudah dijelaskan eksplisit di §3.3 & §5.2 agar Dev B tidak tertukar.
 3. **Key i18n tambahan di luar daftar `TASKS.md §0.5`:** mock dan `toPublicCase.ts`/`reveal.ts` memakai beberapa key yang belum tercantum di `TASKS.md §0.5`, yaitu `case.theme.<themeId>.place`, `case.room.<roomId>`, `case.object.<objectId>`, `case.stmt.location.self.<true|false>` (params `{room, slot}`), `case.refute.correct`, `case.refute.wrong`, `case.reveal.refuted_lie`, `case.reveal.fake_evidence`, dan `case.reveal.method`. Pastikan semuanya masuk saat membuat `en/case.json` dan `id/case.json` (A-12/A-14).
 4. **Nama `PublicSceneObject.objectId` pada hotspot bukti:** *(Fixed — A-06 follow-up)* Sebelumnya hotspot bukti memakai `objectId` yang sama dengan `EvidenceKind` sementara pengalih memakai nama lain. Kini semua kasus memakai pool tetap 7 objek netral (`chair`, `mug`, `monitor`, `laptop`, `drawer`, `plant`, `trash` dengan `id` `obj_<objectId>`) yang urutannya diacak oleh RNG, dan hotspot yang tidak berisi bukti mengembalikan teks `case.decoy.<objectId>`.
-5. **`CASE_EXPIRED` di `api.ts:105` & `errors.ts:11` tidak pernah di-emit saat rollover UTC:** `api.ts` dan `errors.ts` memetakan `CASE_EXPIRED` ke HTTP `409`, tetapi request aksi tidak membawa `caseDate`, sehingga setelah pergantian hari UTC (`00:00:00 UTC`), route mencari `sess:{newDate}:{userId}` yang belum ada dan mengembalikan `409 INVALID_ACTION_ORDER` (`inspect.ts:29-36`, `ask.ts:29-36`, `refute.ts:29-36`, `accuse.ts:29-36`). Pertimbangkan apakah `CASE_EXPIRED` tetap dipertahankan untuk versi mendatang atau memang cukup pakai `INVALID_ACTION_ORDER`.
+5. **Perilaku `CASE_EXPIRED` (`409`) saat rollover UTC hanya aktif pada `POST /api/accuse` dengan header `x-case-date`:** `routes/accuse.ts:30-32` mengecek header opsional `x-case-date` terhadap `utcDate(nowMs)` dan langsung mengembalikan `409 CASE_EXPIRED` jika berbeda. Sementara itu, `inspect.ts`, `ask.ts`, `refute.ts` (dan `accuse.ts` tanpa header `x-case-date`) tidak mengecek header tersebut sehingga setelah pergantian hari UTC (`00:00:00 UTC`) tanpa `/api/init`, route mencari `sess:{newDate}:{userId}` yang belum ada dan mengembalikan `409 INVALID_ACTION_ORDER`.
 6. **`NO_TRIES_LEFT` (`423`, `api.ts:109` & `errors.ts:18`) unreachable pada alur normal:** di `engine.ts:590-591`, tuduhan salah ke-3 langsung mengeset `done = true`, sementara `accuse()` mengecek `if (s.done)` (`engine.ts:487`) sebelum `if (s.triesLeft <= 0)` (`engine.ts:490`). Akibatnya, panggilan `/api/accuse` setelah gagal ke-3 selalu menghasilkan `409 CASE_ALREADY_FINISHED`, bukan `423 NO_TRIES_LEFT` (yang hanya berfungsi sebagai guard defensif).
 7. **Fallback `UserProfile.name` ke `ctx.userId` (`init.ts:40` vs `api.ts:268`):** `api.ts` mendokumentasikan `UserProfile.name` sebagai username Reddit (tanpa `u/`), sedangkan `init.ts:40` melakukan fallback `ctx.username ?? ctx.userId` (yang bisa berupa `t2_...` jika `username` tidak tersedia di konteks Devvit).
 8. **`AccuseRequest.keyEvidenceId` tidak mengecek apakah bukti sudah ditemukan (`engine.ts:527-535`):** `accuse()` hanya mengecek bahwa `keyEvidenceId` ada di `case.evidence` (`404 NOT_FOUND`), tidak mensyaratkan pemain sudah men-inspect hotspot bukti tersebut lebih dulu (berbeda dengan `refute()` yang mengecek `hasFoundEvidence`). Pertimbangkan apakah ini memang disengaja atau perlu dicek `hasFoundEvidence`.
