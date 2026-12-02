@@ -3,7 +3,7 @@ import type { SessionRecord } from '../core/engine';
 import { parseUtcDateMs } from '../core/progression';
 import type { Case } from '../core/types';
 import { systemClock, type Clock } from './clock';
-import { finishCaseMarkerKey } from './keys';
+import { finishCaseMarkerKey, suspiciousKey } from './keys';
 import {
   createLeaderboardStore,
   type LeaderboardStore,
@@ -123,6 +123,18 @@ export async function onCaseFinished(
   }
 
   const profile = await profileStore.applyFinished(userId, date, result.outcome);
+
+  if (result.flaggedFast) {
+    await redis.hSet(suspiciousKey(date), {
+      [userId]: JSON.stringify({
+        username,
+        elapsedSec: result.elapsedSec,
+        outcome: result.outcome,
+        score: result.score,
+        finishedAt: session.finishedAt,
+      }),
+    });
+  }
 
   let leaderboardSubmitted = false;
   if (result.outcome !== 'COLD_CASE') {

@@ -4,6 +4,7 @@ import { createMemoryRedis } from '../../src/server/storage/memoryRedis';
 import {
   createSessionStore,
   MIN_SESSION_TTL_MS,
+  SessionConflictError,
 } from '../../src/server/storage/sessionStore';
 
 interface TestSession {
@@ -149,5 +150,75 @@ describe('storage/sessionStore + MemoryRedis', () => {
 
     await redis.del('k1');
     expect(await redis.exists('k1')).toBe(0);
+  });
+
+  it('expires keys with MemoryRedis.expire using the injectable clock', async () => {
+    const { clock, advanceMs } = createManualClock('2026-12-01T00:00:00.000Z');
+    const redis = createMemoryRedis({ clock });
+
+    expect(await redis.incrBy('rl:u1:1', 1)).toBe(1);
+    await redis.expire('rl:u1:1', 2);
+    expect(redis.peekExpirationMs('rl:u1:1')).toBe(clock.now() + 2_000);
+
+    advanceMs(1_999);
+    expect(await redis.get('rl:u1:1')).toBe('1');
+
+    advanceMs(1);
+    expect(await redis.get('rl:u1:1')).toBeUndefined();
+  });
+
+  it('detects stale expectedVersion via SessionConflictError and serializes concurrent updates', async () => {
+    const { clock } = createManualClock('2026-12-01T10:00:00.000Z');
+    const redis = createMemoryRedis({ clock });
+    const store = createSessionStore<TestSession>(redis, { clock });
+
+    const init: TestSession = {
+      id: 'cas-test',
+      start: clock.now(),
+      inspected: [],
+      cred: 3,
+      done: false,
+    };
+    await store.createIfAbsent('2026-12-01', 't2_u3', init);
+
+    const snapA = await store.getVersioned('2026-12-01', 't2_u3');
+    const snapB = await store.getVersioned('2026-12-01', 't2_u3');
+    expect(snapA?.version).toBe(1);
+    expect(snapB?.version).toBe(1);
+
+    await store.save(
+      '2026-12-01',
+      't2_u3',
+      { ...snapA!.session, inspected: ['obj_mug'] },
+      { expectedVersion: snapA!.version },
+    );
+
+    await expect(
+      store.save(
+        '2026-12-01',
+        't2_u3',
+        { ...snapB!.session, inspected: ['obj_chair'] },
+        { expectedVersion: snapB!.version },
+      ),
+    ).rejects.toThrow(SessionConflictError);
+
+    // Concurrent updates serialize cleanly without losing either mutation
+    await Promise.all([
+      store.update('2026-12-01', 't2_u3', (cur) => ({
+        save: true,
+        next: { ...cur!, inspected: [...cur!.inspected, 'obj_laptop'] },
+        result: undefined,
+      })),
+      store.update('2026-12-01', 't2_u3', (cur) => ({
+        save: true,
+        next: { ...cur!, cred: cur!.cred - 1 },
+        result: undefined,
+      })),
+    ]);
+
+    const finalSnap = await store.getVersioned('2026-12-01', 't2_u3');
+    expect(finalSnap?.version).toBe(4);
+    expect(finalSnap?.session.inspected).toEqual(['obj_mug', 'obj_laptop']);
+    expect(finalSnap?.session.cred).toBe(2);
   });
 });

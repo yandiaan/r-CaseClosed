@@ -359,8 +359,8 @@ describe('API routes (A-07..A-10)', () => {
 
     expect(bodyA.session.startedAt).toBe(bodyB.session.startedAt);
     expect(bodyA.session).toEqual(bodyB.session);
-    // 1 session SET NX + 1 stats.played marker SET NX + 1 stats.played hIncrBy
-    expect(redis.writeCount).toBe(3);
+    // 2 rate-limit incrBy + 1 session SET NX + 1 stats.played marker SET NX + 1 stats.played hIncrBy
+    expect(redis.writeCount).toBe(5);
   });
 
   it('creates a brand new case and fresh session after UTC midnight rollover', async () => {
@@ -442,7 +442,7 @@ describe('API routes (A-07..A-10)', () => {
   });
 
   it('validates request bodies strictly and rejects bad JSON, missing, or unknown fields with 400 BAD_REQUEST', async () => {
-    const { app } = createHarness();
+    const { app, clock } = createHarness();
     await app.request('/api/init');
 
     // Malformed JSON
@@ -502,6 +502,7 @@ describe('API routes (A-07..A-10)', () => {
     ];
 
     for (const [path, body] of invalidCases) {
+      clock.advanceSec(1);
       const res = await app.request(postJson(path, body));
       expect(res.status, `${path} with ${JSON.stringify(body)}`).toBe(400);
       const errBody = (await res.json()) as ApiErrorResponse;
@@ -511,7 +512,7 @@ describe('API routes (A-07..A-10)', () => {
   });
 
   it('maps engine domain errors to sensible HTTP statuses (400/404/409/423)', async () => {
-    const { app, getTruthCase } = createHarness();
+    const { app, clock, getTruthCase } = createHarness();
     const truth = getTruthCase('2026-12-01');
     await app.request('/api/init');
 
@@ -572,6 +573,7 @@ describe('API routes (A-07..A-10)', () => {
     );
 
     // Exhaust credibility with 3 wrong refutes -> 4th refute returns 423 NO_CREDIBILITY
+    clock.advanceSec(1);
     const otherStmt = truth.statements.find(
       (s) => s.by === targetStmt.by && !s.isBonus && s.id !== targetStmt.id,
     )!;

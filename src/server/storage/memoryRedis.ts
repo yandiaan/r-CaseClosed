@@ -220,6 +220,21 @@ export class MemoryRedis implements RedisLike {
     return next;
   }
 
+  async expire(key: string, seconds: number): Promise<void> {
+    if (!Number.isFinite(seconds)) {
+      throw new RangeError(`expire seconds must be finite, got ${seconds}`);
+    }
+    const entry = this.getLiveEntry(key);
+    if (entry) {
+      if (seconds <= 0) {
+        this.store.delete(key);
+      } else {
+        entry.expiresAtMs = this.clock.now() + Math.floor(seconds) * 1000;
+      }
+    }
+    await Promise.resolve();
+  }
+
   async hGet(key: string, field: string): Promise<string | undefined> {
     const entry = this.getLiveEntry(key);
     await Promise.resolve();

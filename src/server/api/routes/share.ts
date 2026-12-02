@@ -173,10 +173,14 @@ export function registerShareRoute(app: Hono, services: RouteServices): void {
       });
 
       await services.statsStore.incShares(date);
-      await services.sessionStore.save(date, ctx.userId, {
-        ...session,
-        shared: true,
-      });
+      await services.sessionStore.update(date, ctx.userId, (latest) => ({
+        save: true,
+        next: {
+          ...(latest ?? session),
+          shared: true,
+        },
+        result: undefined,
+      }));
 
       const body: ShareResponse = {
         v: 1,

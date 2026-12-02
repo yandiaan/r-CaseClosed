@@ -66,11 +66,24 @@ export function finishCaseMarkerKey(date: string, userId: string): string {
   return `finish:${date}:${userId}`;
 }
 
+export function rateLimitKey(userId: string, windowSec: number): string {
+  return `rl:${userId}:${windowSec}`;
+}
+
+export function sessionLockKey(date: string, userId: string): string {
+  return `lock:sess:${date}:${userId}`;
+}
+
+export function suspiciousKey(date: string): string {
+  return `susp:${date}`;
+}
+
 export const keys = {
   case: caseKey,
   post: postKey,
   dailyPost: dailyPostKey,
   session: sessionKey,
+  sessionLock: sessionLockKey,
   leaderboardDay: leaderboardDayKey,
   leaderboardWeek: leaderboardWeekKey,
   user: userKey,
@@ -83,4 +96,6 @@ export const keys = {
   leaderboardSeq: leaderboardSeqKey,
   statsPlayedMarker: statsPlayedMarkerKey,
   finishCaseMarker: finishCaseMarkerKey,
+  rateLimit: rateLimitKey,
+  suspicious: suspiciousKey,
 } as const;

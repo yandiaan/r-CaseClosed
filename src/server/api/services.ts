@@ -27,6 +27,8 @@ export interface RouteServices {
   statsStore: StatsStore;
 }
 
+const AUTH_CONTEXT_VAR = 'caseclosedAuthContext';
+
 export type AuthResolution =
   | { ok: true; ctx: RequestContext }
   | { ok: false; response: Response };
@@ -35,8 +37,13 @@ export async function resolveAuthContext(
   c: Context,
   services: RouteServices,
 ): Promise<AuthResolution> {
+  const cached = c.get(AUTH_CONTEXT_VAR) as RequestContext | undefined;
+  if (cached !== undefined) {
+    return { ok: true, ctx: cached };
+  }
   try {
     const ctx = await services.getContext();
+    c.set(AUTH_CONTEXT_VAR, ctx);
     return { ok: true, ctx };
   } catch (err) {
     if (err instanceof UnauthenticatedError) {
