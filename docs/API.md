@@ -101,6 +101,7 @@ Ringkasan status implementasi server saat ini:
   - Pada `POST /api/accuse`, jika client mengirim header opsional `x-case-date` (berisi `case.date` dari `GET /api/init` sebelumnya) dan nilainya tidak cocok dengan tanggal UTC hari ini, server langsung mengembalikan **`409 CASE_EXPIRED`** (`"The case has changed. Open today’s case."`) sebelum memuat sesi.
   - Jika client mengirim `POST /api/inspect`, `/api/ask`, `/api/refute` (yang tidak mengecek `x-case-date`), atau `POST /api/accuse` **tanpa** header `x-case-date` sebelum memanggil `GET /api/init` hari baru, server mencari `sess:{tanggalBaru}:{userId}` yang belum ada dan mengembalikan **`409 INVALID_ACTION_ORDER`** (`"Session not initialized. Call GET /api/init first."`).
   - `GET /api/player` menampilkan kalender 7 hari yang berakhir di `today` (tanggal UTC baru): tanggal kemarin tetap mempertahankan statusnya (mis. `IN_PROGRESS`), sedangkan hari baru bernilai `UNPLAYED` hingga `GET /api/init` dipanggil.
+- **Post lama selalu membuka kasus hari ini (keputusan produk).** Kasus ditentukan dari tanggal UTC server, bukan dari post yang dibuka; `post:{postId}` hanya dipakai scheduler (pembuatan post & rekap). Jadi membuka post kemarin = masuk ke kasus hari ini. Unity tidak perlu menampilkan arsip per post.
 - **Saran untuk Unity:** kirim header `x-case-date: <case.date>` pada `POST /api/accuse`, dan jika menerima `409 CASE_EXPIRED` atau `409 INVALID_ACTION_ORDER` di tengah permainan, panggil ulang `GET /api/init` untuk sinkronisasi ke kasus hari UTC terbaru.
 
 ### Keamanan skor (anti-cheat server-side)
@@ -552,7 +553,7 @@ Memeriksa salah satu dari 7 hotspot di TKP. Jika hotspot menyimpan bukti, server
 | `404` | `NOT_FOUND` | `objectId` tidak ditemukan di `case.sceneObjects`. |
 | `500` | `INTERNAL_ERROR` | Inkonsistensi internal bukti untuk hotspot, `SERVER_SECRET` belum diset, atau kegagalan Redis/server. |
 
-*(Rate limit `429 RATE_LIMITED` pending **A-22**. Pergantian hari UTC saat ini mengembalikan `409 INVALID_ACTION_ORDER`, bukan `CASE_EXPIRED`.)*
+*(Semua endpoint `/api/*` juga bisa mengembalikan `429 RATE_LIMITED` (lebih dari 10 request/detik per user, lihat bagian Error). Endpoint ini tidak mengecek `x-case-date`, jadi pergantian hari UTC mengembalikan `409 INVALID_ACTION_ORDER`, bukan `CASE_EXPIRED`.)*
 
 ---
 
@@ -632,7 +633,7 @@ Menginterogasi seorang tersangka untuk mendapatkan 2 pernyataan awalnya (plus pe
 | `404` | `NOT_FOUND` | `suspectId` tidak ditemukan di `case.suspects`. |
 | `500` | `INTERNAL_ERROR` | Error tak terduga di server (`SERVER_SECRET` kosong, Redis, dll.). |
 
-*(Rate limit `429 RATE_LIMITED` pending **A-22**. Pergantian hari UTC saat ini mengembalikan `409 INVALID_ACTION_ORDER`, bukan `CASE_EXPIRED`.)*
+*(Semua endpoint `/api/*` juga bisa mengembalikan `429 RATE_LIMITED` (lebih dari 10 request/detik per user, lihat bagian Error). Endpoint ini tidak mengecek `x-case-date`, jadi pergantian hari UTC mengembalikan `409 INVALID_ACTION_ORDER`, bukan `CASE_EXPIRED`.)*
 
 ---
 
@@ -724,7 +725,7 @@ Melakukan aksi **Bantah!** dengan memasangkan satu pernyataan yang sudah didenga
 | `409` | `ALREADY_REFUTED` | `statementId` sudah pernah berhasil dibantah (`session.refutedStatementIds`). |
 | `500` | `INTERNAL_ERROR` | Error tak terduga di server (`SERVER_SECRET` kosong, Redis, dll.). |
 
-*(Rate limit `429 RATE_LIMITED` pending **A-22**. Pergantian hari UTC saat ini mengembalikan `409 INVALID_ACTION_ORDER`, bukan `CASE_EXPIRED`.)*
+*(Semua endpoint `/api/*` juga bisa mengembalikan `429 RATE_LIMITED` (lebih dari 10 request/detik per user, lihat bagian Error). Endpoint ini tidak mengecek `x-case-date`, jadi pergantian hari UTC mengembalikan `409 INVALID_ACTION_ORDER`, bukan `CASE_EXPIRED`.)*
 
 ---
 

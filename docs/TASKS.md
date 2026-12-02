@@ -98,14 +98,14 @@ Di luar itu: stand-up 15 menit tiap pagi (kemarin, hari ini, blocker).
 | A-13 | D3 | [ ] Bantu B integrasi API asli (on-call) | – | **S2** lulus |
 | A-14 | D4 | [x] Terjemahan **ID**: `id/case.json` | A-12 | |
 | A-15 | D4 | [x] Script CI `npm run i18n:check`: key EN = key ID, untuk `case.json` dan `ui.json` | A-12 | Gagal jika ada key hilang |
-| A-16 | D4 | [ ] Deploy ke subreddit uji (`npm run deploy` / playtest) | – | **S3** lulus |
+| A-16 | D4 | [x] Deploy ke subreddit uji (`npm run deploy` / playtest) | – | **S3** lulus |
 | A-17 | D5 | [x] Scheduler `daily-post` 00:00 UTC + `daily-recap` 00:05 UTC (comment pin) | A-16 | Post & rekap muncul otomatis |
 | A-18 | D5 | [x] `POST /api/share` (comment hasil, 1× per kasus, sesuai bahasa pemain) | A-10 | |
 | A-19 | D5 | [x] Leaderboard `GET /api/leaderboard` day/week, streak, rank | A-10 | |
 | A-20 | D5 | [x] `POST /api/settings` (lang, flairOptIn) + `setUserFlair` | A-19 | Flair hanya jika opt-in |
 | A-21 | D5 | [x] Statistik `stats:{date}` (played, finished, shares, accuse per tersangka) | A-10 | Dipakai layar Hasil & rekap |
-| A-22 | D6 | [ ] Hardening: rate limit 10 req/s, tolak aksi di luar urutan, flag `accuse` < 15 detik | A-07..A-10 | Test edge case |
-| A-23 | D6 | [ ] Uji 7 tanggal berturut-turut (ganti tanggal di test) + uji pergantian hari UTC saat sedang main | A-17 | Tidak ada sesi rusak |
+| A-22 | D6 | [x] Hardening: rate limit 10 req/s, tolak aksi di luar urutan, flag `accuse` < 15 detik | A-07..A-10 | Test edge case |
+| A-23 | D6 | [x] Uji 7 tanggal berturut-turut (ganti tanggal di test) + uji pergantian hari UTC saat sedang main | A-17 | Tidak ada sesi rusak |
 | A-24 | D7 | [ ] Playtest 5 orang (EN + ID), kumpulkan data K2 & K4, bugfix server | S3 | |
 | A-25 | D7 | [ ] *(Stretch)* Phantom Mod: keping petunjuk per user | S4 hijau | Hanya jika semua task wajib selesai |
 | A-26 | D8 | [ ] Deskripsi submission + cek Devvit Rules | – | Submit |
