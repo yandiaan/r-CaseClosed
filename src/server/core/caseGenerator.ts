@@ -1,3 +1,4 @@
+import { venueForCase, archiveEvidenceKinds } from '../../shared/venues';
 import { hashStr, mulberry32, pick, shuffle } from './rng';
 import { countDistinctOutcomes, solveCase } from './solver';
 import { computeCaseNo, getTwistForDate } from './twists';
@@ -648,6 +649,14 @@ function generateAttempt(
   const allStatements = [...initialStatements, ...bonusStatements];
 
   // Build 7 scene objects from the fixed pool: 3-4 hold evidence, the rest are empty decoys.
+  const archive = venueForCase(caseNo) === 'archive';
+  if (archive) {
+    for (const item of evidence) {
+      if (!archiveEvidenceKinds.some(kind => kind === item.kind)) continue;
+      item.nameKey = `case.archive.ev.${item.kind}.name`;
+      item.foundKey = `case.archive.ev.${item.kind}.found`;
+    }
+  }
   const evidenceByObjectId = new Map<string, Evidence>(
     evidence.map((ev) => [ev.objectId, ev]),
   );
@@ -669,7 +678,7 @@ function generateAttempt(
         params: ev.params,
       });
     } else {
-      const textKey = `case.decoy.${objectId}`;
+      const textKey = archive ? `case.archive.decoy.${objectId}` : `case.decoy.${objectId}`;
       decoys.push({
         id: `dec_${decCounter++}`,
         objectId,

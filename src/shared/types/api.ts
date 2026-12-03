@@ -245,6 +245,8 @@ export interface PublicCase {
   /** Case date in `YYYY-MM-DD` (UTC). */
   date: string;
   caseNo: number;
+  /** Visual location for the public case, independent of hidden evidence. */
+  venue?: import('../venues').CaseVenue;
   /** Host subreddit display name (e.g. `r/CaseClosed`). */
   subredditName: string;
   twist: PublicTwist;
@@ -568,6 +570,7 @@ export interface PlayerHubResponse {
   level: number;
   levelCount: number;
   today: string;
+  venue?: import('../venues').CaseVenue;
   nextCaseAt: number;
   todayScore: number | null;
   calendar: { date: string; status: CaseOutcome | 'IN_PROGRESS' | 'UNPLAYED' }[];

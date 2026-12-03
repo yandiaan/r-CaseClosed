@@ -5,7 +5,7 @@
     "alreadyInspected": false,
     "evidence": null,
     "text": {
-      "key": "case.decoy.plant",
+      "key": "case.archive.decoy.plant",
       "params": {}
     }
   },
@@ -15,7 +15,7 @@
     "alreadyInspected": false,
     "evidence": null,
     "text": {
-      "key": "case.decoy.monitor",
+      "key": "case.archive.decoy.monitor",
       "params": {}
     }
   },
@@ -25,7 +25,7 @@
     "alreadyInspected": false,
     "evidence": null,
     "text": {
-      "key": "case.decoy.trash",
+      "key": "case.archive.decoy.trash",
       "params": {}
     }
   },
@@ -38,17 +38,17 @@
       "kind": "mod",
       "objectId": "obj_laptop",
       "name": {
-        "key": "case.ev.mod.name",
+        "key": "case.archive.ev.mod.name",
         "params": {}
       },
       "foundText": {
-        "key": "case.ev.mod.found",
+        "key": "case.archive.ev.mod.found",
         "params": {}
       },
       "location": null
     },
     "text": {
-      "key": "case.ev.mod.found",
+      "key": "case.archive.ev.mod.found",
       "params": {}
     }
   },
@@ -61,17 +61,17 @@
       "kind": "cat",
       "objectId": "obj_chair",
       "name": {
-        "key": "case.ev.cat.name",
+        "key": "case.archive.ev.cat.name",
         "params": {}
       },
       "foundText": {
-        "key": "case.ev.cat.found",
+        "key": "case.archive.ev.cat.found",
         "params": {}
       },
       "location": null
     },
     "text": {
-      "key": "case.ev.cat.found",
+      "key": "case.archive.ev.cat.found",
       "params": {}
     }
   },
@@ -104,7 +104,7 @@
     "alreadyInspected": false,
     "evidence": null,
     "text": {
-      "key": "case.decoy.drawer",
+      "key": "case.archive.decoy.drawer",
       "params": {}
     }
   }

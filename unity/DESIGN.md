@@ -8,6 +8,10 @@ The playable investigation takes place just before sunset in a coastal radio stu
 
 [Desktop playtest capture](Design/coastal-radio-playtest.jpg) · [Recorded mobile inspection](Design/coastal-radio-inspect.webp)
 
+## Harbor Archive
+
+Even-numbered daily cases bring players into the harbor's records room. The ticket punch, shift ledger, card catalogue, and other objects are placed throughout the room. Their search portraits are cropped from the room illustration, so players can match what they see in the list to the actual objects. The daily case menu previews the assigned room before play. Cases alternate between Coastal Radio and Harbor Archive using the shared UTC case number.
+
 ## Searching the studio
 
 The opening strip shows the silhouettes and names of three objects. Select a strip entry to read a visual clue. Drag through the room to inspect the object itself. The magnifier can frame the selected object. Players may investigate props in any order. An observation stays until the next action. Confirmed evidence travels to the log, where selecting its entry recalls the observation. Each object has a minimum 44-pixel hit area. Keyboard focus brings an offscreen object into view. WebGL reads the browser’s reduced-motion preference.

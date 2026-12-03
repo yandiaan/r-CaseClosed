@@ -1,4 +1,12 @@
 {
+  "ui.scene.archive": "Harbor Archive",
+  "ui.scene.archiveLook.chair": "Follow the bottom shelf below the ship in a bottle.",
+  "ui.scene.archiveLook.mug": "Look at the near corner of the map table.",
+  "ui.scene.archiveLook.monitor": "Find the thick leather ledger on the map table.",
+  "ui.scene.archiveLook.laptop": "Look for the long brass lever beside the ledger.",
+  "ui.scene.archiveLook.drawer": "Find the grid of brass label holders behind the table.",
+  "ui.scene.archiveLook.plant": "Look high on the first rack to the left.",
+  "ui.scene.archiveLook.trash": "Look directly below the ship in a bottle.",
   "ui.scene.title": "Crime scene",
   "ui.scene.loading": "Opening the case file…",
   "ui.scene.retry": "Try again",

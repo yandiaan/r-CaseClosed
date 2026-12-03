@@ -17,6 +17,26 @@ namespace CaseClosed.Investigation
             ["trash"]   = new(.81f, .818f, .072f, 230f / 288)
         };
 
+        // Bounds of objects painted into the 1536 × 1024 archive backdrop.
+        private static readonly IReadOnlyDictionary<string, Rect> ArchivePrints = new Dictionary<string, Rect>
+        {
+            ["plant"] = new(51, 283, 143, 91),
+            ["trash"] = new(127, 405, 71, 152),
+            ["chair"] = new(4, 626, 172, 108),
+            ["drawer"] = new(953, 474, 154, 108),
+            ["monitor"] = new(936, 674, 219, 81),
+            ["laptop"] = new(1165, 622, 103, 124)
+        };
+        private readonly bool archive;
+
+        public static bool IsArchivePrint(string id) => ArchivePrints.ContainsKey(id);
+
+        public static Rect ArchiveUv(string id)
+        {
+            var box = ArchivePrints[id];
+            return new Rect(box.x / 1536, 1 - box.yMax / 1024, box.width / 1536, box.height / 1024);
+        }
+
         public const float Header = 56;
         public const float Status = 42;
         public bool SideDesk { get; }
@@ -26,8 +46,9 @@ namespace CaseClosed.Investigation
         public Rect Desk { get; }
         public Rect Room { get; }
 
-        public CrimeSceneLayout(float width, float height)
+        public CrimeSceneLayout(float width, float height, bool archive = false)
         {
+            this.archive = archive;
             SideDesk = width >= 480 && width > height * 1.18f;
             float roomHeight = Mathf.Max(100, height - Header - Status - (SideDesk ? 0 : 142));
             float deskWidth = Mathf.Clamp(width * .28f, 246, 360);
@@ -47,7 +68,10 @@ namespace CaseClosed.Investigation
 
         public Rect Art(string id)
         {
-            var prop = Props[id];
+            if (archive && ArchivePrints.TryGetValue(id, out var crop))
+                return new Rect(crop.x * Room.width / 1536, crop.y * Room.height / 1024,
+                    crop.width * Room.width / 1536, crop.height * Room.height / 1024);
+            var prop = archive && id == "mug" ? new Vector4(.584f, .686f, .038f, 288f / 280) : Props[id];
             float w = Room.width * prop.z, h = w / prop.w;
             return new Rect(Room.width * prop.x - w / 2, Room.height * prop.y - h, w, h);
         }

@@ -1,4 +1,12 @@
 {
+  "ui.scene.archive": "Arsip Pelabuhan",
+  "ui.scene.archiveLook.chair": "Susuri rak bawah di bawah kapal dalam botol.",
+  "ui.scene.archiveLook.mug": "Lihat sudut terdekat meja peta.",
+  "ui.scene.archiveLook.monitor": "Cari buku bersampul kulit tebal di meja peta.",
+  "ui.scene.archiveLook.laptop": "Cari tuas kuningan panjang di samping buku log.",
+  "ui.scene.archiveLook.drawer": "Cari deretan label kuningan di belakang meja.",
+  "ui.scene.archiveLook.plant": "Lihat rak atas di sebelah kiri.",
+  "ui.scene.archiveLook.trash": "Lihat rak tepat di bawah kapal dalam botol.",
   "ui.scene.title": "Tempat kejadian",
   "ui.scene.loading": "Membuka berkas kasus…",
   "ui.scene.retry": "Coba lagi",

@@ -62,12 +62,14 @@ function assertCaseInvariants(c: Case): void {
   expect(c.twist.nameKey).toBe(`case.twist.${c.twist.id}.name`);
   expect(c.twist.descKey).toBe(`case.twist.${c.twist.id}.desc`);
 
+  const archive = c.caseNo > 0 && c.caseNo % 2 === 0;
   for (const ev of c.evidence) {
-    expect(ev.nameKey).toBe(`case.ev.${ev.kind}.name`);
-    expect(ev.foundKey).toBe(`case.ev.${ev.kind}.found`);
+    const prefix = archive && ['cat', 'night', 'mod'].includes(ev.kind) ? 'case.archive' : 'case';
+    expect(ev.nameKey).toBe(`${prefix}.ev.${ev.kind}.name`);
+    expect(ev.foundKey).toBe(`${prefix}.ev.${ev.kind}.found`);
   }
   for (const dec of c.decoys) {
-    expect(dec.textKey).toBe(`case.decoy.${dec.objectId}`);
+    expect(dec.textKey).toBe(`${archive ? 'case.archive' : 'case'}.decoy.${dec.objectId}`);
   }
   for (const st of c.statements) {
     const relation = st.by === st.subj ? 'self' : 'other';

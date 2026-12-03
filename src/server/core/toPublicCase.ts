@@ -9,6 +9,7 @@ import type {
   PublicTwist,
 } from '../../shared/types/api';
 import type { Case, Evidence, SceneObject, Statement } from './types';
+import { venueForCase, type CaseVenue } from '../../shared/venues';
 
 /**
  * Per-player progress used to project only the clues and statements
@@ -80,6 +81,7 @@ function toPublicRooms(c: Case): PublicRoom[] {
 function toPublicSceneObject(
   obj: SceneObject,
   inspectedSet: ReadonlySet<string>,
+  venue: CaseVenue,
 ): PublicSceneObject {
   const inspected = inspectedSet.has(obj.id);
   const foundEvidenceId =
@@ -90,7 +92,7 @@ function toPublicSceneObject(
   return {
     id: obj.id,
     objectId: obj.objectId,
-    label: { key: `case.object.${obj.objectId}`, params: {} },
+    label: { key: venue === 'archive' ? `case.archive.object.${obj.objectId}` : `case.object.${obj.objectId}`, params: {} },
     inspected,
     foundEvidenceId,
   };
@@ -232,10 +234,12 @@ export function toPublicCase(
   progress: CaseProgress = {},
 ): PublicCase {
   const inspectedSet = toReadonlySet(progress.inspectedObjectIds);
+  const venue = venueForCase(c.caseNo);
 
   return {
     date: c.date,
     caseNo: c.caseNo,
+    venue,
     subredditName: c.subredditName,
     twist: toPublicTwist(c),
     theme: toPublicTheme(c),
@@ -243,7 +247,7 @@ export function toPublicCase(
     rooms: toPublicRooms(c),
     slots: [...c.slots],
     sceneObjects: c.sceneObjects.map((obj) =>
-      toPublicSceneObject(obj, inspectedSet),
+      toPublicSceneObject(obj, inspectedSet, venue),
     ),
   };
 }

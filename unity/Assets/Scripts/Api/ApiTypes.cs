@@ -108,6 +108,7 @@ namespace CaseClosed.Api
     {
         [JsonProperty("date", Required = Required.Always)] public string Date;
         [JsonProperty("caseNo", Required = Required.Always)] public int CaseNo;
+        [JsonProperty("venue")] public string Venue;
         [JsonProperty("subredditName", Required = Required.Always)] public string SubredditName;
         [JsonProperty("twist", Required = Required.Always)] public PublicTwist Twist;
         [JsonProperty("theme", Required = Required.Always)] public PublicTheme Theme;

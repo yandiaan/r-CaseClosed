@@ -349,6 +349,9 @@
   border-bottom: 4px solid #294239;
 }
 .daily-brief svg { width: 22px; height: 22px; margin-bottom: 4px; fill: none; stroke: currentColor; stroke-width: 1.5; }
+.daily-brief[data-venue="archive"] {
+  background-image: linear-gradient(90deg,#1b312bf5 8%,#1b312bab 45%,#1b312b30), url('../../unity/Design/locations/harbor-archive.jpg');
+}
 .daily-brief p { font-size: 13px; }
 @media (max-width: 440px) {
   .player-dialog[data-page="ranks"] .player-dialog-body,

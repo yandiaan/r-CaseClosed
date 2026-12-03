@@ -1,5 +1,6 @@
 import type { CaseOutcome } from '../../shared/types/api';
 import { getTwistById } from './twists';
+import { archiveEvidenceKinds, archiveObjectIds } from '../../shared/venues';
 import {
   TRAITS,
   type EvidenceKind,
@@ -20,7 +21,8 @@ export type CaseI18nGroup =
   | 'result'
   | 'share'
   | 'recap'
-  | 'howto';
+  | 'howto'
+  | 'venue';
 
 export interface CaseI18nKeySpec {
   key: string;
@@ -346,6 +348,17 @@ export function getCaseI18nKeys(): CaseI18nKeySpec[] {
     },
   );
 
+  for (const id of archiveObjectIds) {
+    specs.push({ key: `case.archive.object.${id}`, group: 'object', requiredParams: [] });
+    specs.push({ key: `case.archive.decoy.${id}`, group: 'decoy', requiredParams: [] });
+  }
+  for (const kind of archiveEvidenceKinds) {
+    specs.push({ key: `case.archive.ev.${kind}.name`, group: 'ev', requiredParams: [] });
+    specs.push({ key: `case.archive.ev.${kind}.found`, group: 'ev', requiredParams: [] });
+  }
+  for (const venue of ['radio', 'archive']) {
+    specs.push({ key: `case.venue.${venue}`, group: 'venue', requiredParams: [] });
+  }
   return specs;
 }
 

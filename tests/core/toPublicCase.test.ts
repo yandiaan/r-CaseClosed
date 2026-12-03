@@ -81,6 +81,27 @@ function assertNoSecretKeys(payload: unknown): void {
 }
 
 describe('toPublicCase serializer + leak protection (A-06)', () => {
+  it('rotates the scene without changing object IDs or revealing which objects are clues', () => {
+    const options = {
+      secret: 'mock-secret',
+      subredditId: 't5_mock',
+      subredditName: 'CaseClosedTest',
+    };
+    const radio = toPublicCase(generateCase({ ...options, date: '2026-12-01' }));
+    const archive = toPublicCase(generateCase({ ...options, date: '2026-12-02' }));
+
+    expect(radio.venue).toBe('radio');
+    expect(archive.venue).toBe('archive');
+    expect(archive.sceneObjects.map(({ id }) => id).sort()).toEqual(
+      radio.sceneObjects.map(({ id }) => id).sort(),
+    );
+    for (const object of archive.sceneObjects) {
+      expect(object.label.key).toMatch(/^case\.archive\.object\./);
+      expect(object.foundEvidenceId).toBeNull();
+    }
+    assertNoSecretKeys(archive);
+  });
+
   it('leak detector fails when any secret field is added (top-level or nested)', () => {
     for (const secretKey of FORBIDDEN_SECRET_KEYS) {
       expect(() => assertNoSecretKeys({ [secretKey]: 'leaked' })).toThrow(

@@ -182,7 +182,11 @@ export function mountPlayerMenu(host: HTMLElement, mode: 'splash' | 'game', refr
       date.textContent = new Intl.DateTimeFormat(lang, { month: 'short', day: 'numeric', timeZone: 'UTC' })
         .format(new Date(profile.today + 'T00:00:00Z'));
     }
-    if (state && today) state.textContent = completed(today) ? copy[today] : today === 'IN_PROGRESS' ? copy.progress : copy.objective;
+    if (state && today) {
+      const venue = localCase('case.venue.' + (profile.venue ?? 'radio'), '');
+      const status = completed(today) ? copy[today] : today === 'IN_PROGRESS' ? copy.progress : copy.objective;
+      state.textContent = venue ? venue + ' · ' + status : status;
+    }
     streakCount.textContent = profile.streak.toLocaleString(lang);
     streak.hidden = false;
     streak.dataset.active = String(profile.streak > 0);
@@ -444,9 +448,10 @@ export function mountPlayerMenu(host: HTMLElement, mode: 'splash' | 'game', refr
     body.replaceChildren(tabs);
     if (calendarTab === 'log') {
       const brief = node('div', undefined, 'daily-brief');
+      brief.dataset.venue = me.venue ?? 'radio';
       const current = me.calendar.at(-1)?.status ?? 'UNPLAYED';
       const description = node('div');
-      description.append(node('h3', copy.daily), node('p', copy[current]));
+      description.append(node('h3', localCase('case.venue.' + (me.venue ?? 'radio'), copy.daily)), node('p', copy[current]));
       brief.append(drawIcon('calendar'), description);
       body.append(brief, dates, node('p', copy.next + ' · ' + nextDate(me.nextCaseAt), 'calendar-next'));
     } else {
@@ -557,7 +562,8 @@ export function mountPlayerMenu(host: HTMLElement, mode: 'splash' | 'game', refr
     for (const explanation of result.reveal.explanations) {
       if (explanation.key !== 'case.reveal.fake_evidence') continue;
       const kind = String(explanation.params?.evidence ?? '');
-      const planted = localCase('case.ev.' + kind + '.name', kind);
+      const regularName = localCase('case.ev.' + kind + '.name', kind);
+      const planted = data.case.venue === 'archive' ? localCase('case.archive.ev.' + kind + '.name', regularName) : regularName;
       solution.append(node('p', caseText({ ...explanation, params: { evidence: planted } }), 'solution-planted'));
     }
 

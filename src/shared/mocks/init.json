@@ -199,7 +199,8 @@
       "suspectCount": 4,
       "timeAttack": false,
       "timeLimitSec": null
-    }
+    },
+    "venue": "radio"
   },
   "session": {
     "askedSuspectIds": [],
