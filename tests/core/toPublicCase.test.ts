@@ -81,6 +81,22 @@ function assertNoSecretKeys(payload: unknown): void {
 }
 
 describe('toPublicCase serializer + leak protection (A-06)', () => {
+  it.each([
+    ['2026-12-03', 'rail', 'rail_3'],
+    ['2026-12-04', 'cinema', 'cinema_4'],
+  ])('keeps the incident and alibis in the playable venue on %s', (date, venue, room) => {
+    const daily = generateCase({ secret: 'mock-secret', subredditId: 't5_mock', subredditName: 'CaseClosedTest', date });
+    const publicCase = toPublicCase(daily);
+
+    expect(publicCase.venue).toBe(venue);
+    expect(publicCase.theme.brief.key).toBe(`case.${venue}.theme.brief`);
+    expect(publicCase.rooms.map(({ id }) => id)).toContain(room);
+    expect(publicCase.rooms.every(({ id }) => id.startsWith(venue + '_'))).toBe(true);
+    expect(daily.method.room).toBe(room);
+    expect(publicCase.sceneObjects).toHaveLength(7);
+    assertNoSecretKeys(publicCase);
+  });
+
   it('rotates the scene without changing object IDs or revealing which objects are clues', () => {
     const options = {
       secret: 'mock-secret',

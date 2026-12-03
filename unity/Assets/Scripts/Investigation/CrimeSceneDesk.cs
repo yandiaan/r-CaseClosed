@@ -115,7 +115,7 @@ namespace CaseClosed.Investigation
                     AddEntry(prop.Name, prop.Item.ObjectId, () =>
                     {
                         selectedSearch = prop;
-                        report.text = T((archive ? "archiveLook." : "look.") + prop.Item.ObjectId);
+                        report.text = T((venue == "radio" ? "look." : venue + "Look.") + prop.Item.ObjectId);
                         foreach (var entry in entryButtons) entry.image.color = entry.name == prop.Name ? TileSelected : TilePaper;
                     });
                     if (selectedSearch == prop) entryButtons[entryButtons.Count - 1].image.color = TileSelected;

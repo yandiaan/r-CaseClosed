@@ -92,7 +92,7 @@ function toPublicSceneObject(
   return {
     id: obj.id,
     objectId: obj.objectId,
-    label: { key: venue === 'archive' ? `case.archive.object.${obj.objectId}` : `case.object.${obj.objectId}`, params: {} },
+    label: { key: venue === 'radio' ? `case.object.${obj.objectId}` : `case.${venue}.object.${obj.objectId}`, params: {} },
     inspected,
     foundEvidenceId,
   };

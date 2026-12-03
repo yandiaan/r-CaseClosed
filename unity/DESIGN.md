@@ -10,7 +10,13 @@ The playable investigation takes place just before sunset in a coastal radio stu
 
 ## Harbor Archive
 
-Even-numbered daily cases bring players into the harbor's records room. The ticket punch, shift ledger, card catalogue, and other objects are placed throughout the room. Their search portraits are cropped from the room illustration, so players can match what they see in the list to the actual objects. The daily case menu previews the assigned room before play. Cases alternate between Coastal Radio and Harbor Archive using the shared UTC case number.
+In the harbor's records room, the ticket punch, shift ledger, card catalogue, and other objects are placed throughout the room. Their search portraits are cropped from the room illustration, so players can match what they see in the list to the actual objects. The daily case menu previews the assigned room before play.
+
+## Station Lost Property and Projection Booth
+
+The station watchman's lockbox has been forced open. The silver pocket watch is gone. Broken glass and muddy prints give players an entry point before they inspect the ledger and check staff access. In the projection booth, an empty tin, torn seal, and cut film show what happened to the missing premiere reel. Both scenes have seven inspectable objects aligned to the room illustration. Their witness statements, alibi locations and staff records use names that belong to the venue.
+
+Four venues rotate by UTC case number. Culprits, clues, alibis and weekday modifiers still vary with the daily seed.
 
 ## Searching the studio
 

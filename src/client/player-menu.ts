@@ -176,7 +176,7 @@ export function mountPlayerMenu(host: HTMLElement, mode: 'splash' | 'game', refr
     const dailyLabel = document.querySelector<HTMLElement>('#daily-label');
     const date = document.querySelector<HTMLTimeElement>('#daily-date');
     const state = document.querySelector<HTMLElement>('#mission-status');
-    if (dailyLabel) dailyLabel.textContent = copy.daily;
+    if (dailyLabel) dailyLabel.textContent = localCase('case.' + (profile.venue ?? 'radio') + '.theme.title', copy.daily);
     if (date) {
       date.dateTime = profile.today;
       date.textContent = new Intl.DateTimeFormat(lang, { month: 'short', day: 'numeric', timeZone: 'UTC' })
@@ -563,7 +563,7 @@ export function mountPlayerMenu(host: HTMLElement, mode: 'splash' | 'game', refr
       if (explanation.key !== 'case.reveal.fake_evidence') continue;
       const kind = String(explanation.params?.evidence ?? '');
       const regularName = localCase('case.ev.' + kind + '.name', kind);
-      const planted = data.case.venue === 'archive' ? localCase('case.archive.ev.' + kind + '.name', regularName) : regularName;
+      const planted = localCase('case.' + (data.case.venue ?? 'radio') + '.ev.' + kind + '.name', regularName);
       solution.append(node('p', caseText({ ...explanation, params: { evidence: planted } }), 'solution-planted'));
     }
 

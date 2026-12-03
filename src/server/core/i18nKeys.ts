@@ -1,6 +1,6 @@
 import type { CaseOutcome } from '../../shared/types/api';
 import { getTwistById } from './twists';
-import { archiveEvidenceKinds, archiveObjectIds } from '../../shared/venues';
+import { caseVenues, fieldRoomSlots, fieldTraits, fieldVenues, isFieldVenue, venueEvidenceKinds, venueObjectIds } from '../../shared/venues';
 import {
   TRAITS,
   type EvidenceKind,
@@ -348,16 +348,38 @@ export function getCaseI18nKeys(): CaseI18nKeySpec[] {
     },
   );
 
-  for (const id of archiveObjectIds) {
-    specs.push({ key: `case.archive.object.${id}`, group: 'object', requiredParams: [] });
-    specs.push({ key: `case.archive.decoy.${id}`, group: 'decoy', requiredParams: [] });
+  for (const venue of caseVenues) {
+    specs.push({ key: `case.venue.${venue}`, group: isFieldVenue(venue) ? 'theme' : 'venue', requiredParams: [] });
+    if (venue === 'radio') continue;
+    for (const id of venueObjectIds) {
+      specs.push({ key: `case.${venue}.object.${id}`, group: 'object', requiredParams: [] });
+      specs.push({ key: `case.${venue}.decoy.${id}`, group: 'decoy', requiredParams: [] });
+    }
+    for (const kind of venueEvidenceKinds[venue]) {
+      specs.push({ key: `case.${venue}.ev.${kind}.name`, group: 'ev', requiredParams: [] });
+      specs.push({
+        key: `case.${venue}.ev.${kind}.found`, group: 'ev',
+        requiredParams: kind === 'keycard' ? ['room', 'slot'] : [],
+      });
+    }
   }
-  for (const kind of archiveEvidenceKinds) {
-    specs.push({ key: `case.archive.ev.${kind}.name`, group: 'ev', requiredParams: [] });
-    specs.push({ key: `case.archive.ev.${kind}.found`, group: 'ev', requiredParams: [] });
+  for (const venue of fieldVenues) {
+    for (const part of ['title', 'brief', 'verb']) {
+      specs.push({ key: `case.${venue}.theme.${part}`, group: 'theme', requiredParams: [] });
+    }
+    for (const slot of fieldRoomSlots) {
+      specs.push({ key: `case.room.${venue}_${slot}`, group: 'room', requiredParams: [] });
+    }
   }
-  for (const venue of ['radio', 'archive']) {
-    specs.push({ key: `case.venue.${venue}`, group: 'venue', requiredParams: [] });
+  for (const trait of fieldTraits) {
+    for (const relation of RELATIONS) {
+      for (const value of BOOLEANS) {
+        specs.push({
+          key: `case.field.stmt.${trait}.${relation}.${value}`, group: 'stmt',
+          requiredParams: relation === 'other' ? ['o'] : [],
+        });
+      }
+    }
   }
   return specs;
 }

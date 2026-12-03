@@ -1,4 +1,4 @@
-import { venueForCase, archiveEvidenceKinds } from '../../shared/venues';
+import { fieldCrimeRooms, fieldRoomSlots, fieldTraits, isFieldVenue, venueEvidenceKinds, venueForCase } from '../../shared/venues';
 import { hashStr, mulberry32, pick, shuffle } from './rng';
 import { countDistinctOutcomes, solveCase } from './solver';
 import { computeCaseNo, getTwistForDate } from './twists';
@@ -246,8 +246,19 @@ function generateAttempt(
   twist: TwistInfo,
 ): Case | null {
   const themeId = pick(rng, THEME_IDS);
+  const venue = venueForCase(caseNo);
   const theme = buildThemeRef(themeId, input.subredditName);
-  const rooms = shuffle(rng, ROOM_POOL).slice(0, 4);
+  const fieldCase = isFieldVenue(venue);
+  if (fieldCase) {
+    theme.titleKey = `case.${venue}.theme.title`;
+    theme.briefKey = `case.${venue}.theme.brief`;
+    theme.verbKey = `case.${venue}.theme.verb`;
+    theme.placeKey = `case.venue.${venue}`;
+  }
+  const roomPool = fieldCase ? fieldRoomSlots.map((slot) => `${venue}_${slot}`) : ROOM_POOL;
+  const rooms = shuffle(rng, roomPool).slice(0, 4);
+  const crimeRoom = fieldCase ? fieldCrimeRooms[venue] : undefined;
+  if (crimeRoom && !rooms.includes(crimeRoom)) rooms[3] = crimeRoom;
   const pickedNames = shuffle(rng, SUSPECT_NAMES).slice(0, twist.suspectCount);
 
   const suspects: Suspect[] = pickedNames.map((name, idx) => ({
@@ -267,7 +278,7 @@ function generateAttempt(
   const honestSuspects = suspects.filter((_, i) => !culpritIdxSet.has(i));
 
   const method: CaseMethod = {
-    room: pick(rng, rooms),
+    room: crimeRoom ?? pick(rng, rooms),
     slot: pick(rng, TIME_SLOTS),
   };
 
@@ -647,15 +658,22 @@ function generateAttempt(
   // Note: bonus statements refer to statement IDs in initialStatements.
   // Make sure every bonus statement's target textKey/params doesn't collide and links validly.
   const allStatements = [...initialStatements, ...bonusStatements];
+  if (fieldCase) {
+    for (const statement of allStatements) {
+      const value = statement.value;
+      if (value.kind === 'trait' && fieldTraits.some((trait) => trait === value.trait)) {
+        statement.textKey = statement.textKey.replace('case.stmt.', 'case.field.stmt.');
+      }
+    }
+  }
 
   // Build 7 scene objects from the fixed pool: 3-4 hold evidence, the rest are empty decoys.
-  const archive = venueForCase(caseNo) === 'archive';
-  if (archive) {
-    for (const item of evidence) {
-      if (!archiveEvidenceKinds.some(kind => kind === item.kind)) continue;
-      item.nameKey = `case.archive.ev.${item.kind}.name`;
-      item.foundKey = `case.archive.ev.${item.kind}.found`;
-    }
+  const evidencePrefix = `case.${venue}.ev`;
+  const objectPrefix = venue === 'radio' ? 'case' : `case.${venue}`;
+  for (const item of evidence) {
+    if (!venueEvidenceKinds[venue].some((kind) => kind === item.kind)) continue;
+    item.nameKey = `${evidencePrefix}.${item.kind}.name`;
+    item.foundKey = `${evidencePrefix}.${item.kind}.found`;
   }
   const evidenceByObjectId = new Map<string, Evidence>(
     evidence.map((ev) => [ev.objectId, ev]),
@@ -678,7 +696,7 @@ function generateAttempt(
         params: ev.params,
       });
     } else {
-      const textKey = archive ? `case.archive.decoy.${objectId}` : `case.decoy.${objectId}`;
+      const textKey = `${objectPrefix}.decoy.${objectId}`;
       decoys.push({
         id: `dec_${decCounter++}`,
         objectId,
