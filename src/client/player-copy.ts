@@ -1,5 +1,6 @@
 export const english = {
   guide: 'How to play', objective: 'Find clues, compare testimony, and name the culprit.',
+  replayTour: 'Replay scene tour',
   guideSearch: 'Inspect the scene', guideInterview: 'Interview suspects',
   guideSearchText: 'Tap an object in the room. Open Evidence to review what you find.',
   guideInterviewText: 'Open Interviews and talk to each suspect. Challenge a statement when you have a clue that contradicts it.',
@@ -32,6 +33,7 @@ export const english = {
 };
 export const indonesian: typeof english = {
   guide: 'Cara main', objective: 'Cari bukti, cocokkan kesaksian, lalu tentukan pelakunya.',
+  replayTour: 'Ulangi tur TKP',
   guideSearch: 'Periksa TKP', guideInterview: 'Interogasi tersangka',
   guideSearchText: 'Ketuk benda di ruangan. Buka tab Bukti untuk melihat temuanmu.',
   guideInterviewText: 'Buka Interogasi dan tanyai tiap tersangka. Bantah kesaksian kalau kamu punya bukti yang bertentangan.',

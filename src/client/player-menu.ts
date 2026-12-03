@@ -3,6 +3,7 @@ import { detectiveIds, detectiveOrDefault, type DetectiveId } from '../shared/ty
 import { detectives } from './detective-roster';
 import { english, indonesian } from './player-copy';
 import { StationAudio } from './station-audio';
+import { requestInvestigationTour } from './investigation-tour';
 import enCase from '../shared/i18n/en/case.json';
 import idCase from '../shared/i18n/id/case.json';
 import './player-menu.css';
@@ -96,6 +97,7 @@ export function mountPlayerMenu(host: HTMLElement, mode: 'splash' | 'game') {
   const menuButtons = new Map<RailPage, HTMLButtonElement>();
   for (const item of (mode === 'game' ? ['profile', 'ranks', 'calendar', 'guide', 'accuse', 'options'] : ['profile', 'ranks', 'calendar', 'options']) as RailPage[]) {
     const itemButton = button('', () => open(item, itemButton), 'player-rail-button');
+    itemButton.dataset.menu = item;
     itemButton.append(node('span', copy[item], 'rail-label'));
     itemButton.prepend(drawIcon(item));
     itemButton.setAttribute('aria-haspopup', 'dialog');
@@ -588,6 +590,11 @@ export function mountPlayerMenu(host: HTMLElement, mode: 'splash' | 'game') {
     }
     const actions = node('div', undefined, 'case-accuse-actions');
     actions.append(back);
+    if (!data.session.done && !data.case.twist.timeAttack) {
+      const replay = button(copy.replayTour, requestInvestigationTour, 'hub-button case-guide-action');
+      replay.prepend(drawIcon('guide'));
+      actions.append(replay);
+    }
     if (!data.session.done && nextMove(data) === copy.compareNext) {
       const accuse = button(copy.accuse, () => {
         open('accuse');
@@ -686,17 +693,18 @@ export function mountPlayerMenu(host: HTMLElement, mode: 'splash' | 'game') {
   async function sync() {
     const ticket = ++lastStatusRequest;
     const me = await player();
-    if (ticket !== lastStatusRequest) return;
+    if (ticket !== lastStatusRequest) return me;
     if (mode === 'game') playingDate ??= me.today;
     const latest = me.calendar.at(-1)?.status;
     if (mode === 'game' && !resultShown && latest && completed(latest) && !dialog.open) {
       resultShown = true;
       open('accuse', menuButtons.get('accuse'));
     }
+    return me;
   }
 
   document.addEventListener('visibilitychange', () => {
     if (!document.hidden && !dialog.open) void sync().catch(() => {});
   });
-  void sync().catch(() => {});
+  return sync().catch(() => undefined);
 }
