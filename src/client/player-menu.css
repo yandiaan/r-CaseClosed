@@ -77,6 +77,25 @@
 .hub-accuse legend { font: 600 16px CaseDisplay,sans-serif; }
 .hub-accuse label { display: grid; gap: 2px; font-size: 14px; }
 .hub-accuse .hub-suspects label { grid-template-columns: 24px 1fr; align-items: center; min-height: 44px; }
+.case-guide-steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.case-guide-steps li { display: grid; grid-template-columns: 28px 1fr; align-items: start; gap: 10px; }
+.case-guide-steps li + li { border-top: 1px solid #c9af89; padding-top: 10px; }
+.case-guide-steps p, .case-guide-now p { font-size: 14px; line-height: 1.4; }
+.case-guide-now { display: grid; gap: 5px; padding: 10px 12px; background: #eddbb5; border-left: 3px solid #8b4435; }
+.case-guide-action { display: inline-flex; align-items: center; justify-content: center; gap: 7px; }
+.case-guide-steps svg, .case-guide-action svg, .splash-guide svg {
+  width: 19px; height: 19px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linejoin: round;
+}
+.case-guide-steps svg { margin: 2px auto 0; color: #87392b; }
+.case-extras { border-block: 1px solid #c9af89; }
+.case-extras summary { display: flex; align-items: center; justify-content: space-between; min-height: 44px; list-style: none; cursor: pointer; }
+.case-extras summary::-webkit-details-marker { display: none; }
+.case-extras summary::after { content: '+' / ''; font-weight: 700; }
+.case-extras[open] summary::after { content: '−' / ''; }
+.case-extras[open] { padding-bottom: 8px; }
+.case-extras > label { margin-top: 8px; }
+.case-accuse-actions { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; }
+.case-accuse-actions .hub-button { flex: 1 1 auto; }
 .hub-suspects input { accent-color: #87392b; width: 18px; height: 18px; }
 .hub-method { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .hub-accuse select { width: 100%; min-width: 0; min-height: 44px; border: 1px solid #a97c50; padding: 4px; border-radius: 2px; background: #fff0d3; color: #302820; font-size: 14px; }
@@ -210,9 +229,9 @@
 .player-dialog .mixer-channel input:focus-visible { outline-color: #ffd797; }
 .player-dialog .mixer-test { justify-self: start; }
 @media (min-width: 500px) { .hub-calendar { grid-template-columns: repeat(7,minmax(0,1fr)); } }
-@media (max-width: 520px) {
+@media (max-width: 620px) {
   .game-host .rail-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-  .game-host .player-rail { justify-content: center; gap: 7px; }
+  .game-host .player-rail { justify-content: center; gap: clamp(2px, 1vw, 7px); }
   .game-host .player-rail-button { padding-inline: 7px; }
 }
 @media (max-width: 480px) {

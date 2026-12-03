@@ -54,13 +54,18 @@ body { background: #20302c; color: #f7e6c2; font: 16px system-ui, sans-serif; }
 #daily-date { text-align: right; }
 #mission-status { margin: 5px 0 12px; }
 .mission-footer {
-  border-top: 1px solid #ae885c; display: flex; justify-content: space-between;
+  border-top: 1px solid #ae885c; display: flex; justify-content: space-between; align-items: center;
   gap: 8px; flex-wrap: wrap; margin-top: 12px; padding-top: 7px;
   font-variant-numeric: tabular-nums;
 }
+.splash-guide {
+  background: transparent; border: 0; color: #503526; min-height: 44px; padding: 0 3px;
+  font: 600 15px CaseDisplay, sans-serif; display: inline-flex; align-items: center; gap: 6px; cursor: pointer;
+}
+.splash-guide:hover { text-decoration: underline; }
+.splash-guide:focus-visible { outline: 2px solid #87392b; }
 #daily-meta, #status { margin: 0; }
-#daily-meta:empty, #daily-date:empty, #status:empty, #mission-status:empty,
-.mission-footer:has(#daily-meta:empty) { display: none; }
+#daily-meta:empty, #daily-date:empty, #status:empty, #mission-status:empty { display: none; }
 #status:not(:empty) { margin-top: 8px; color: #812f22; font-size: 13px; }
 .start-button {
   width: 100%; display: flex; justify-content: center; gap: 10px; align-items: center;

@@ -3,14 +3,19 @@ import { detectiveIds, detectiveOrDefault, type DetectiveId } from '../shared/ty
 import { detectives } from './detective-roster';
 import { english, indonesian } from './player-copy';
 import { StationAudio } from './station-audio';
+import enCase from '../shared/i18n/en/case.json';
+import idCase from '../shared/i18n/id/case.json';
 import './player-menu.css';
 
-type RailPage = 'profile' | 'ranks' | 'calendar' | 'accuse' | 'options';
+type RailPage = 'profile' | 'ranks' | 'calendar' | 'accuse' | 'options' | 'guide';
 type Page = RailPage | 'detectives';
 type Copy = typeof english;
 type Status = PlayerHubResponse['calendar'][number]['status'];
 const browserLanguage = navigator.language.startsWith('id') ? 'id' : 'en';
-const paths: Record<RailPage | 'streak' | 'check' | 'back', string> = {
+const paths: Record<RailPage | 'streak' | 'check' | 'back' | 'search' | 'interview', string> = {
+  guide: 'M3 5h7l2 2 2-2h7v14h-7l-2 2-2-2H3ZM12 7v14',
+  search: 'M15 10a5 5 0 1 1-10 0 5 5 0 0 1 10 0Zm-1 4 6 6',
+  interview: 'M4 5h16v11H9l-5 4ZM8 9h8m-8 3h5',
   check: 'M5 12l4 4 10-10',
   back: 'M10 5l-7 7 7 7M3 12h18',
   streak: 'M13 2c1 5 5 6 5 11a6 6 0 1 1-12 0c0-3 2-5 3-6 0 3 1 3 2 4 1-2 2-4 2-9ZM10 16c0 1 1 2 2 2s2-1 2-2-1-2-2-3c0 1-2 2-2 3Z',
@@ -89,7 +94,7 @@ export function mountPlayerMenu(host: HTMLElement, mode: 'splash' | 'game') {
   const rail = node('nav', undefined, 'player-rail');
   rail.setAttribute('aria-label', 'CaseClosed');
   const menuButtons = new Map<RailPage, HTMLButtonElement>();
-  for (const item of (mode === 'game' ? ['profile', 'ranks', 'calendar', 'accuse', 'options'] : ['profile', 'ranks', 'calendar', 'options']) as RailPage[]) {
+  for (const item of (mode === 'game' ? ['profile', 'ranks', 'calendar', 'guide', 'accuse', 'options'] : ['profile', 'ranks', 'calendar', 'options']) as RailPage[]) {
     const itemButton = button('', () => open(item, itemButton), 'player-rail-button');
     itemButton.append(node('span', copy[item], 'rail-label'));
     itemButton.prepend(drawIcon(item));
@@ -122,6 +127,11 @@ export function mountPlayerMenu(host: HTMLElement, mode: 'splash' | 'game') {
   dialog.addEventListener('close', () => { requestId++; opener?.focus(); });
   dialog.addEventListener('keydown', event => event.stopPropagation());
   if (mode === 'splash') {
+    const howTo = button('', () => open('guide', howTo), 'splash-guide');
+    howTo.append(drawIcon('guide'), node('span', copy.guide));
+    howTo.setAttribute('aria-haspopup', 'dialog');
+    document.querySelector('.mission-footer')?.append(howTo);
+    menuButtons.set('guide', howTo);
     document.querySelector<HTMLButtonElement>('#start-button')?.addEventListener('click', event => {
       const today = profile?.calendar.at(-1)?.status;
       if (!today || !completed(today)) return;
@@ -167,7 +177,7 @@ export function mountPlayerMenu(host: HTMLElement, mode: 'splash' | 'game') {
       date.textContent = new Intl.DateTimeFormat(lang, { month: 'short', day: 'numeric', timeZone: 'UTC' })
         .format(new Date(profile.today + 'T00:00:00Z'));
     }
-    if (state && today) state.textContent = completed(today) ? copy[today] : today === 'IN_PROGRESS' ? copy.progress : '';
+    if (state && today) state.textContent = completed(today) ? copy[today] : today === 'IN_PROGRESS' ? copy.progress : copy.objective;
     streakCount.textContent = profile.streak.toLocaleString(lang);
     streak.hidden = false;
     streak.dataset.active = String(profile.streak > 0);
@@ -192,6 +202,10 @@ export function mountPlayerMenu(host: HTMLElement, mode: 'splash' | 'game') {
     const ticket = ++requestId;
     dialog.dataset.page = page;
     title.textContent = copy[page];
+    if (page === 'guide' && mode === 'splash') {
+      showGuide();
+      return;
+    }
     if (page === 'options') {
       showOptions();
       return;
@@ -211,8 +225,9 @@ export function mountPlayerMenu(host: HTMLElement, mode: 'splash' | 'game') {
         const session = await api<InitResponse>('init');
         if (ticket !== requestId) return;
         if (playingDate && playingDate !== session.case.date) return simple(copy.expired);
-        if (session.session.result) showResult(session.session.result, me);
-        else await showAccusation(session, ticket);
+        if (page === 'guide') showGuide(session);
+        else if (session.session.result) showResult(session.session.result, me);
+        else showAccusation(session, ticket);
       }
     } catch (error) {
       if (ticket === requestId) simple(error instanceof ApiError && error.status === 401 ? copy.signin : copy.unavailable,
@@ -524,17 +539,75 @@ export function mountPlayerMenu(host: HTMLElement, mode: 'splash' | 'game') {
     body.append(links);
   }
 
-  async function showAccusation(data: InitResponse, ticket: number) {
-    const table = await fetch('./Build/i18n/' + lang + '/case.json').then(r => r.ok ? r.json() : {}).catch(() => ({})) as Record<string, string>;
-    if (ticket !== requestId) return;
-    const local = (key: string, fallback: string) => table[key] ?? fallback;
+  function localCase(key: string, fallback: string) {
+    const table: Record<string, string> = lang === 'id' ? idCase : enCase;
+    return table[key] ?? fallback;
+  }
+
+  function nextMove(data: InitResponse) {
+    const { case: current, session } = data;
+    if (session.inspectedObjectIds.length < current.sceneObjects.length) return copy.findFirst;
+    if (session.askedSuspectIds.length < current.suspects.length) return copy.askNext;
+    return copy.compareNext;
+  }
+
+  function returnButton(label: string) {
+    const control = button(label, () => dialog.close(), 'hub-button case-guide-action');
+    control.prepend(drawIcon('back'));
+    return control;
+  }
+
+  function showGuide(data?: InitResponse) {
+    const steps = node('ol', undefined, 'case-guide-steps');
+    for (const [icon, label, hint] of [
+      ['search', copy.guideSearch, copy.guideSearchText],
+      ['interview', copy.guideInterview, copy.guideInterviewText],
+      ['accuse', copy.accuse, copy.guideAccuse],
+    ] as const) {
+      const item = node('li');
+      const description = node('div');
+      description.append(node('h3', label), node('p', hint));
+      item.append(drawIcon(icon), description);
+      steps.append(item);
+    }
+    body.replaceChildren();
+    if (data && !data.session.done) {
+      const summary = node('section', undefined, 'case-guide-now');
+      const { brief, title: caseTitle } = data.case.theme;
+      const briefing = localCase(brief.key, '').replace(/\{([\w.]+)\}/g, (_, key: string) => String(brief.params?.[key] ?? ''));
+      summary.append(node('h3', localCase(caseTitle.key, copy.daily)), node('p', briefing),
+        node('p', localCase(data.case.twist.description.key, '')), node('strong', nextMove(data)),
+        node('p', copy.guideSearch + ' ' + data.session.inspectedObjectIds.length + '/' + data.case.sceneObjects.length
+          + ' · ' + copy.guideInterview + ' ' + data.session.askedSuspectIds.length + '/' + data.case.suspects.length));
+      body.append(summary);
+    }
+    const back = returnButton(data ? copy.backToCase : copy.backToMenu);
+    if (!data) {
+      body.append(steps, back);
+      return;
+    }
+    const actions = node('div', undefined, 'case-accuse-actions');
+    actions.append(back);
+    if (!data.session.done && nextMove(data) === copy.compareNext) {
+      const accuse = button(copy.accuse, () => {
+        open('accuse');
+        close.focus();
+      }, 'hub-button hub-primary case-guide-action');
+      accuse.prepend(drawIcon('accuse'));
+      actions.append(accuse);
+    }
+    body.append(actions, steps);
+  }
+
+  function showAccusation(data: InitResponse, ticket: number) {
     const form = node('form', undefined, 'hub-accuse');
     const suspects = node('fieldset', undefined, 'hub-suspects');
-    suspects.append(node('legend', copy.chooseSuspects + ' · ' + data.case.twist.culpritCount));
+    const required = data.case.twist.culpritCount;
+    suspects.append(node('legend', required === 1 ? copy.pickOne : copy.chooseSuspects + ' · ' + required));
     for (const suspect of data.case.suspects) {
       const item = node('label');
       const checkbox = node('input');
-      checkbox.type = 'checkbox';
+      checkbox.type = required === 1 ? 'radio' : 'checkbox';
       checkbox.name = 'suspect';
       checkbox.value = suspect.id;
       item.append(checkbox, node('span', suspect.name));
@@ -556,9 +629,9 @@ export function mountPlayerMenu(host: HTMLElement, mode: 'splash' | 'game') {
       label.append(select);
       return { label, select };
     };
-    const room = options(copy.room, data.case.rooms.map(item => ({ id: item.id, name: local(item.name.key, item.id) })));
+    const room = options(copy.room, data.case.rooms.map(item => ({ id: item.id, name: localCase(item.name.key, item.id) })));
     const time = options(copy.time, data.case.slots.map(slot => ({ id: slot, name: slot })));
-    const evidence = options(copy.evidence, data.session.evidence.map(item => ({ id: item.id, name: local(item.name.key, item.kind) })));
+    const evidence = options(copy.evidence, data.session.evidence.map(item => ({ id: item.id, name: localCase(item.name.key, item.kind) })));
     method.append(room.label, time.label);
     const submit = node('button', copy.submit, 'hub-button hub-primary');
     submit.type = 'submit';
@@ -566,10 +639,14 @@ export function mountPlayerMenu(host: HTMLElement, mode: 'splash' | 'game') {
     const feedback = node('p', levelError ? copy.wrong : '', 'hub-error');
     feedback.setAttribute('role', 'status');
     levelError = false;
-    form.append(message, suspects, method);
-    if (data.session.evidence.length) form.append(evidence.label);
-    else form.append(node('p', copy.noEvidence, 'hub-note'));
-    form.append(submit, feedback);
+    const guidance = node('div', undefined, 'case-guide-now');
+    guidance.append(node('strong', nextMove(data)), message);
+    const extras = node('details', undefined, 'case-extras');
+    extras.append(node('summary', copy.perfectDetails), method);
+    if (data.session.evidence.length) extras.append(evidence.label);
+    const actions = node('div', undefined, 'case-accuse-actions');
+    actions.append(returnButton(copy.backToCase), submit);
+    form.append(guidance, suspects, extras, feedback, actions);
     body.replaceChildren(form);
     form.addEventListener('submit', async event => {
       event.preventDefault();
