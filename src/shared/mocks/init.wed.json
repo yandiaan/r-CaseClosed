@@ -38,7 +38,7 @@
         "id": "obj_plant",
         "inspected": false,
         "label": {
-          "key": "case.object.plant",
+          "key": "case.archive.object.plant",
           "params": {}
         },
         "objectId": "plant"
@@ -48,7 +48,7 @@
         "id": "obj_monitor",
         "inspected": false,
         "label": {
-          "key": "case.object.monitor",
+          "key": "case.archive.object.monitor",
           "params": {}
         },
         "objectId": "monitor"
@@ -58,7 +58,7 @@
         "id": "obj_trash",
         "inspected": false,
         "label": {
-          "key": "case.object.trash",
+          "key": "case.archive.object.trash",
           "params": {}
         },
         "objectId": "trash"
@@ -68,7 +68,7 @@
         "id": "obj_laptop",
         "inspected": false,
         "label": {
-          "key": "case.object.laptop",
+          "key": "case.archive.object.laptop",
           "params": {}
         },
         "objectId": "laptop"
@@ -78,7 +78,7 @@
         "id": "obj_chair",
         "inspected": false,
         "label": {
-          "key": "case.object.chair",
+          "key": "case.archive.object.chair",
           "params": {}
         },
         "objectId": "chair"
@@ -88,7 +88,7 @@
         "id": "obj_mug",
         "inspected": false,
         "label": {
-          "key": "case.object.mug",
+          "key": "case.archive.object.mug",
           "params": {}
         },
         "objectId": "mug"
@@ -98,7 +98,7 @@
         "id": "obj_drawer",
         "inspected": false,
         "label": {
-          "key": "case.object.drawer",
+          "key": "case.archive.object.drawer",
           "params": {}
         },
         "objectId": "drawer"
@@ -199,7 +199,8 @@
       "suspectCount": 4,
       "timeAttack": false,
       "timeLimitSec": null
-    }
+    },
+    "venue": "archive"
   },
   "session": {
     "askedSuspectIds": [],

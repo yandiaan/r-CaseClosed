@@ -245,6 +245,8 @@ export interface PublicCase {
   /** Case date in `YYYY-MM-DD` (UTC). */
   date: string;
   caseNo: number;
+  /** Visual location for the public case, independent of hidden evidence. */
+  venue?: import('../venues').CaseVenue;
   /** Host subreddit display name (e.g. `r/CaseClosed`). */
   subredditName: string;
   twist: PublicTwist;
@@ -328,6 +330,8 @@ export interface CaseReveal {
   fakeEvidenceIds: string[];
   /** Localized explanation entries detailing the culprit's lies and key evidence. */
   explanations: LocText[];
+  /** Linked evidence and testimony from the finished case. */
+  clueLinks?: { suspectId: string; evidence: LocText; observation: LocText; testimony: LocText }[];
 }
 
 /** Per-suspect community accusation count for the result bar chart. */
@@ -558,6 +562,7 @@ export interface PlayerHubResponse {
   name: string | null;
   lang: LanguageCode;
   rank: PlayerRank;
+  nextRank?: { rank: PlayerRank; minSolved: number } | null;
   streak: number;
   bestStreak: number;
   solved: number;
@@ -565,6 +570,7 @@ export interface PlayerHubResponse {
   level: number;
   levelCount: number;
   today: string;
+  venue?: import('../venues').CaseVenue;
   nextCaseAt: number;
   todayScore: number | null;
   calendar: { date: string; status: CaseOutcome | 'IN_PROGRESS' | 'UNPLAYED' }[];

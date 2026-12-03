@@ -3,7 +3,9 @@ import type { PlayerHubResponse } from '../../../shared/types/api';
 import { detectiveOrDefault, isDetectiveId } from '../../../shared/types/detective';
 import { apiError } from '../errors';
 import { parseJsonBody } from '../validation';
-import { parseUtcDateMs } from '../../core/progression';
+import { parseUtcDateMs, RANK_THRESHOLDS } from '../../core/progression';
+import { computeCaseNo } from '../../core/twists';
+import { venueForCase } from '../../../shared/venues';
 import { utcDate } from '../../storage/clock';
 import { resolveAuthContext, type RouteServices } from '../services';
 
@@ -54,6 +56,7 @@ export function registerPlayerRoute(app: Hono, services: RouteServices): void {
       lang: profile.lang,
       avatarId: detectiveOrDefault(profile.avatarId),
       rank: profile.rank,
+      nextRank: RANK_THRESHOLDS.findLast(tier => tier.minSolved > profile.solved) ?? null,
       streak: profile.streak,
       bestStreak: profile.best,
       solved: profile.solved,
@@ -61,6 +64,7 @@ export function registerPlayerRoute(app: Hono, services: RouteServices): void {
       level: Math.min(profile.solved + 1, LEVELS),
       levelCount: LEVELS,
       today,
+      venue: venueForCase(computeCaseNo(today)),
       nextCaseAt: midnight + DAY,
       todayScore: result?.score ?? null,
       calendar,

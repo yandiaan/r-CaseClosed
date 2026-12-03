@@ -10,6 +10,7 @@ import type {
 import type { SessionRecord } from '../../core/engine';
 import type { Case } from '../../core/types';
 import { utcDate } from '../../storage/clock';
+import { dailyPostKey, postKey } from '../../storage/keys';
 import { apiError } from '../errors';
 import { resolveAuthContext, type RouteServices } from '../services';
 import { parseJsonBody, validateShareBody } from '../validation';
@@ -95,6 +96,10 @@ export function registerShareRoute(app: Hono, services: RouteServices): void {
     const { ctx } = auth;
     const nowMs = services.clock.now();
     const date = utcDate(nowMs);
+    const expectedDate = c.req.header('x-case-date');
+    if (expectedDate && expectedDate !== date) {
+      return apiError(c, 'CASE_EXPIRED', 'The case has changed. Open today’s case.');
+    }
 
     const session = await services.sessionStore.get(date, ctx.userId);
     if (!session) {
@@ -130,6 +135,7 @@ export function registerShareRoute(app: Hono, services: RouteServices): void {
       );
     }
 
+    let posted = false;
     try {
       const rawPostId =
         (ctx as { postId?: string }).postId ?? (await services.getPostId());
@@ -143,6 +149,17 @@ export function registerShareRoute(app: Hono, services: RouteServices): void {
           'Missing postId in Devvit request context.',
           500,
         );
+      }
+
+      let targetPost = toPostThingId(trimmedPostId);
+      const openedDate = await services.redis.get(postKey(targetPost));
+      if (openedDate && openedDate !== date) {
+        const dailyPost = await services.redis.get(dailyPostKey(date));
+        if (!dailyPost || dailyPost === 'pending') {
+          await services.redis.del(shareMarker);
+          return apiError(c, 'NOT_FOUND', 'Today’s Reddit case thread is not ready.');
+        }
+        targetPost = toPostThingId(dailyPost);
       }
 
       const [todayCase, profile] = await Promise.all([
@@ -167,10 +184,11 @@ export function registerShareRoute(app: Hono, services: RouteServices): void {
       });
 
       const comment = await services.reddit.submitComment({
-        id: toPostThingId(trimmedPostId),
+        id: targetPost,
         text: commentText,
         runAs: 'APP',
       });
+      posted = true;
 
       await services.statsStore.incShares(date);
       await services.sessionStore.update(date, ctx.userId, (latest) => ({
@@ -189,7 +207,7 @@ export function registerShareRoute(app: Hono, services: RouteServices): void {
       };
       return c.json(body, 200);
     } catch (err) {
-      await services.redis.del(shareMarker);
+      if (!posted) await services.redis.del(shareMarker);
       throw err;
     }
   });

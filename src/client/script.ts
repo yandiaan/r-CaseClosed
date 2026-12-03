@@ -1,4 +1,7 @@
 import { mountPlayerMenu } from './player-menu';
+import { hasSeenInvestigationTour, openInvestigationTour, takeTourReplayRequest } from './investigation-tour';
+
+type UnityInstance = { SendMessage: (object: string, method: string) => void };
 
 type UnityConfig = {
   arguments: string[];
@@ -17,7 +20,7 @@ declare function createUnityInstance(
   canvas: HTMLCanvasElement,
   config: UnityConfig,
   onProgress: (progress: number) => void,
-): Promise<unknown>;
+): Promise<UnityInstance>;
 
 const canvas = document.querySelector<HTMLCanvasElement>('#game');
 const loading = document.querySelector<HTMLElement>('#loading');
@@ -36,7 +39,38 @@ loading.setAttribute('aria-label', loadingText + ' CaseClosed');
 progress.setAttribute('aria-label', loadingText + ' CaseClosed');
 retry.textContent = isIndonesian ? 'Coba lagi' : 'Try again';
 
-mountPlayerMenu(document.querySelector<HTMLElement>('#player-slot')!, 'game');
+let unity: UnityInstance | undefined;
+const profileReady = mountPlayerMenu(document.querySelector<HTMLElement>('#player-slot')!, 'game',
+  () => unity?.SendMessage('Crime scene', 'OpenCase'));
+const replayTour = takeTourReplayRequest();
+
+function whenSceneOpens(): Promise<boolean> {
+  return new Promise(resolve => {
+    const observer = new PerformanceObserver(list => {
+      for (const entry of list.getEntries() as PerformanceResourceTiming[]) {
+        if (entry.name !== new URL('/api/init', location.href).href) continue;
+        if (entry.responseStatus && entry.responseStatus !== 200) continue;
+        observer.disconnect();
+        window.clearTimeout(timeout);
+        // Let Unity apply the response and paint the scene before measuring it.
+        window.setTimeout(() => resolve(true), 240);
+        break;
+      }
+    });
+    const timeout = window.setTimeout(() => { observer.disconnect(); resolve(false); }, 5000);
+    observer.observe({ type: 'resource', buffered: true });
+  });
+}
+
+async function startTour(canvas: HTMLCanvasElement) {
+  if (!replayTour && hasSeenInvestigationTour()) return;
+  const player = await profileReady;
+  if (!player || new Date(player.today + 'T00:00:00Z').getUTCDay() === 6) return;
+  const status = player.calendar.at(-1)?.status;
+  if ((status === 'UNPLAYED' || status === 'IN_PROGRESS') && await whenSceneOpens()) {
+    openInvestigationTour(canvas, player.lang);
+  }
+}
 
 const buildUrl = './Build';
 let failed = false;
@@ -86,10 +120,11 @@ retry.addEventListener('click', () => location.reload());
 
 try {
   await loadScript();
-  await createUnityInstance(canvas, config, (value) => { progress.value = value; });
+  unity = await createUnityInstance(canvas, config, (value) => { progress.value = value; });
   if (!failed) {
     canvas.inert = false;
     loading.hidden = true;
+    void startTour(canvas);
   }
 } catch (error) {
   console.error(error);

@@ -40,6 +40,8 @@ namespace CaseClosed.Investigation
         private Prop lifted, selectedSearch;
         private StudioSignal signal;
         private string caseNumber;
+        private string venue = "radio";
+        private Texture2D studioArt, venueArt;
 
 #if UNITY_WEBGL && !UNITY_EDITOR
         [System.Runtime.InteropServices.DllImport("__Internal")]
@@ -75,6 +77,7 @@ namespace CaseClosed.Investigation
             viewport = Box("Studio window", panel, Ink, true);
             viewport.gameObject.AddComponent<RectMask2D>();
             room = Art("Studio", viewport).rectTransform;
+            studioArt = (Texture2D)room.GetComponent<RawImage>().texture;
             room.GetComponent<RawImage>().raycastTarget = true;
             pan = viewport.gameObject.AddComponent<ScrollRect>();
             pan.viewport = viewport;
@@ -118,6 +121,17 @@ namespace CaseClosed.Investigation
                 copy.Language = init.User.Lang;
                 retry.GetComponentInChildren<TMP_Text>().text = T("retry");
                 caseNumber = init.Case.CaseNo.ToString("000");
+                venue = init.Case.Venue ?? "radio";
+                venueArt = venue switch
+                {
+                    "archive" => Resources.Load<Texture2D>("CrimeScene/HarborArchive"),
+                    "rail" => Resources.Load<Texture2D>("CrimeScene/StationLostProperty"),
+                    "cinema" => Resources.Load<Texture2D>("CrimeScene/CinemaProjectionBooth"),
+                    _ => studioArt
+                };
+                if (venueArt == null) throw new InvalidOperationException("The scene illustration could not be loaded.");
+                room.GetComponent<RawImage>().texture = venueArt;
+                signal.Show(venue == "radio");
                 progress = new CrimeSceneProgress(init.Session);
                 LoadInterview(init);
                 closed = init.Session.Done;
@@ -131,21 +145,32 @@ namespace CaseClosed.Investigation
                     if (!CrimeSceneLayout.HasHotspot(item.ObjectId)) continue;
                     var prop = new Prop { Item = item, Name = Localized(item.Label, "ui.scene.object." + item.ObjectId) };
                     prop.Button = Control(prop.Name, room, Color.clear, () => Inspect(prop));
-                    prop.Shadow = Node("Contact", prop.Button.transform);
-                    prop.Shadow.gameObject.AddComponent<ContactShadow>().raycastTarget = false;
-                    prop.Image = Art(item.ObjectId, prop.Button.transform);
-                    prop.Image.raycastTarget = true;
+                    if (!CrimeSceneLayout.TryGetPrintUv(venue, item.ObjectId, out _))
+                    {
+                        prop.Shadow = Node("Contact", prop.Button.transform);
+                        prop.Shadow.gameObject.AddComponent<ContactShadow>().raycastTarget = false;
+                        prop.Image = Art(item.ObjectId, prop.Button.transform);
+                        prop.Image.raycastTarget = true;
+                    }
                     prop.Button.interactable = !closed;
                     props.Add(prop);
                 }
                 // Put the desk and chair in the opening mobile view on the first search strip.
-                string[] searchOrder = { "mug", "chair", "laptop", "drawer", "plant", "monitor", "trash" };
+                string[] searchOrder = venue switch
+                {
+                    "archive" => new[] { "mug", "drawer", "monitor", "laptop", "chair", "plant", "trash" },
+                    "rail" => new[] { "chair", "mug", "monitor", "drawer", "laptop", "plant", "trash" },
+                    "cinema" => new[] { "trash", "mug", "monitor", "laptop", "drawer", "chair", "plant" },
+                    _ => new[] { "mug", "chair", "laptop", "drawer", "plant", "monitor", "trash" }
+                };
                 props.Sort((a, b) => Array.IndexOf(searchOrder, a.Item.ObjectId).CompareTo(Array.IndexOf(searchOrder, b.Item.ObjectId)));
-                location.text = T("studio");
+                location.text = T(venue == "radio" ? "studio" : venue);
                 caseNo.text = T("caseNo") + " " + caseNumber;
                 journal = closed || Remaining() == 0;
                 report.text = closed || Remaining() == 0 ? T("searched") : T(pan.horizontal ? "searchHint" : "searchStill");
                 Reflow();
+                if (pan.horizontal && venue is "rail" or "cinema")
+                    pan.horizontalNormalizedPosition = venue == "rail" ? .29f : .46f;
             }
             catch (Exception)
             {
@@ -160,6 +185,17 @@ namespace CaseClosed.Investigation
         private bool Seen(Prop prop) => prop.Item.Inspected || progress.WasInspected(prop.Item.Id);
         private int Remaining() => props.FindAll(p => !Seen(p)).Count;
         private string T(string key) => copy.T("ui.scene." + key);
+
+        private RawImage PropThumbnail(string id, Transform parent)
+        {
+            var image = Art(id, parent);
+            if (CrimeSceneLayout.TryGetPrintUv(venue, id, out var uv))
+            {
+                image.texture = venueArt;
+                image.uvRect = uv;
+            }
+            return image;
+        }
         private string Localized(LocText source, string fallback)
         {
             if (source != null && copy.HasCurrentTranslation(source.Key))
@@ -221,10 +257,17 @@ namespace CaseClosed.Investigation
         private void ReadEvidence(PublicEvidence ev)
         {
             var name = Localized(ev.Name, "ui.scene.evidence." + ev.Kind);
-            var observation = copy.HasCurrentTranslation(ev.FoundText?.Key) ? copy.T(ev.FoundText) : "";
+            var observation = copy.HasCurrentTranslation(ev.FoundText?.Key) ? SceneText(ev.FoundText) : "";
             var prop = props.Find(p => p.Item.Id == ev.ObjectId);
             report.text = observation.Length > 0 && observation != "[" + ev.FoundText.Key + "]"
                 ? observation : (prop == null ? name : prop.Name + " · " + name);
+        }
+
+        private string SceneText(LocText text)
+        {
+            if (text.Params == null || !text.Params.TryGetValue("room", out var roomId)) return copy.T(text);
+            var args = new Dictionary<string, object>(text.Params) { ["room"] = copy.T("case.room." + roomId) };
+            return copy.T(text.Key, args);
         }
 
         private void ClearMotion()
@@ -239,18 +282,19 @@ namespace CaseClosed.Investigation
         private IEnumerator Collect(Prop prop, bool evidence)
         {
             lifted = prop;
-            var art = prop.Image.rectTransform;
-            var start = (Vector2)panel.InverseTransformPoint(art.TransformPoint(art.rect.center));
+            var art = prop.Image != null ? prop.Image.rectTransform : null;
+            var target = (RectTransform)prop.Button.transform;
+            var start = (Vector2)panel.InverseTransformPoint(target.TransformPoint(target.rect.center));
             var tab = (RectTransform)bookTab.transform;
             var end = (Vector2)panel.InverseTransformPoint(tab.TransformPoint(tab.rect.center));
             if (evidence)
             {
-                flying = Art(prop.Item.ObjectId, panel);
+                flying = PropThumbnail(prop.Item.ObjectId, panel);
                 flying.rectTransform.pivot = new Vector2(.5f, .5f);
             }
             for (float t = 0; t < 1; t += Time.unscaledDeltaTime / .39f)
             {
-                art.localRotation = Quaternion.Euler(0, 0, Mathf.Sin(t * Mathf.PI * 2) * (1 - t) * 6);
+                if (art != null) art.localRotation = Quaternion.Euler(0, 0, Mathf.Sin(t * Mathf.PI * 2) * (1 - t) * 6);
                 if (evidence)
                 {
                     float ease = Mathf.SmoothStep(0, 1, t);
@@ -260,7 +304,7 @@ namespace CaseClosed.Investigation
                 }
                 yield return null;
             }
-            art.localRotation = Quaternion.identity;
+            if (art != null) art.localRotation = Quaternion.identity;
             if (flying != null) Destroy(flying.gameObject);
             lifted = null;
             motion = null;
@@ -317,7 +361,7 @@ namespace CaseClosed.Investigation
             float offset = width == 0 ? .44f : Mathf.Clamp01(pan.horizontalNormalizedPosition);
             width = Screen.width;
             height = Screen.height;
-            layout = new CrimeSceneLayout(width, height);
+            layout = new CrimeSceneLayout(width, height, venue);
             Place(root, 0, 0, width, height);
             Place(panel, (width - layout.PanelWidth) / 2, 0, layout.PanelWidth, height);
             Place(header, 0, 0, layout.PanelWidth, CrimeSceneLayout.Header);
@@ -332,6 +376,7 @@ namespace CaseClosed.Investigation
                 var target = layout.Hotspot(p.Item.ObjectId);
                 var art = layout.Art(p.Item.ObjectId);
                 Place((RectTransform)p.Button.transform, target);
+                if (p.Image == null) continue;
                 Place(p.Shadow, art.x - target.x - art.width * .09f, art.yMax - target.y - art.height * .09f,
                     art.width * 1.1f, art.height * .14f);
                 Place(p.Image.rectTransform, art.x - target.x, art.y - target.y, art.width, art.height);

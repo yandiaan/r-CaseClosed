@@ -13,6 +13,8 @@ namespace CaseClosed.Investigation
         private readonly RectTransform lamp;
         private float unit, nextTick;
 
+        internal void Show(bool visible) => plate.gameObject.SetActive(visible);
+
         internal StudioSignal(Transform room, TMP_FontAsset type)
         {
             plate = Box("Broadcast lamp", room, Ink);

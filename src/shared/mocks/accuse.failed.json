@@ -37,6 +37,22 @@
     "rank": "detective",
     "rankInSub": null,
     "reveal": {
+      "clueLinks": [
+        {
+          "evidence": {
+            "key": "case.ev.kopi.name"
+          },
+          "observation": {
+            "key": "case.ev.kopi.found",
+            "params": {}
+          },
+          "suspectId": "s2",
+          "testimony": {
+            "key": "case.stmt.kopi.self.false",
+            "params": {}
+          }
+        }
+      ],
       "culpritIds": [
         "s2"
       ],

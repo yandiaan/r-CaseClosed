@@ -81,6 +81,43 @@ function assertNoSecretKeys(payload: unknown): void {
 }
 
 describe('toPublicCase serializer + leak protection (A-06)', () => {
+  it.each([
+    ['2026-12-03', 'rail', 'rail_3'],
+    ['2026-12-04', 'cinema', 'cinema_4'],
+  ])('keeps the incident and alibis in the playable venue on %s', (date, venue, room) => {
+    const daily = generateCase({ secret: 'mock-secret', subredditId: 't5_mock', subredditName: 'CaseClosedTest', date });
+    const publicCase = toPublicCase(daily);
+
+    expect(publicCase.venue).toBe(venue);
+    expect(publicCase.theme.brief.key).toBe(`case.${venue}.theme.brief`);
+    expect(publicCase.rooms.map(({ id }) => id)).toContain(room);
+    expect(publicCase.rooms.every(({ id }) => id.startsWith(venue + '_'))).toBe(true);
+    expect(daily.method.room).toBe(room);
+    expect(publicCase.sceneObjects).toHaveLength(7);
+    assertNoSecretKeys(publicCase);
+  });
+
+  it('rotates the scene without changing object IDs or revealing which objects are clues', () => {
+    const options = {
+      secret: 'mock-secret',
+      subredditId: 't5_mock',
+      subredditName: 'CaseClosedTest',
+    };
+    const radio = toPublicCase(generateCase({ ...options, date: '2026-12-01' }));
+    const archive = toPublicCase(generateCase({ ...options, date: '2026-12-02' }));
+
+    expect(radio.venue).toBe('radio');
+    expect(archive.venue).toBe('archive');
+    expect(archive.sceneObjects.map(({ id }) => id).sort()).toEqual(
+      radio.sceneObjects.map(({ id }) => id).sort(),
+    );
+    for (const object of archive.sceneObjects) {
+      expect(object.label.key).toMatch(/^case\.archive\.object\./);
+      expect(object.foundEvidenceId).toBeNull();
+    }
+    assertNoSecretKeys(archive);
+  });
+
   it('leak detector fails when any secret field is added (top-level or nested)', () => {
     for (const secretKey of FORBIDDEN_SECRET_KEYS) {
       expect(() => assertNoSecretKeys({ [secretKey]: 'leaked' })).toThrow(
@@ -241,6 +278,13 @@ describe('toPublicCase serializer + leak protection (A-06)', () => {
       );
       expect(reveal.fakeEvidenceIds).toHaveLength(c.twist.fakeEvidenceCount);
       expect(reveal.explanations.length).toBeGreaterThanOrEqual(2);
+      expect(reveal.clueLinks?.length).toBeGreaterThan(0);
+      for (const link of reveal.clueLinks ?? []) {
+        const evidence = c.evidence.find(item => item.nameKey === link.evidence.key && c.keyEvidenceIds.includes(item.id));
+        const claim = c.statements.find(item => item.id === evidence?.refutes);
+        expect(link.suspectId).toBe(claim?.by);
+        expect(link.testimony.key).toBe(claim?.textKey);
+      }
       for (const exp of reveal.explanations) {
         expect(exp.key.startsWith('case.reveal.')).toBe(true);
       }

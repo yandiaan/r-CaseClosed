@@ -2,7 +2,17 @@
 
 Daily detective game for Reddit Interactive Posts, built with **Devvit Web** (TypeScript / Hono) and **Unity 6 WebGL**.
 
-Players inspect a crime scene, interrogate suspects, refute lies with evidence, and accuse the culprit in ~2 minutes. All case generation, validation, and scoring live on the TypeScript server so Unity remains a pure renderer.
+Players investigate the same daily mystery from a Reddit post, then compare spoiler-free results with other detectives. Case generation, validation, and scoring run on the TypeScript server. Unity renders the crime scene and interviews.
+
+## How to play
+
+1. Open the daily Reddit post and select **Investigate today’s case**. The first investigation offers a short tour of the controls.
+2. Tap a listed object in the room and check **Evidence** for clues. Drag to explore the room or tap **Hint** to locate a selected object.
+3. Open **Interviews** and hear each suspect’s testimony. In **Analysis**, put one clue next to a statement. Challenge it when the evidence contradicts the claim. Check **How to play** for the day’s twist and your next step.
+4. Open **Accuse** when you know who did it. Supply the correct location, time, and evidence for a Perfect result.
+5. Read the solution and select **Post result to Reddit** to share a spoiler-free comment on the case thread. The next case opens at 00:00 UTC. Finished cases build your detective career, while weekly rankings restart on a new week.
+
+Run `npm run preview:studio` and open `http://127.0.0.1:4178` for a local demo. The demo resets when the server restarts and simulates sharing without posting to Reddit.
 
 ## Prerequisites
 

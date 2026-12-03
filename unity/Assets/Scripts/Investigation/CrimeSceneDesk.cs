@@ -115,7 +115,7 @@ namespace CaseClosed.Investigation
                     AddEntry(prop.Name, prop.Item.ObjectId, () =>
                     {
                         selectedSearch = prop;
-                        report.text = T("look." + prop.Item.ObjectId);
+                        report.text = T((venue == "radio" ? "look." : venue + "Look.") + prop.Item.ObjectId);
                         foreach (var entry in entryButtons) entry.image.color = entry.name == prop.Name ? TileSelected : TilePaper;
                     });
                     if (selectedSearch == prop) entryButtons[entryButtons.Count - 1].image.color = TileSelected;
@@ -153,9 +153,9 @@ namespace CaseClosed.Investigation
             float y = inline ? (cardHeight - size) / 2 : 7;
             if (sprite != null)
             {
-                var icon = Art(sprite, entry.transform);
+                var icon = PropThumbnail(sprite, entry.transform);
                 var texture = icon.texture;
-                float ratio = (float)texture.width / texture.height;
+                float ratio = texture.width * icon.uvRect.width / (texture.height * icon.uvRect.height);
                 float iw = size * Mathf.Min(1, ratio), ih = size / Mathf.Max(1, ratio);
                 Place(icon.rectTransform, x + (size - iw) / 2, y + (size - ih) / 2, iw, ih);
             }

@@ -17,6 +17,7 @@ export function buildCaseReveal(c: Case): CaseReveal {
     .map((ev) => ev.id);
 
   const explanations: LocText[] = [];
+  const clueLinks: NonNullable<CaseReveal['clueLinks']> = [];
 
   for (const keyId of c.keyEvidenceIds) {
     const ev = evById.get(keyId);
@@ -24,6 +25,12 @@ export function buildCaseReveal(c: Case): CaseReveal {
     const refutedStmt = stmtById.get(ev.refutes);
     if (!refutedStmt) continue;
     const culpritName = nameById.get(refutedStmt.by) ?? refutedStmt.by;
+    clueLinks.push({
+      suspectId: refutedStmt.by,
+      evidence: { key: ev.nameKey },
+      observation: { key: ev.foundKey, params: { ...ev.params } },
+      testimony: { key: refutedStmt.textKey, params: { ...refutedStmt.params } },
+    });
     explanations.push({
       key: 'case.reveal.refuted_lie',
       params: {
@@ -62,5 +69,6 @@ export function buildCaseReveal(c: Case): CaseReveal {
     keyEvidenceIds: [...c.keyEvidenceIds],
     fakeEvidenceIds,
     explanations,
+    clueLinks,
   };
 }

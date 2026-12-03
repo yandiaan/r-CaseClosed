@@ -7,17 +7,25 @@ import { Hono } from 'hono';
 import { getCookie, setCookie } from 'hono/cookie';
 import { createApiApp } from '../src/server/api/app';
 import { createMemoryRedis } from '../src/server/storage/memoryRedis';
+import { parseUtcDateMs } from '../src/server/core/progression';
 
 await stat('dist/client/index.html');
 
 // Keep the demo repeatable while running the same routes and engine as the Reddit build.
 const startedAt = Date.now();
-const clock = { now: () => Date.UTC(2026, 11, 1, 8) + Date.now() - startedAt };
+const demoDay = parseUtcDateMs(process.env.STUDIO_DATE ?? '2026-12-01');
+const clock = { now: () => demoDay + 8 * 3600_000 + Date.now() - startedAt };
 const player = new AsyncLocalStorage<string>();
 const api = createApiApp({
   clock,
   redis: createMemoryRedis({ clock }),
   getSecret: async () => 'mock-secret',
+  getPostId: () => 't3_local_case',
+  reddit: {
+    submitComment: async () => ({ id: 't1_local_result', url: '' }),
+    setUserFlair: async () => {},
+    removeUserFlair: async () => {},
+  },
   getContext: () => ({
     userId: player.getStore()!,
     username: 'Local detective',

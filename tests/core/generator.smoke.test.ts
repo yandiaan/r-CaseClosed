@@ -55,25 +55,32 @@ function assertCaseInvariants(c: Case): void {
   expect(fakeEvidence).toHaveLength(c.twist.fakeEvidenceCount);
 
   // i18n keys follow TASKS.md 0.5
-  expect(c.theme.titleKey).toBe(`case.theme.${c.theme.id}.title`);
-  expect(c.theme.briefKey).toBe(`case.theme.${c.theme.id}.brief`);
-  expect(c.theme.verbKey).toBe(`case.theme.${c.theme.id}.verb`);
+  const venue = (['radio', 'archive', 'rail', 'cinema'] as const)[(c.caseNo - 1) % 4]!;
+  const field = venue === 'rail' || venue === 'cinema';
+  const theme = field ? `case.${venue}.theme` : `case.theme.${c.theme.id}`;
+  expect(c.theme.titleKey).toBe(`${theme}.title`);
+  expect(c.theme.briefKey).toBe(`${theme}.brief`);
+  expect(c.theme.verbKey).toBe(`${theme}.verb`);
   expect(c.theme.params.sub).toBe(c.subredditName);
+  if (field) expect(c.rooms.every(room => room.startsWith(venue + '_'))).toBe(true);
   expect(c.twist.nameKey).toBe(`case.twist.${c.twist.id}.name`);
   expect(c.twist.descKey).toBe(`case.twist.${c.twist.id}.desc`);
 
+  const propPrefix = venue === 'radio' ? 'case' : `case.${venue}`;
+  const localEvidence = field ? ['cat', 'night', 'mod', 'keycard'] : ['cat', 'night', 'mod'];
   for (const ev of c.evidence) {
-    expect(ev.nameKey).toBe(`case.ev.${ev.kind}.name`);
-    expect(ev.foundKey).toBe(`case.ev.${ev.kind}.found`);
+    const prefix = localEvidence.includes(ev.kind) ? propPrefix : 'case';
+    expect(ev.nameKey).toBe(`${prefix}.ev.${ev.kind}.name`);
+    expect(ev.foundKey).toBe(`${prefix}.ev.${ev.kind}.found`);
   }
   for (const dec of c.decoys) {
-    expect(dec.textKey).toBe(`case.decoy.${dec.objectId}`);
+    expect(dec.textKey).toBe(`${propPrefix}.decoy.${dec.objectId}`);
   }
   for (const st of c.statements) {
     const relation = st.by === st.subj ? 'self' : 'other';
     if (st.value.kind === 'trait') {
       expect(st.textKey).toBe(
-        `case.stmt.${st.value.trait}.${relation}.${st.value.value ? 'true' : 'false'}`,
+        `${field && ['mod', 'night'].includes(st.value.trait) ? 'case.field' : 'case'}.stmt.${st.value.trait}.${relation}.${st.value.value ? 'true' : 'false'}`,
       );
       if (relation === 'other') {
         expect(typeof st.params.o).toBe('string');

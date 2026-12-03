@@ -1,16 +1,25 @@
-import type { AccuseRequest, AccuseResponse, CaseResult, InitResponse, LeaderboardResponse, PlayerHubResponse } from '../shared/types/api';
+import type { AccuseRequest, AccuseResponse, InitResponse, LeaderboardResponse, LocText, PlayerHubResponse, RefuteResponse, ShareResponse } from '../shared/types/api';
+import { navigateTo } from '@devvit/web/client';
 import { detectiveIds, detectiveOrDefault, type DetectiveId } from '../shared/types/detective';
 import { detectives } from './detective-roster';
 import { english, indonesian } from './player-copy';
 import { StationAudio } from './station-audio';
+import { requestInvestigationTour } from './investigation-tour';
+import enCase from '../shared/i18n/en/case.json';
+import idCase from '../shared/i18n/id/case.json';
 import './player-menu.css';
 
-type RailPage = 'profile' | 'ranks' | 'calendar' | 'accuse' | 'options';
+type RailPage = 'profile' | 'ranks' | 'calendar' | 'accuse' | 'options' | 'guide' | 'analysis';
 type Page = RailPage | 'detectives';
 type Copy = typeof english;
 type Status = PlayerHubResponse['calendar'][number]['status'];
 const browserLanguage = navigator.language.startsWith('id') ? 'id' : 'en';
-const paths: Record<RailPage | 'streak' | 'check' | 'back', string> = {
+const paths: Record<RailPage | 'streak' | 'check' | 'back' | 'search' | 'interview' | 'share', string> = {
+  analysis: 'M3 4h7v7H3Zm11 9h7v7h-7ZM10 8h6a2 2 0 0 1 2 2v3',
+  share: 'M12 15V3m-4 4 4-4 4 4M5 11v10h14V11',
+  guide: 'M3 5h7l2 2 2-2h7v14h-7l-2 2-2-2H3ZM12 7v14',
+  search: 'M15 10a5 5 0 1 1-10 0 5 5 0 0 1 10 0Zm-1 4 6 6',
+  interview: 'M4 5h16v11H9l-5 4ZM8 9h8m-8 3h5',
   check: 'M5 12l4 4 10-10',
   back: 'M10 5l-7 7 7 7M3 12h18',
   streak: 'M13 2c1 5 5 6 5 11a6 6 0 1 1-12 0c0-3 2-5 3-6 0 3 1 3 2 4 1-2 2-4 2-9ZM10 16c0 1 1 2 2 2s2-1 2-2-1-2-2-3c0 1-2 2-2 3Z',
@@ -71,9 +80,9 @@ async function api<T>(route: string, init?: RequestInit): Promise<T> {
 
 const completed = (status: Status) => status !== 'UNPLAYED' && status !== 'IN_PROGRESS';
 
-export function mountPlayerMenu(host: HTMLElement, mode: 'splash' | 'game') {
+export function mountPlayerMenu(host: HTMLElement, mode: 'splash' | 'game', refreshScene?: () => void) {
   const audio = new StationAudio();
-  let calendarTab: 'log' | 'levels' = 'log';
+  let calendarTab: 'log' | 'career' = 'log';
   let lang = browserLanguage;
   let copy: Copy = lang === 'id' ? indonesian : english;
   let profile: PlayerHubResponse | undefined;
@@ -89,8 +98,9 @@ export function mountPlayerMenu(host: HTMLElement, mode: 'splash' | 'game') {
   const rail = node('nav', undefined, 'player-rail');
   rail.setAttribute('aria-label', 'CaseClosed');
   const menuButtons = new Map<RailPage, HTMLButtonElement>();
-  for (const item of (mode === 'game' ? ['profile', 'ranks', 'calendar', 'accuse', 'options'] : ['profile', 'ranks', 'calendar', 'options']) as RailPage[]) {
+  for (const item of (mode === 'game' ? ['profile', 'ranks', 'calendar', 'guide', 'analysis', 'accuse', 'options'] : ['profile', 'ranks', 'calendar', 'options']) as RailPage[]) {
     const itemButton = button('', () => open(item, itemButton), 'player-rail-button');
+    itemButton.dataset.menu = item;
     itemButton.append(node('span', copy[item], 'rail-label'));
     itemButton.prepend(drawIcon(item));
     itemButton.setAttribute('aria-haspopup', 'dialog');
@@ -122,6 +132,11 @@ export function mountPlayerMenu(host: HTMLElement, mode: 'splash' | 'game') {
   dialog.addEventListener('close', () => { requestId++; opener?.focus(); });
   dialog.addEventListener('keydown', event => event.stopPropagation());
   if (mode === 'splash') {
+    const howTo = button('', () => open('guide', howTo), 'splash-guide');
+    howTo.append(drawIcon('guide'), node('span', copy.guide));
+    howTo.setAttribute('aria-haspopup', 'dialog');
+    document.querySelector('.mission-footer')?.append(howTo);
+    menuButtons.set('guide', howTo);
     document.querySelector<HTMLButtonElement>('#start-button')?.addEventListener('click', event => {
       const today = profile?.calendar.at(-1)?.status;
       if (!today || !completed(today)) return;
@@ -157,17 +172,21 @@ export function mountPlayerMenu(host: HTMLElement, mode: 'splash' | 'game') {
     const today = profile.calendar.at(-1)?.status;
     if (start) start.textContent = today && completed(today) ? copy.viewResult : today === 'IN_PROGRESS' ? copy.continue : copy.start;
     const meta = document.querySelector<HTMLElement>('#daily-meta');
-    if (meta) meta.textContent = copy.level + ' ' + profile.level + ' / ' + profile.levelCount;
+    if (meta) meta.textContent = copy[profile.rank] + ' · ' + copy.solved + ' ' + profile.solved.toLocaleString(lang);
     const dailyLabel = document.querySelector<HTMLElement>('#daily-label');
     const date = document.querySelector<HTMLTimeElement>('#daily-date');
     const state = document.querySelector<HTMLElement>('#mission-status');
-    if (dailyLabel) dailyLabel.textContent = copy.daily;
+    if (dailyLabel) dailyLabel.textContent = localCase('case.' + (profile.venue ?? 'radio') + '.theme.title', copy.daily);
     if (date) {
       date.dateTime = profile.today;
       date.textContent = new Intl.DateTimeFormat(lang, { month: 'short', day: 'numeric', timeZone: 'UTC' })
         .format(new Date(profile.today + 'T00:00:00Z'));
     }
-    if (state && today) state.textContent = completed(today) ? copy[today] : today === 'IN_PROGRESS' ? copy.progress : '';
+    if (state && today) {
+      const venue = localCase('case.venue.' + (profile.venue ?? 'radio'), '');
+      const status = completed(today) ? copy[today] : today === 'IN_PROGRESS' ? copy.progress : copy.objective;
+      state.textContent = venue ? venue + ' · ' + status : status;
+    }
     streakCount.textContent = profile.streak.toLocaleString(lang);
     streak.hidden = false;
     streak.dataset.active = String(profile.streak > 0);
@@ -192,6 +211,10 @@ export function mountPlayerMenu(host: HTMLElement, mode: 'splash' | 'game') {
     const ticket = ++requestId;
     dialog.dataset.page = page;
     title.textContent = copy[page];
+    if (page === 'guide' && mode === 'splash') {
+      showGuide();
+      return;
+    }
     if (page === 'options') {
       showOptions();
       return;
@@ -211,8 +234,10 @@ export function mountPlayerMenu(host: HTMLElement, mode: 'splash' | 'game') {
         const session = await api<InitResponse>('init');
         if (ticket !== requestId) return;
         if (playingDate && playingDate !== session.case.date) return simple(copy.expired);
-        if (session.session.result) showResult(session.session.result, me);
-        else await showAccusation(session, ticket);
+        if (page === 'guide') showGuide(session);
+        else if (session.session.result) showResult(session.session.result, session, me);
+        else if (page === 'analysis') showAnalysis(session, ticket);
+        else showAccusation(session, ticket);
       }
     } catch (error) {
       if (ticket === requestId) simple(error instanceof ApiError && error.status === 401 ? copy.signin : copy.unavailable,
@@ -275,15 +300,9 @@ export function mountPlayerMenu(host: HTMLElement, mode: 'splash' | 'game') {
     const avatar = detectiveOrDefault(me.avatarId);
     name.append(node('h3', me.name ? 'u/' + me.name : copy.profile),
       node('p', detectives[avatar].name + ' Â· ' + copy[me.rank]));
-    const level = node('strong', copy.level + ' ' + me.level + ' / ' + me.levelCount);
-    level.className = 'profile-level';
-    user.append(portrait(avatar), name, level);
-    const meter = node('progress');
-    meter.max = me.levelCount;
-    meter.value = Math.min(me.solved, me.levelCount);
-    meter.setAttribute('aria-label', copy.solved);
+    user.append(portrait(avatar), name);
     const latest = me.calendar.at(-1)?.status ?? 'UNPLAYED';
-    body.replaceChildren(user, button(copy.detectives, () => open('detectives'), 'hub-button profile-change'), meter,
+    body.replaceChildren(user, button(copy.detectives, () => open('detectives'), 'hub-button profile-change'), careerProgress(me),
       stats([[copy.solved, me.solved], [copy.streak, me.streak], [copy.best, me.bestStreak], [copy.perfect, me.perfect]]),
       node('p', latest === 'UNPLAYED' ? copy.ready : latest === 'IN_PROGRESS' ? copy.progress : copy.finished, 'hub-note'));
   }
@@ -415,40 +434,44 @@ export function mountPlayerMenu(host: HTMLElement, mode: 'splash' | 'game') {
       if (entry.date === me.today) tile.setAttribute('aria-current', 'date');
       dates.append(tile);
     }
-    const levels = node('ol', undefined, 'hub-levels');
-    for (let n = 1; n <= me.levelCount; n++) {
-      const item = node('li');
-      const state = n <= me.solved ? 'levelDone' : n === me.level ? 'levelNow' : 'levelLocked';
-      item.dataset.state = state;
-      item.append(node('span', n.toString().padStart(2, '0')));
-      const stamp = node('span', undefined, 'level-stamp');
-      stamp.setAttribute('aria-hidden', 'true');
-      item.append(stamp);
-      item.setAttribute('aria-label', copy.level + ' ' + n + ' · ' + copy[state]);
-      if (state === 'levelNow') item.setAttribute('aria-current', 'step');
-      levels.append(item);
-    }
     const tabs = node('div', undefined, 'hub-tabs calendar-tabs');
-    for (const tab of ['log', 'levels'] as const) {
-      const tabButton = button(tab === 'log' ? copy.weeklyLog : copy.levelMap, () => {
+    for (const tab of ['log', 'career'] as const) {
+      const tabButton = button(tab === 'log' ? copy.weeklyLog : copy.career, () => {
         calendarTab = tab;
         showCalendar(me);
         body.querySelector<HTMLButtonElement>('[aria-pressed="true"]')?.focus();
       });
+      tabButton.prepend(drawIcon(tab === 'log' ? 'calendar' : 'ranks'));
       tabButton.setAttribute('aria-pressed', String(calendarTab === tab));
       tabs.append(tabButton);
     }
     body.replaceChildren(tabs);
     if (calendarTab === 'log') {
       const brief = node('div', undefined, 'daily-brief');
+      brief.dataset.venue = me.venue ?? 'radio';
       const current = me.calendar.at(-1)?.status ?? 'UNPLAYED';
       const description = node('div');
-      description.append(node('h3', copy.daily), node('p', copy[current]));
+      description.append(node('h3', localCase('case.venue.' + (me.venue ?? 'radio'), copy.daily)), node('p', copy[current]));
       brief.append(drawIcon('calendar'), description);
       body.append(brief, dates, node('p', copy.next + ' · ' + nextDate(me.nextCaseAt), 'calendar-next'));
     } else {
-      body.append(node('h3', copy.level + ' ' + me.level + ' / ' + me.levelCount, 'hub-level-heading'), levels);
+      body.append(careerProgress(me),
+        stats([[copy.solved, me.solved], [copy.perfect, me.perfect], [copy.streak, me.streak], [copy.best, me.bestStreak]]));
     }
+  }
+
+  function careerProgress(me: PlayerHubResponse) {
+    const panel = node('section', undefined, 'career-progress');
+    panel.append(drawIcon('ranks'), node('h3', copy[me.rank]));
+    if (me.nextRank) {
+      const label = copy.nextRank + ' · ' + copy[me.nextRank.rank];
+      const progress = node('progress');
+      progress.max = me.nextRank.minSolved;
+      progress.value = me.solved;
+      progress.setAttribute('aria-label', label);
+      panel.append(progress, node('p', label + ' · ' + me.solved + '/' + me.nextRank.minSolved));
+    }
+    return panel;
   }
 
   function showRanks(value: LeaderboardResponse, me: PlayerHubResponse) {
@@ -512,29 +535,290 @@ export function mountPlayerMenu(host: HTMLElement, mode: 'splash' | 'game') {
     body.append(personal);
   }
 
-  function showResult(result: CaseResult, me: PlayerHubResponse) {
+  const sharedComments = new Map<string, string>();
+
+  function showResult(result: NonNullable<InitResponse['session']['result']>, data: InitResponse, me: PlayerHubResponse) {
     title.textContent = copy.result;
     const outcome = node('strong', copy[result.outcome], 'hub-verdict');
     outcome.dataset.outcome = result.outcome;
+    const names = new Map(data.case.suspects.map(suspect => [suspect.id, suspect.name]));
+    const culprit = result.reveal.culpritIds.map(id => names.get(id)).filter(Boolean).join(', ');
     body.replaceChildren(outcome,
-      stats([[copy.points, result.score], [copy.level, me.level + ' / ' + me.levelCount], [copy.streak, me.streak]]),
-      node('p', copy.next + ' · ' + nextDate(me.nextCaseAt), 'hub-note'));
+      stats([[copy.points, result.score], [copy.streak, me.streak]]));
+
+    const solution = node('section', undefined, 'case-solution');
+    solution.append(node('h3', copy.solution));
+    if (culprit) solution.append(node('p', culprit, 'solution-culprit'));
+    const { room, slot } = result.reveal.method;
+    solution.append(node('p', caseText({ key: 'case.reveal.method', params: { room, slot } })));
+    for (const clue of result.reveal.clueLinks ?? []) {
+      const evidence = node('div', undefined, 'solution-clue');
+      const quote = node('blockquote', caseText(clue.testimony));
+      const source = names.get(clue.suspectId);
+      if (source) quote.append(node('cite', source));
+      evidence.append(node('strong', caseText(clue.evidence)), node('p', caseText(clue.observation)), quote);
+      solution.append(evidence);
+    }
+    for (const explanation of result.reveal.explanations) {
+      if (explanation.key !== 'case.reveal.fake_evidence') continue;
+      const kind = String(explanation.params?.evidence ?? '');
+      const regularName = localCase('case.ev.' + kind + '.name', kind);
+      const planted = localCase('case.' + (data.case.venue ?? 'radio') + '.ev.' + kind + '.name', regularName);
+      solution.append(node('p', caseText({ ...explanation, params: { evidence: planted } }), 'solution-planted'));
+    }
+
+    const share = resultShare(data);
+    body.append(solution, share, node('p', copy.next + ' · ' + nextDate(me.nextCaseAt), 'hub-note'));
     const links = node('div', undefined, 'hub-tabs');
     links.append(button(copy.calendar, () => open('calendar')), button(copy.ranks, () => open('ranks')));
     body.append(links);
   }
 
-  async function showAccusation(data: InitResponse, ticket: number) {
-    const table = await fetch('./Build/i18n/' + lang + '/case.json').then(r => r.ok ? r.json() : {}).catch(() => ({})) as Record<string, string>;
-    if (ticket !== requestId) return;
-    const local = (key: string, fallback: string) => table[key] ?? fallback;
+  function resultShare(data: InitResponse) {
+    const date = data.case.date;
+    const panel = node('div', undefined, 'case-share');
+    const feedback = node('p', undefined, 'hub-note');
+    feedback.setAttribute('role', 'status');
+    const action = button(copy.shareReddit, async () => {
+      if (action.getAttribute('aria-disabled') === 'true') return;
+      action.setAttribute('aria-disabled', 'true');
+      label.textContent = copy.sharing;
+      feedback.textContent = '';
+      try {
+        const response = await api<ShareResponse>('share', {
+          method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Case-Date': date }, body: '{}',
+        });
+        let commentUrl = '';
+        try {
+          const url = new URL(response.commentUrl, 'https://www.reddit.com');
+          if (url.protocol === 'https:' && ['reddit.com', 'www.reddit.com'].includes(url.hostname) && url.pathname.startsWith('/r/')) {
+            commentUrl = url.href;
+          }
+        } catch { /* A missing permalink still leaves a posted result. */ }
+        sharedComments.set(date, response.commentUrl ? commentUrl : '');
+        markShared(commentUrl, !response.commentUrl);
+      } catch (error) {
+        if (error instanceof ApiError && error.code === 'ALREADY_SHARED') {
+          sharedComments.set(date, '');
+          markShared('');
+          return;
+        }
+        action.removeAttribute('aria-disabled');
+        label.textContent = copy.shareReddit;
+        feedback.textContent = error instanceof ApiError && error.code === 'CASE_EXPIRED' ? copy.expired : copy.shareError;
+      }
+    }, 'hub-button hub-primary case-guide-action');
+    action.textContent = '';
+    const label = node('span', copy.shareReddit);
+    action.append(drawIcon('share'), label);
+    panel.append(action, feedback);
+    function markShared(url: string, demo = false) {
+      action.setAttribute('aria-disabled', 'true');
+      label.textContent = copy.shared;
+      feedback.textContent = demo ? copy.sharedDemo : copy.sharedFeedback;
+      if (url) panel.append(button(copy.viewComment, () => navigateTo(url)));
+    }
+    if (data.session.shared || sharedComments.has(date)) markShared(sharedComments.get(date) ?? '',
+      location.hostname === '127.0.0.1' || location.hostname === 'localhost');
+    return panel;
+  }
+
+  function localCase(key: string, fallback: string) {
+    const table: Record<string, string> = lang === 'id' ? idCase : enCase;
+    return table[key] ?? fallback;
+  }
+
+  function caseText(text: LocText) {
+    return localCase(text.key, '').replace(/\{([\w.]+)\}/g, (_, key: string) => {
+      const value = String(text.params?.[key] ?? '');
+      return key === 'room' ? localCase('case.room.' + value, value) : value;
+    });
+  }
+
+  function showAnalysis(data: InitResponse, ticket: number) {
+    const { evidence, statements, maxCredibility } = data.session;
+    const heard = [...statements];
+    let credibility = data.session.credibility;
+    let busy = false;
+    const missing = evidence.length === 0 ? copy.analysisFind : heard.length === 0 ? copy.analysisAsk : '';
+    if (missing) {
+      body.replaceChildren(node('p', missing, 'case-guide-now'), returnButton(copy.backToCase));
+      return;
+    }
+
+    const names = new Map(data.case.suspects.map(suspect => [suspect.id, suspect.name]));
+    const form = node('form', undefined, 'analysis-board');
+    const cards = node('div', undefined, 'analysis-cards');
+    const counter = node('p', undefined, 'analysis-counter');
+    const feedback = node('div', undefined, 'analysis-feedback');
+    feedback.setAttribute('role', 'status');
+    const submit = node('button', copy.challenge, 'hub-button hub-primary case-guide-action');
+    submit.type = 'submit';
+    submit.prepend(drawIcon('analysis'));
+    const accuse = button(copy.accuse, () => {
+      open('accuse');
+      close.focus();
+    }, 'hub-button case-guide-action');
+    accuse.prepend(drawIcon('accuse'));
+    const actions = node('div', undefined, 'case-accuse-actions');
+    actions.append(submit, accuse);
+
+    function column(title: string, icon: 'search' | 'interview', placeholder: string) {
+      const card = node('section', undefined, 'analysis-card');
+      const heading = node('h3', title);
+      heading.prepend(drawIcon(icon));
+      const label = node('label');
+      const picker = node('select');
+      picker.setAttribute('aria-label', placeholder);
+      const blank = node('option', placeholder);
+      blank.value = '';
+      picker.append(blank);
+      label.append(picker);
+      const preview = node('p', undefined, 'analysis-preview');
+      card.append(heading, label, preview);
+      cards.append(card);
+      return { picker, preview };
+    }
+
+    const exhibit = column(copy.analysisEvidence, 'search', copy.chooseEvidence);
+    for (const item of evidence) {
+      const option = node('option', caseText(item.name));
+      option.value = item.id;
+      exhibit.picker.append(option);
+    }
+    const claim = column(copy.analysisClaim, 'interview', copy.chooseClaim);
+    function addClaim(statement: InitResponse['session']['statements'][number]) {
+      const option = node('option', (names.get(statement.suspectId) ?? '') + ' · ' + caseText(statement.text));
+      option.value = statement.id;
+      claim.picker.append(option);
+    }
+    heard.forEach(addClaim);
+
+    function updateBoard() {
+      const picked = evidence.find(item => item.id === exhibit.picker.value);
+      const statement = heard.find(item => item.id === claim.picker.value);
+      exhibit.preview.textContent = picked ? caseText(picked.foundText) : '';
+      claim.preview.textContent = statement ? caseText(statement.text) : '';
+      counter.textContent = copy.analysisCredibility + ' ' + credibility + '/' + maxCredibility;
+      submit.disabled = busy || !picked || !statement || statement.refuted || credibility === 0;
+      claim.picker.disabled = exhibit.picker.disabled = accuse.disabled = busy;
+      if (credibility === 0) counter.textContent += ' · ' + copy.analysisSpent;
+      else if (statement?.refuted) counter.textContent += ' · ' + copy.analysisRefuted;
+    }
+
+    form.addEventListener('change', () => {
+      feedback.replaceChildren();
+      updateBoard();
+    });
+    form.addEventListener('submit', async event => {
+      event.preventDefault();
+      if (submit.disabled) return;
+      const statement = heard.find(item => item.id === claim.picker.value);
+      if (!statement) return;
+      busy = true;
+      feedback.replaceChildren();
+      updateBoard();
+      try {
+        const result = await api<RefuteResponse>('refute', {
+          method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Case-Date': data.case.date },
+          body: JSON.stringify({ statementId: statement.id, evidenceId: exhibit.picker.value }),
+        });
+        refreshScene?.();
+        if (ticket !== requestId) return;
+        credibility = result.credibility;
+        statement.refuted = result.correct;
+        feedback.dataset.correct = String(result.correct);
+        feedback.append(node('strong', caseText(result.feedback)));
+        if (result.newStatement && !heard.some(item => item.id === result.newStatement?.id)) {
+          heard.push(result.newStatement);
+          addClaim(result.newStatement);
+          feedback.append(node('p', caseText(result.newStatement.text)));
+        }
+      } catch (error) {
+        if (ticket !== requestId) return;
+        const code = error instanceof ApiError ? error.code : '';
+        if (code === 'CASE_EXPIRED') simple(copy.expired);
+        else if (['ALREADY_REFUTED', 'NO_CREDIBILITY', 'CASE_ALREADY_FINISHED'].includes(code ?? '')) void render();
+        else feedback.append(node('p', copy.unavailable));
+      } finally {
+        busy = false;
+        if (ticket === requestId) updateBoard();
+      }
+    });
+    updateBoard();
+    form.append(cards, counter, actions, feedback);
+    body.replaceChildren(form);
+  }
+
+  function nextMove(data: InitResponse) {
+    const { case: current, session } = data;
+    if (session.inspectedObjectIds.length < current.sceneObjects.length) return copy.findFirst;
+    if (session.askedSuspectIds.length < current.suspects.length) return copy.askNext;
+    return copy.compareNext;
+  }
+
+  function returnButton(label: string) {
+    const control = button(label, () => dialog.close(), 'hub-button case-guide-action');
+    control.prepend(drawIcon('back'));
+    return control;
+  }
+
+  function showGuide(data?: InitResponse) {
+    const steps = node('ol', undefined, 'case-guide-steps');
+    for (const [icon, label, hint] of [
+      ['search', copy.guideSearch, copy.guideSearchText],
+      ['interview', copy.guideInterview, copy.guideInterviewText],
+      ['accuse', copy.accuse, copy.guideAccuse],
+    ] as const) {
+      const item = node('li');
+      const description = node('div');
+      description.append(node('h3', label), node('p', hint));
+      item.append(drawIcon(icon), description);
+      steps.append(item);
+    }
+    body.replaceChildren();
+    if (data && !data.session.done) {
+      const summary = node('section', undefined, 'case-guide-now');
+      const { brief, title: caseTitle } = data.case.theme;
+      const briefing = caseText(brief);
+      summary.append(node('h3', localCase(caseTitle.key, copy.daily)), node('p', briefing),
+        node('p', localCase(data.case.twist.description.key, '')), node('strong', nextMove(data)),
+        node('p', copy.guideSearch + ' ' + data.session.inspectedObjectIds.length + '/' + data.case.sceneObjects.length
+          + ' · ' + copy.guideInterview + ' ' + data.session.askedSuspectIds.length + '/' + data.case.suspects.length));
+      body.append(summary);
+    }
+    const back = returnButton(data ? copy.backToCase : copy.backToMenu);
+    if (!data) {
+      body.append(steps, back);
+      return;
+    }
+    const actions = node('div', undefined, 'case-accuse-actions');
+    actions.append(back);
+    if (!data.session.done && !data.case.twist.timeAttack) {
+      const replay = button(copy.replayTour, requestInvestigationTour, 'hub-button case-guide-action');
+      replay.prepend(drawIcon('guide'));
+      actions.append(replay);
+    }
+    if (!data.session.done && nextMove(data) === copy.compareNext) {
+      const accuse = button(copy.accuse, () => {
+        open('accuse');
+        close.focus();
+      }, 'hub-button hub-primary case-guide-action');
+      accuse.prepend(drawIcon('accuse'));
+      actions.append(accuse);
+    }
+    body.append(actions, steps);
+  }
+
+  function showAccusation(data: InitResponse, ticket: number) {
     const form = node('form', undefined, 'hub-accuse');
     const suspects = node('fieldset', undefined, 'hub-suspects');
-    suspects.append(node('legend', copy.chooseSuspects + ' · ' + data.case.twist.culpritCount));
+    const required = data.case.twist.culpritCount;
+    suspects.append(node('legend', required === 1 ? copy.pickOne : copy.chooseSuspects + ' · ' + required));
     for (const suspect of data.case.suspects) {
       const item = node('label');
       const checkbox = node('input');
-      checkbox.type = 'checkbox';
+      checkbox.type = required === 1 ? 'radio' : 'checkbox';
       checkbox.name = 'suspect';
       checkbox.value = suspect.id;
       item.append(checkbox, node('span', suspect.name));
@@ -556,9 +840,9 @@ export function mountPlayerMenu(host: HTMLElement, mode: 'splash' | 'game') {
       label.append(select);
       return { label, select };
     };
-    const room = options(copy.room, data.case.rooms.map(item => ({ id: item.id, name: local(item.name.key, item.id) })));
+    const room = options(copy.room, data.case.rooms.map(item => ({ id: item.id, name: localCase(item.name.key, item.id) })));
     const time = options(copy.time, data.case.slots.map(slot => ({ id: slot, name: slot })));
-    const evidence = options(copy.evidence, data.session.evidence.map(item => ({ id: item.id, name: local(item.name.key, item.kind) })));
+    const evidence = options(copy.evidence, data.session.evidence.map(item => ({ id: item.id, name: localCase(item.name.key, item.kind) })));
     method.append(room.label, time.label);
     const submit = node('button', copy.submit, 'hub-button hub-primary');
     submit.type = 'submit';
@@ -566,10 +850,19 @@ export function mountPlayerMenu(host: HTMLElement, mode: 'splash' | 'game') {
     const feedback = node('p', levelError ? copy.wrong : '', 'hub-error');
     feedback.setAttribute('role', 'status');
     levelError = false;
-    form.append(message, suspects, method);
-    if (data.session.evidence.length) form.append(evidence.label);
-    else form.append(node('p', copy.noEvidence, 'hub-note'));
-    form.append(submit, feedback);
+    const guidance = node('div', undefined, 'case-guide-now');
+    guidance.append(node('strong', nextMove(data)), message);
+    const extras = node('details', undefined, 'case-extras');
+    extras.append(node('summary', copy.perfectDetails), method);
+    if (data.session.evidence.length) extras.append(evidence.label);
+    const actions = node('div', undefined, 'case-accuse-actions');
+    actions.append(returnButton(copy.backToCase), submit);
+    form.append(guidance, suspects, extras, feedback, actions);
+    if (data.session.evidence.length && data.session.statements.length) {
+      const review = button(copy.analysis, () => { open('analysis'); close.focus(); }, 'hub-button case-guide-action');
+      review.prepend(drawIcon('analysis'));
+      form.insertBefore(review, suspects);
+    }
     body.replaceChildren(form);
     form.addEventListener('submit', async event => {
       event.preventDefault();
@@ -609,17 +902,18 @@ export function mountPlayerMenu(host: HTMLElement, mode: 'splash' | 'game') {
   async function sync() {
     const ticket = ++lastStatusRequest;
     const me = await player();
-    if (ticket !== lastStatusRequest) return;
+    if (ticket !== lastStatusRequest) return me;
     if (mode === 'game') playingDate ??= me.today;
     const latest = me.calendar.at(-1)?.status;
     if (mode === 'game' && !resultShown && latest && completed(latest) && !dialog.open) {
       resultShown = true;
       open('accuse', menuButtons.get('accuse'));
     }
+    return me;
   }
 
   document.addEventListener('visibilitychange', () => {
     if (!document.hidden && !dialog.open) void sync().catch(() => {});
   });
-  void sync().catch(() => {});
+  return sync().catch(() => undefined);
 }
