@@ -1,4 +1,5 @@
-import type { AccuseRequest, AccuseResponse, CaseResult, InitResponse, LeaderboardResponse, PlayerHubResponse } from '../shared/types/api';
+import type { AccuseRequest, AccuseResponse, InitResponse, LeaderboardResponse, LocText, PlayerHubResponse, ShareResponse } from '../shared/types/api';
+import { navigateTo } from '@devvit/web/client';
 import { detectiveIds, detectiveOrDefault, type DetectiveId } from '../shared/types/detective';
 import { detectives } from './detective-roster';
 import { english, indonesian } from './player-copy';
@@ -13,7 +14,8 @@ type Page = RailPage | 'detectives';
 type Copy = typeof english;
 type Status = PlayerHubResponse['calendar'][number]['status'];
 const browserLanguage = navigator.language.startsWith('id') ? 'id' : 'en';
-const paths: Record<RailPage | 'streak' | 'check' | 'back' | 'search' | 'interview', string> = {
+const paths: Record<RailPage | 'streak' | 'check' | 'back' | 'search' | 'interview' | 'share', string> = {
+  share: 'M12 15V3m-4 4 4-4 4 4M5 11v10h14V11',
   guide: 'M3 5h7l2 2 2-2h7v14h-7l-2 2-2-2H3ZM12 7v14',
   search: 'M15 10a5 5 0 1 1-10 0 5 5 0 0 1 10 0Zm-1 4 6 6',
   interview: 'M4 5h16v11H9l-5 4ZM8 9h8m-8 3h5',
@@ -228,7 +230,7 @@ export function mountPlayerMenu(host: HTMLElement, mode: 'splash' | 'game') {
         if (ticket !== requestId) return;
         if (playingDate && playingDate !== session.case.date) return simple(copy.expired);
         if (page === 'guide') showGuide(session);
-        else if (session.session.result) showResult(session.session.result, me);
+        else if (session.session.result) showResult(session.session.result, session, me);
         else showAccusation(session, ticket);
       }
     } catch (error) {
@@ -529,21 +531,103 @@ export function mountPlayerMenu(host: HTMLElement, mode: 'splash' | 'game') {
     body.append(personal);
   }
 
-  function showResult(result: CaseResult, me: PlayerHubResponse) {
+  const sharedComments = new Map<string, string>();
+
+  function showResult(result: NonNullable<InitResponse['session']['result']>, data: InitResponse, me: PlayerHubResponse) {
     title.textContent = copy.result;
     const outcome = node('strong', copy[result.outcome], 'hub-verdict');
     outcome.dataset.outcome = result.outcome;
+    const names = new Map(data.case.suspects.map(suspect => [suspect.id, suspect.name]));
+    const culprit = result.reveal.culpritIds.map(id => names.get(id)).filter(Boolean).join(', ');
     body.replaceChildren(outcome,
-      stats([[copy.points, result.score], [copy.level, me.level + ' / ' + me.levelCount], [copy.streak, me.streak]]),
-      node('p', copy.next + ' · ' + nextDate(me.nextCaseAt), 'hub-note'));
+      stats([[copy.points, result.score], [copy.streak, me.streak]]));
+
+    const solution = node('section', undefined, 'case-solution');
+    solution.append(node('h3', copy.solution));
+    if (culprit) solution.append(node('p', culprit, 'solution-culprit'));
+    const { room, slot } = result.reveal.method;
+    solution.append(node('p', caseText({ key: 'case.reveal.method', params: { room, slot } })));
+    for (const clue of result.reveal.clueLinks ?? []) {
+      const evidence = node('div', undefined, 'solution-clue');
+      const quote = node('blockquote', caseText(clue.testimony));
+      const source = names.get(clue.suspectId);
+      if (source) quote.append(node('cite', source));
+      evidence.append(node('strong', caseText(clue.evidence)), node('p', caseText(clue.observation)), quote);
+      solution.append(evidence);
+    }
+    for (const explanation of result.reveal.explanations) {
+      if (explanation.key !== 'case.reveal.fake_evidence') continue;
+      const kind = String(explanation.params?.evidence ?? '');
+      const planted = localCase('case.ev.' + kind + '.name', kind);
+      solution.append(node('p', caseText({ ...explanation, params: { evidence: planted } }), 'solution-planted'));
+    }
+
+    const share = resultShare(data);
+    body.append(solution, share, node('p', copy.next + ' · ' + nextDate(me.nextCaseAt), 'hub-note'));
     const links = node('div', undefined, 'hub-tabs');
     links.append(button(copy.calendar, () => open('calendar')), button(copy.ranks, () => open('ranks')));
     body.append(links);
   }
 
+  function resultShare(data: InitResponse) {
+    const date = data.case.date;
+    const panel = node('div', undefined, 'case-share');
+    const feedback = node('p', undefined, 'hub-note');
+    feedback.setAttribute('role', 'status');
+    const action = button(copy.shareReddit, async () => {
+      if (action.getAttribute('aria-disabled') === 'true') return;
+      action.setAttribute('aria-disabled', 'true');
+      label.textContent = copy.sharing;
+      feedback.textContent = '';
+      try {
+        const response = await api<ShareResponse>('share', {
+          method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Case-Date': date }, body: '{}',
+        });
+        let commentUrl = '';
+        try {
+          const url = new URL(response.commentUrl, 'https://www.reddit.com');
+          if (url.protocol === 'https:' && ['reddit.com', 'www.reddit.com'].includes(url.hostname) && url.pathname.startsWith('/r/')) {
+            commentUrl = url.href;
+          }
+        } catch { /* A missing permalink still leaves a posted result. */ }
+        sharedComments.set(date, response.commentUrl ? commentUrl : '');
+        markShared(commentUrl, !response.commentUrl);
+      } catch (error) {
+        if (error instanceof ApiError && error.code === 'ALREADY_SHARED') {
+          sharedComments.set(date, '');
+          markShared('');
+          return;
+        }
+        action.removeAttribute('aria-disabled');
+        label.textContent = copy.shareReddit;
+        feedback.textContent = error instanceof ApiError && error.code === 'CASE_EXPIRED' ? copy.expired : copy.shareError;
+      }
+    }, 'hub-button hub-primary case-guide-action');
+    action.textContent = '';
+    const label = node('span', copy.shareReddit);
+    action.append(drawIcon('share'), label);
+    panel.append(action, feedback);
+    function markShared(url: string, demo = false) {
+      action.setAttribute('aria-disabled', 'true');
+      label.textContent = copy.shared;
+      feedback.textContent = demo ? copy.sharedDemo : copy.sharedFeedback;
+      if (url) panel.append(button(copy.viewComment, () => navigateTo(url)));
+    }
+    if (data.session.shared || sharedComments.has(date)) markShared(sharedComments.get(date) ?? '',
+      location.hostname === '127.0.0.1' || location.hostname === 'localhost');
+    return panel;
+  }
+
   function localCase(key: string, fallback: string) {
     const table: Record<string, string> = lang === 'id' ? idCase : enCase;
     return table[key] ?? fallback;
+  }
+
+  function caseText(text: LocText) {
+    return localCase(text.key, '').replace(/\{([\w.]+)\}/g, (_, key: string) => {
+      const value = String(text.params?.[key] ?? '');
+      return key === 'room' ? localCase('case.room.' + value, value) : value;
+    });
   }
 
   function nextMove(data: InitResponse) {
@@ -576,7 +660,7 @@ export function mountPlayerMenu(host: HTMLElement, mode: 'splash' | 'game') {
     if (data && !data.session.done) {
       const summary = node('section', undefined, 'case-guide-now');
       const { brief, title: caseTitle } = data.case.theme;
-      const briefing = localCase(brief.key, '').replace(/\{([\w.]+)\}/g, (_, key: string) => String(brief.params?.[key] ?? ''));
+      const briefing = caseText(brief);
       summary.append(node('h3', localCase(caseTitle.key, copy.daily)), node('p', briefing),
         node('p', localCase(data.case.twist.description.key, '')), node('strong', nextMove(data)),
         node('p', copy.guideSearch + ' ' + data.session.inspectedObjectIds.length + '/' + data.case.sceneObjects.length

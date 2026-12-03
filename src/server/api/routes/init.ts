@@ -2,6 +2,7 @@ import type { Hono } from 'hono';
 import type { InitResponse, UserProfile } from '../../../shared/types/api';
 import { createSession, toSessionState } from '../../core/engine';
 import { toPublicCase } from '../../core/toPublicCase';
+import { buildCaseReveal } from '../../core/reveal';
 import { utcDate } from '../../storage/clock';
 import { resolveAuthContext, type RouteServices } from '../services';
 
@@ -73,6 +74,7 @@ export function registerInitRoute(app: Hono, services: RouteServices): void {
 
       sessionState.result = {
         ...sessionState.result,
+        reveal: sessionState.result.reveal.clueLinks ? sessionState.result.reveal : buildCaseReveal(todayCase),
         communityStats,
         rankInSub: meEntry?.rank ?? null,
         streak: profile.streak,

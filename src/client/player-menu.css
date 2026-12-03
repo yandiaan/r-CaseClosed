@@ -72,6 +72,17 @@
 .hub-ranks .my-rank { background: #e6c28b; }
 .hub-verdict { display: block; padding: 8px; text-align: center; color: #31604a; border: 2px solid currentColor; font: 600 28px/1 CaseDisplay,sans-serif; text-transform: uppercase; }
 .hub-verdict[data-outcome="COLD_CASE"] { color: #87392b; }
+.case-solution { display: grid; gap: 7px; padding: 12px; background: #eedbb5; border-top: 3px solid #775139; }
+.case-solution p, .solution-clue blockquote { font-size: 14px; line-height: 1.42; }
+.case-solution strong, .solution-culprit { font-weight: 700; color: #533425; }
+.solution-clue { display: grid; gap: 5px; padding-top: 8px; border-top: 1px solid #bf9d6e; }
+.solution-clue blockquote { margin: 2px 0 0; padding: 8px 10px; border-inline-start: 3px solid #a45742; background: #f9eacb; }
+.solution-clue cite { display: block; margin-top: 4px; color: #68382b; font-size: 12px; }
+.solution-planted { color: #793e2d; }
+.case-share { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.case-share p { flex-basis: 100%; }
+.case-share p:empty { display: none; }
+.case-share .hub-button[aria-disabled="true"] { opacity: .82; cursor: default; }
 .hub-accuse { display: grid; gap: 10px; }
 .hub-accuse fieldset { margin: 0; border: 1px solid #b89770; padding: 4px 8px; min-width: 0; }
 .hub-accuse legend { font: 600 16px CaseDisplay,sans-serif; }

@@ -8,6 +8,8 @@ import {
 } from '../../src/server/devvit/context';
 import type { Clock } from '../../src/server/storage/clock';
 import {
+  dailyPostKey,
+  postKey,
   leaderboardDayKey,
   leaderboardWeekKey,
   statsKey,
@@ -347,6 +349,13 @@ describe('API routes A-18..A-21 (share, leaderboard, settings, finish wiring)', 
       }),
     );
 
+    const staleShare = postJson('/api/share', {});
+    staleShare.headers.set('X-Case-Date', '2026-11-30');
+    const staleResponse = await app.request(staleShare);
+    expect(staleResponse.status).toBe(409);
+    expect((await staleResponse.json() as ApiErrorResponse).error.code).toBe('CASE_EXPIRED');
+    expect(fake.calls.comments).toHaveLength(0);
+
     const shareRes = await app.request(postJson('/api/share', {}));
     expect(shareRes.status).toBe(200);
     const shareBody = (await shareRes.json()) as ShareResponse;
@@ -389,9 +398,13 @@ describe('API routes A-18..A-21 (share, leaderboard, settings, finish wiring)', 
         keyEvidenceId: null,
       }),
     );
+    await redis.set(postKey('t3_daily_1'), '2026-11-30');
+    expect((await app.request(postJson('/api/share', {}))).status).toBe(404);
+    await redis.set(dailyPostKey(date), 't3_daily_today');
     const enShare = await app.request(postJson('/api/share', {}));
     expect(enShare.status).toBe(200);
     expect(fake.calls.comments).toHaveLength(2);
+    expect(fake.calls.comments[1]!.id).toBe('t3_daily_today');
     expect(fake.calls.comments[1]!.text).toContain('Case Closed');
     expect(fake.calls.comments[1]!.text).toContain('detective_two');
     for (const name of culpritNames) {

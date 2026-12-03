@@ -1,6 +1,10 @@
 export const english = {
   guide: 'How to play', objective: 'Find clues, compare testimony, and name the culprit.',
   replayTour: 'Replay scene tour',
+  solution: 'How the case was solved', shareReddit: 'Post result to Reddit', sharing: 'Posting…',
+  shared: 'Result shared', sharedFeedback: 'A spoiler-free result was posted to the case thread.',
+  sharedDemo: 'Share tested locally. No Reddit comment was posted.',
+  shareError: 'Could not post your result. Try again.', viewComment: 'View Reddit comment',
   guideSearch: 'Inspect the scene', guideInterview: 'Interview suspects',
   guideSearchText: 'Tap an object in the room. Open Evidence to review what you find.',
   guideInterviewText: 'Open Interviews and talk to each suspect. Challenge a statement when you have a clue that contradicts it.',
@@ -34,6 +38,10 @@ export const english = {
 export const indonesian: typeof english = {
   guide: 'Cara main', objective: 'Cari bukti, cocokkan kesaksian, lalu tentukan pelakunya.',
   replayTour: 'Ulangi tur TKP',
+  solution: 'Bagaimana kasus terpecahkan', shareReddit: 'Bagikan hasil ke Reddit', sharing: 'Mengirim…',
+  shared: 'Hasil dibagikan', sharedFeedback: 'Hasil tanpa spoiler sudah dikirim ke post kasus.',
+  sharedDemo: 'Berbagi diuji secara lokal. Komentar Reddit tidak dikirim.',
+  shareError: 'Hasil gagal dibagikan. Coba lagi.', viewComment: 'Lihat komentar Reddit',
   guideSearch: 'Periksa TKP', guideInterview: 'Interogasi tersangka',
   guideSearchText: 'Ketuk benda di ruangan. Buka tab Bukti untuk melihat temuanmu.',
   guideInterviewText: 'Buka Interogasi dan tanyai tiap tersangka. Bantah kesaksian kalau kamu punya bukti yang bertentangan.',

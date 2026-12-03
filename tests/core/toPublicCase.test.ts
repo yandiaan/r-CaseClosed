@@ -241,6 +241,13 @@ describe('toPublicCase serializer + leak protection (A-06)', () => {
       );
       expect(reveal.fakeEvidenceIds).toHaveLength(c.twist.fakeEvidenceCount);
       expect(reveal.explanations.length).toBeGreaterThanOrEqual(2);
+      expect(reveal.clueLinks?.length).toBeGreaterThan(0);
+      for (const link of reveal.clueLinks ?? []) {
+        const evidence = c.evidence.find(item => item.nameKey === link.evidence.key && c.keyEvidenceIds.includes(item.id));
+        const claim = c.statements.find(item => item.id === evidence?.refutes);
+        expect(link.suspectId).toBe(claim?.by);
+        expect(link.testimony.key).toBe(claim?.textKey);
+      }
       for (const exp of reveal.explanations) {
         expect(exp.key.startsWith('case.reveal.')).toBe(true);
       }

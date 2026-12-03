@@ -18,6 +18,12 @@ const api = createApiApp({
   clock,
   redis: createMemoryRedis({ clock }),
   getSecret: async () => 'mock-secret',
+  getPostId: () => 't3_local_case',
+  reddit: {
+    submitComment: async () => ({ id: 't1_local_result', url: '' }),
+    setUserFlair: async () => {},
+    removeUserFlair: async () => {},
+  },
   getContext: () => ({
     userId: player.getStore()!,
     username: 'Local detective',

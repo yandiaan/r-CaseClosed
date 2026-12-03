@@ -328,6 +328,8 @@ export interface CaseReveal {
   fakeEvidenceIds: string[];
   /** Localized explanation entries detailing the culprit's lies and key evidence. */
   explanations: LocText[];
+  /** Linked evidence and testimony from the finished case. */
+  clueLinks?: { suspectId: string; evidence: LocText; observation: LocText; testimony: LocText }[];
 }
 
 /** Per-suspect community accusation count for the result bar chart. */
