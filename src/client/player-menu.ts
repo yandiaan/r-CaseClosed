@@ -1,4 +1,4 @@
-import type { AccuseRequest, AccuseResponse, InitResponse, LeaderboardResponse, LocText, PlayerHubResponse, ShareResponse } from '../shared/types/api';
+import type { AccuseRequest, AccuseResponse, InitResponse, LeaderboardResponse, LocText, PlayerHubResponse, RefuteResponse, ShareResponse } from '../shared/types/api';
 import { navigateTo } from '@devvit/web/client';
 import { detectiveIds, detectiveOrDefault, type DetectiveId } from '../shared/types/detective';
 import { detectives } from './detective-roster';
@@ -9,12 +9,13 @@ import enCase from '../shared/i18n/en/case.json';
 import idCase from '../shared/i18n/id/case.json';
 import './player-menu.css';
 
-type RailPage = 'profile' | 'ranks' | 'calendar' | 'accuse' | 'options' | 'guide';
+type RailPage = 'profile' | 'ranks' | 'calendar' | 'accuse' | 'options' | 'guide' | 'analysis';
 type Page = RailPage | 'detectives';
 type Copy = typeof english;
 type Status = PlayerHubResponse['calendar'][number]['status'];
 const browserLanguage = navigator.language.startsWith('id') ? 'id' : 'en';
 const paths: Record<RailPage | 'streak' | 'check' | 'back' | 'search' | 'interview' | 'share', string> = {
+  analysis: 'M3 4h7v7H3Zm11 9h7v7h-7ZM10 8h6a2 2 0 0 1 2 2v3',
   share: 'M12 15V3m-4 4 4-4 4 4M5 11v10h14V11',
   guide: 'M3 5h7l2 2 2-2h7v14h-7l-2 2-2-2H3ZM12 7v14',
   search: 'M15 10a5 5 0 1 1-10 0 5 5 0 0 1 10 0Zm-1 4 6 6',
@@ -79,9 +80,9 @@ async function api<T>(route: string, init?: RequestInit): Promise<T> {
 
 const completed = (status: Status) => status !== 'UNPLAYED' && status !== 'IN_PROGRESS';
 
-export function mountPlayerMenu(host: HTMLElement, mode: 'splash' | 'game') {
+export function mountPlayerMenu(host: HTMLElement, mode: 'splash' | 'game', refreshScene?: () => void) {
   const audio = new StationAudio();
-  let calendarTab: 'log' | 'levels' = 'log';
+  let calendarTab: 'log' | 'career' = 'log';
   let lang = browserLanguage;
   let copy: Copy = lang === 'id' ? indonesian : english;
   let profile: PlayerHubResponse | undefined;
@@ -97,7 +98,7 @@ export function mountPlayerMenu(host: HTMLElement, mode: 'splash' | 'game') {
   const rail = node('nav', undefined, 'player-rail');
   rail.setAttribute('aria-label', 'CaseClosed');
   const menuButtons = new Map<RailPage, HTMLButtonElement>();
-  for (const item of (mode === 'game' ? ['profile', 'ranks', 'calendar', 'guide', 'accuse', 'options'] : ['profile', 'ranks', 'calendar', 'options']) as RailPage[]) {
+  for (const item of (mode === 'game' ? ['profile', 'ranks', 'calendar', 'guide', 'analysis', 'accuse', 'options'] : ['profile', 'ranks', 'calendar', 'options']) as RailPage[]) {
     const itemButton = button('', () => open(item, itemButton), 'player-rail-button');
     itemButton.dataset.menu = item;
     itemButton.append(node('span', copy[item], 'rail-label'));
@@ -171,7 +172,7 @@ export function mountPlayerMenu(host: HTMLElement, mode: 'splash' | 'game') {
     const today = profile.calendar.at(-1)?.status;
     if (start) start.textContent = today && completed(today) ? copy.viewResult : today === 'IN_PROGRESS' ? copy.continue : copy.start;
     const meta = document.querySelector<HTMLElement>('#daily-meta');
-    if (meta) meta.textContent = copy.level + ' ' + profile.level + ' / ' + profile.levelCount;
+    if (meta) meta.textContent = copy[profile.rank] + ' · ' + copy.solved + ' ' + profile.solved.toLocaleString(lang);
     const dailyLabel = document.querySelector<HTMLElement>('#daily-label');
     const date = document.querySelector<HTMLTimeElement>('#daily-date');
     const state = document.querySelector<HTMLElement>('#mission-status');
@@ -231,6 +232,7 @@ export function mountPlayerMenu(host: HTMLElement, mode: 'splash' | 'game') {
         if (playingDate && playingDate !== session.case.date) return simple(copy.expired);
         if (page === 'guide') showGuide(session);
         else if (session.session.result) showResult(session.session.result, session, me);
+        else if (page === 'analysis') showAnalysis(session, ticket);
         else showAccusation(session, ticket);
       }
     } catch (error) {
@@ -294,15 +296,9 @@ export function mountPlayerMenu(host: HTMLElement, mode: 'splash' | 'game') {
     const avatar = detectiveOrDefault(me.avatarId);
     name.append(node('h3', me.name ? 'u/' + me.name : copy.profile),
       node('p', detectives[avatar].name + ' Â· ' + copy[me.rank]));
-    const level = node('strong', copy.level + ' ' + me.level + ' / ' + me.levelCount);
-    level.className = 'profile-level';
-    user.append(portrait(avatar), name, level);
-    const meter = node('progress');
-    meter.max = me.levelCount;
-    meter.value = Math.min(me.solved, me.levelCount);
-    meter.setAttribute('aria-label', copy.solved);
+    user.append(portrait(avatar), name);
     const latest = me.calendar.at(-1)?.status ?? 'UNPLAYED';
-    body.replaceChildren(user, button(copy.detectives, () => open('detectives'), 'hub-button profile-change'), meter,
+    body.replaceChildren(user, button(copy.detectives, () => open('detectives'), 'hub-button profile-change'), careerProgress(me),
       stats([[copy.solved, me.solved], [copy.streak, me.streak], [copy.best, me.bestStreak], [copy.perfect, me.perfect]]),
       node('p', latest === 'UNPLAYED' ? copy.ready : latest === 'IN_PROGRESS' ? copy.progress : copy.finished, 'hub-note'));
   }
@@ -434,26 +430,14 @@ export function mountPlayerMenu(host: HTMLElement, mode: 'splash' | 'game') {
       if (entry.date === me.today) tile.setAttribute('aria-current', 'date');
       dates.append(tile);
     }
-    const levels = node('ol', undefined, 'hub-levels');
-    for (let n = 1; n <= me.levelCount; n++) {
-      const item = node('li');
-      const state = n <= me.solved ? 'levelDone' : n === me.level ? 'levelNow' : 'levelLocked';
-      item.dataset.state = state;
-      item.append(node('span', n.toString().padStart(2, '0')));
-      const stamp = node('span', undefined, 'level-stamp');
-      stamp.setAttribute('aria-hidden', 'true');
-      item.append(stamp);
-      item.setAttribute('aria-label', copy.level + ' ' + n + ' · ' + copy[state]);
-      if (state === 'levelNow') item.setAttribute('aria-current', 'step');
-      levels.append(item);
-    }
     const tabs = node('div', undefined, 'hub-tabs calendar-tabs');
-    for (const tab of ['log', 'levels'] as const) {
-      const tabButton = button(tab === 'log' ? copy.weeklyLog : copy.levelMap, () => {
+    for (const tab of ['log', 'career'] as const) {
+      const tabButton = button(tab === 'log' ? copy.weeklyLog : copy.career, () => {
         calendarTab = tab;
         showCalendar(me);
         body.querySelector<HTMLButtonElement>('[aria-pressed="true"]')?.focus();
       });
+      tabButton.prepend(drawIcon(tab === 'log' ? 'calendar' : 'ranks'));
       tabButton.setAttribute('aria-pressed', String(calendarTab === tab));
       tabs.append(tabButton);
     }
@@ -466,8 +450,23 @@ export function mountPlayerMenu(host: HTMLElement, mode: 'splash' | 'game') {
       brief.append(drawIcon('calendar'), description);
       body.append(brief, dates, node('p', copy.next + ' · ' + nextDate(me.nextCaseAt), 'calendar-next'));
     } else {
-      body.append(node('h3', copy.level + ' ' + me.level + ' / ' + me.levelCount, 'hub-level-heading'), levels);
+      body.append(careerProgress(me),
+        stats([[copy.solved, me.solved], [copy.perfect, me.perfect], [copy.streak, me.streak], [copy.best, me.bestStreak]]));
     }
+  }
+
+  function careerProgress(me: PlayerHubResponse) {
+    const panel = node('section', undefined, 'career-progress');
+    panel.append(drawIcon('ranks'), node('h3', copy[me.rank]));
+    if (me.nextRank) {
+      const label = copy.nextRank + ' · ' + copy[me.nextRank.rank];
+      const progress = node('progress');
+      progress.max = me.nextRank.minSolved;
+      progress.value = me.solved;
+      progress.setAttribute('aria-label', label);
+      panel.append(progress, node('p', label + ' · ' + me.solved + '/' + me.nextRank.minSolved));
+    }
+    return panel;
   }
 
   function showRanks(value: LeaderboardResponse, me: PlayerHubResponse) {
@@ -630,6 +629,121 @@ export function mountPlayerMenu(host: HTMLElement, mode: 'splash' | 'game') {
     });
   }
 
+  function showAnalysis(data: InitResponse, ticket: number) {
+    const { evidence, statements, maxCredibility } = data.session;
+    const heard = [...statements];
+    let credibility = data.session.credibility;
+    let busy = false;
+    const missing = evidence.length === 0 ? copy.analysisFind : heard.length === 0 ? copy.analysisAsk : '';
+    if (missing) {
+      body.replaceChildren(node('p', missing, 'case-guide-now'), returnButton(copy.backToCase));
+      return;
+    }
+
+    const names = new Map(data.case.suspects.map(suspect => [suspect.id, suspect.name]));
+    const form = node('form', undefined, 'analysis-board');
+    const cards = node('div', undefined, 'analysis-cards');
+    const counter = node('p', undefined, 'analysis-counter');
+    const feedback = node('div', undefined, 'analysis-feedback');
+    feedback.setAttribute('role', 'status');
+    const submit = node('button', copy.challenge, 'hub-button hub-primary case-guide-action');
+    submit.type = 'submit';
+    submit.prepend(drawIcon('analysis'));
+    const accuse = button(copy.accuse, () => {
+      open('accuse');
+      close.focus();
+    }, 'hub-button case-guide-action');
+    accuse.prepend(drawIcon('accuse'));
+    const actions = node('div', undefined, 'case-accuse-actions');
+    actions.append(submit, accuse);
+
+    function column(title: string, icon: 'search' | 'interview', placeholder: string) {
+      const card = node('section', undefined, 'analysis-card');
+      const heading = node('h3', title);
+      heading.prepend(drawIcon(icon));
+      const label = node('label');
+      const picker = node('select');
+      picker.setAttribute('aria-label', placeholder);
+      const blank = node('option', placeholder);
+      blank.value = '';
+      picker.append(blank);
+      label.append(picker);
+      const preview = node('p', undefined, 'analysis-preview');
+      card.append(heading, label, preview);
+      cards.append(card);
+      return { picker, preview };
+    }
+
+    const exhibit = column(copy.analysisEvidence, 'search', copy.chooseEvidence);
+    for (const item of evidence) {
+      const option = node('option', caseText(item.name));
+      option.value = item.id;
+      exhibit.picker.append(option);
+    }
+    const claim = column(copy.analysisClaim, 'interview', copy.chooseClaim);
+    function addClaim(statement: InitResponse['session']['statements'][number]) {
+      const option = node('option', (names.get(statement.suspectId) ?? '') + ' · ' + caseText(statement.text));
+      option.value = statement.id;
+      claim.picker.append(option);
+    }
+    heard.forEach(addClaim);
+
+    function updateBoard() {
+      const picked = evidence.find(item => item.id === exhibit.picker.value);
+      const statement = heard.find(item => item.id === claim.picker.value);
+      exhibit.preview.textContent = picked ? caseText(picked.foundText) : '';
+      claim.preview.textContent = statement ? caseText(statement.text) : '';
+      counter.textContent = copy.analysisCredibility + ' ' + credibility + '/' + maxCredibility;
+      submit.disabled = busy || !picked || !statement || statement.refuted || credibility === 0;
+      claim.picker.disabled = exhibit.picker.disabled = accuse.disabled = busy;
+      if (credibility === 0) counter.textContent += ' · ' + copy.analysisSpent;
+      else if (statement?.refuted) counter.textContent += ' · ' + copy.analysisRefuted;
+    }
+
+    form.addEventListener('change', () => {
+      feedback.replaceChildren();
+      updateBoard();
+    });
+    form.addEventListener('submit', async event => {
+      event.preventDefault();
+      if (submit.disabled) return;
+      const statement = heard.find(item => item.id === claim.picker.value);
+      if (!statement) return;
+      busy = true;
+      feedback.replaceChildren();
+      updateBoard();
+      try {
+        const result = await api<RefuteResponse>('refute', {
+          method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Case-Date': data.case.date },
+          body: JSON.stringify({ statementId: statement.id, evidenceId: exhibit.picker.value }),
+        });
+        refreshScene?.();
+        if (ticket !== requestId) return;
+        credibility = result.credibility;
+        statement.refuted = result.correct;
+        feedback.dataset.correct = String(result.correct);
+        feedback.append(node('strong', caseText(result.feedback)));
+        if (result.newStatement && !heard.some(item => item.id === result.newStatement?.id)) {
+          heard.push(result.newStatement);
+          addClaim(result.newStatement);
+          feedback.append(node('p', caseText(result.newStatement.text)));
+        }
+      } catch (error) {
+        if (ticket !== requestId) return;
+        const code = error instanceof ApiError ? error.code : '';
+        if (code === 'CASE_EXPIRED') simple(copy.expired);
+        else if (['ALREADY_REFUTED', 'NO_CREDIBILITY', 'CASE_ALREADY_FINISHED'].includes(code ?? '')) void render();
+        else feedback.append(node('p', copy.unavailable));
+      } finally {
+        busy = false;
+        if (ticket === requestId) updateBoard();
+      }
+    });
+    updateBoard();
+    form.append(cards, counter, actions, feedback);
+    body.replaceChildren(form);
+  }
+
   function nextMove(data: InitResponse) {
     const { case: current, session } = data;
     if (session.inspectedObjectIds.length < current.sceneObjects.length) return copy.findFirst;
@@ -738,6 +852,11 @@ export function mountPlayerMenu(host: HTMLElement, mode: 'splash' | 'game') {
     const actions = node('div', undefined, 'case-accuse-actions');
     actions.append(returnButton(copy.backToCase), submit);
     form.append(guidance, suspects, extras, feedback, actions);
+    if (data.session.evidence.length && data.session.statements.length) {
+      const review = button(copy.analysis, () => { open('analysis'); close.focus(); }, 'hub-button case-guide-action');
+      review.prepend(drawIcon('analysis'));
+      form.insertBefore(review, suspects);
+    }
     body.replaceChildren(form);
     form.addEventListener('submit', async event => {
       event.preventDefault();

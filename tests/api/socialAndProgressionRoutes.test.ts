@@ -616,7 +616,9 @@ describe('Player menu and daily campaign', () => {
     const { app, redis, setUser } = createHarness();
     const response = await app.request('/api/player?userId=t2_other');
     expect(response.headers.get('Cache-Control')).toBe('private, no-store');
-    expect(await response.json()).toMatchObject({ name: 'detective_one', level: 1, levelCount: 20 });
+    expect(await response.json()).toMatchObject({
+      name: 'detective_one', rank: 'rookie', nextRank: { rank: 'detective', minSolved: 5 },
+    });
     expect(await redis.hGet(statsKey('2026-12-01'), 'played')).toBeUndefined();
     setUser('t2_other', 'detective_two');
     expect(await (await app.request('/api/player')).json()).toMatchObject({ name: 'detective_two', solved: 0 });
@@ -624,12 +626,12 @@ describe('Player menu and daily campaign', () => {
     expect((await anonymous.request('/api/player')).status).toBe(401);
   });
 
-  it('advances through 20 different days and refuses a stale accusation', async () => {
+  it('keeps advancing after 20 cases and refuses actions from an earlier case', async () => {
     const { app, clock, getTruthCase } = createHarness();
-    for (let day = 0; day < 20; day++) {
+    for (let day = 0; day < 42; day++) {
       const hub = async () => await (await app.request('/api/player')).json() as PlayerHubResponse;
       const before = await hub();
-      expect(before.level).toBe(day + 1);
+      expect(before.solved).toBe(day);
       expect(before.calendar.at(-1)?.status).toBe('UNPLAYED');
       await app.request('/api/init');
       clock.advanceSec(25);
@@ -638,9 +640,17 @@ describe('Player menu and daily campaign', () => {
       const incorrectDate = postJson('/api/accuse', body);
       incorrectDate.headers.set('X-Case-Date', '2026-11-30');
       expect((await app.request(incorrectDate)).status).toBe(409);
+      const staleChallenge = postJson('/api/refute', { statementId: 'st_0', evidenceId: 'ev_0' });
+      staleChallenge.headers.set('X-Case-Date', '2026-11-30');
+      const rejected = await app.request(staleChallenge);
+      expect(rejected.status).toBe(409);
+      expect((await rejected.json() as ApiErrorResponse).error.code).toBe('CASE_EXPIRED');
       expect((await app.request(postJson('/api/accuse', body))).status).toBe(200);
       const done = await hub();
-      expect(done).toMatchObject({ solved: day + 1, streak: day + 1, level: Math.min(day + 2, 20) });
+      expect(done).toMatchObject({ solved: day + 1, streak: day + 1 });
+      if (day === 4) expect(done.nextRank).toEqual({ rank: 'inspector', minSolved: 15 });
+      if (day === 19) expect(done.nextRank).toEqual({ rank: 'chief_detective', minSolved: 40 });
+      if (day >= 39) expect(done).toMatchObject({ rank: 'chief_detective', nextRank: null });
       expect(done.calendar.at(-1)?.status).toBe('CASE_CLOSED');
       clock.advanceSec(86_400 - 25);
     }

@@ -10,6 +10,7 @@ const copy = {
       ['Inspect the crime scene', 'Tap the object itself to inspect it. Drag sideways to see more of the room.'],
       ['Review your evidence', 'Open Evidence to see what you found. Some objects are ordinary, and some cases have planted evidence.'],
       ['Interview the suspects', 'Open Interviews, pick a suspect, and ask what they remember. Use evidence to challenge a conflicting claim.'],
+      ['Connect a clue to a claim', 'Open Analysis to compare evidence and testimony side by side. Challenge only when a clue contradicts the claim.'],
       ['Make an accusation', 'Once the clues point to someone, open Accuse. You have a limited number of attempts.'],
     ],
     skip: 'Skip tour', back: 'Back', next: 'Next', done: 'Start investigating',
@@ -20,6 +21,7 @@ const copy = {
       ['Periksa tempat kejadian', 'Ketuk bendanya langsung untuk memeriksa. Geser ke samping untuk melihat bagian ruangan lainnya.'],
       ['Baca barang bukti', 'Buka Bukti untuk melihat temuanmu. Sebagian benda cuma benda biasa, dan beberapa kasus punya bukti palsu.'],
       ['Tanyai tersangka', 'Buka Interogasi, pilih tersangka, lalu tanyakan kesaksiannya. Pakai bukti untuk membantah klaim yang bertentangan.'],
+      ['Hubungkan bukti dan kesaksian', 'Buka Analisis untuk membandingkan bukti dan kesaksian. Bantah kalau buktinya bertentangan dengan klaim.'],
       ['Ajukan tuduhan', 'Kalau bukti sudah mengarah ke seseorang, buka Tuduh. Kesempatan menuduh terbatas.'],
     ],
     skip: 'Lewati tur', back: 'Kembali', next: 'Lanjut', done: 'Mulai menyelidiki',
@@ -62,6 +64,7 @@ function sceneTargets(canvas: HTMLCanvasElement) {
     new DOMRect(x + viewWidth * .19, top + 56 + roomHeight * .36, viewWidth * .62, roomHeight * .55),
     new DOMRect(deskX + tabWidth, deskY, tabWidth, 46),
     new DOMRect(x + panelWidth - 138, top + 6, 126, 44),
+    document.querySelector('.game-host [data-menu="analysis"]')?.getBoundingClientRect(),
     document.querySelector('.game-host [data-menu="accuse"]')?.getBoundingClientRect(),
   ];
 }

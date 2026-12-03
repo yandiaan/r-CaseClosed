@@ -18,7 +18,7 @@ Portrait keeps the search strip beneath the room. A wide desktop puts the list b
 
 The photo darkroom is the entry-screen backdrop, and the detective office frames the daily case record. The logo and coarser pixel portrait align at the first and last C rows. A case ticket starts or resumes the daily game. A rail opens the Reddit profile, case calendar, and score ledger with the top three and the player rank. The expanded game also exposes the accusation form and result. The home streak flag opens the daily record. The calendar separates recent outcomes from level progress. The radio mixer adjusts browser music and menu cues independently, while the Unity interview retains its own sound toggle. The menu reads progress without starting a session. Cases rotate at 00:00 UTC and the menu shows the next case time in the browser’s time zone.
 
-Solving a daily case completes one level in a 20-level progression track. The track uses the shared daily cases and their server-selected twists. Finishing a case keeps the daily streak, including a cold case. Ranked scores and level progression are calculated on the server. Local preview runs with a fixed demo date and in-memory storage.
+The detective career uses lifetime solved cases, perfect cases, and promotions. The same daily case is open to players at every rank. Finishing a case keeps the daily streak, including a cold case. Weekly scores refresh each week. The analysis board compares discovered evidence with recorded testimony and sends challenges to the same server endpoint as Unity interviews. Local preview uses in-memory storage and accepts a fixed UTC date through `STUDIO_DATE`.
 
 ## Game references
 

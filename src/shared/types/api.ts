@@ -560,6 +560,7 @@ export interface PlayerHubResponse {
   name: string | null;
   lang: LanguageCode;
   rank: PlayerRank;
+  nextRank?: { rank: PlayerRank; minSolved: number } | null;
   streak: number;
   bestStreak: number;
   solved: number;

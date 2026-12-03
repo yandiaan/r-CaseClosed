@@ -1,6 +1,8 @@
 import { mountPlayerMenu } from './player-menu';
 import { hasSeenInvestigationTour, openInvestigationTour, takeTourReplayRequest } from './investigation-tour';
 
+type UnityInstance = { SendMessage: (object: string, method: string) => void };
+
 type UnityConfig = {
   arguments: string[];
   dataUrl: string;
@@ -18,7 +20,7 @@ declare function createUnityInstance(
   canvas: HTMLCanvasElement,
   config: UnityConfig,
   onProgress: (progress: number) => void,
-): Promise<unknown>;
+): Promise<UnityInstance>;
 
 const canvas = document.querySelector<HTMLCanvasElement>('#game');
 const loading = document.querySelector<HTMLElement>('#loading');
@@ -37,7 +39,9 @@ loading.setAttribute('aria-label', loadingText + ' CaseClosed');
 progress.setAttribute('aria-label', loadingText + ' CaseClosed');
 retry.textContent = isIndonesian ? 'Coba lagi' : 'Try again';
 
-const profileReady = mountPlayerMenu(document.querySelector<HTMLElement>('#player-slot')!, 'game');
+let unity: UnityInstance | undefined;
+const profileReady = mountPlayerMenu(document.querySelector<HTMLElement>('#player-slot')!, 'game',
+  () => unity?.SendMessage('Crime scene', 'OpenCase'));
 const replayTour = takeTourReplayRequest();
 
 function whenSceneOpens(): Promise<boolean> {
@@ -116,7 +120,7 @@ retry.addEventListener('click', () => location.reload());
 
 try {
   await loadScript();
-  await createUnityInstance(canvas, config, (value) => { progress.value = value; });
+  unity = await createUnityInstance(canvas, config, (value) => { progress.value = value; });
   if (!failed) {
     canvas.inert = false;
     loading.hidden = true;
